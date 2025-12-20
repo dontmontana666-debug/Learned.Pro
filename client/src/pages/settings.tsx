@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -173,6 +173,42 @@ export default function Settings() {
                         >
                           <Pin className="h-4 w-4" />
                         </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              className="text-destructive"
+                              disabled={community?.creatorId === "user-1" || leaveMutation.isPending}
+                              data-testid={`button-leave-${membership.communityId}`}
+                            >
+                              {leaveMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <LogOut className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Leave Community</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to leave "{community?.name}"? 
+                                You will lose access to community content and will need to rejoin to access it again.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel data-testid="button-cancel-leave">Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => leaveMutation.mutate(membership.communityId)}
+                                className="bg-destructive text-destructive-foreground"
+                                data-testid="button-confirm-leave"
+                              >
+                                Leave Community
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
                   );
