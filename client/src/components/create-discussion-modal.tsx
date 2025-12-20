@@ -50,9 +50,10 @@ const categories = [
 
 interface CreateDiscussionModalProps {
   children?: React.ReactNode;
+  communityId?: string;
 }
 
-export function CreateDiscussionModal({ children }: CreateDiscussionModalProps) {
+export function CreateDiscussionModal({ children, communityId }: CreateDiscussionModalProps) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
 
@@ -70,7 +71,7 @@ export function CreateDiscussionModal({ children }: CreateDiscussionModalProps) 
       const now = new Date().toISOString();
       const response = await apiRequest("POST", "/api/discussions", {
         ...data,
-        communityId: "community-1",
+        communityId: communityId || "community-1",
         authorId: "user-1",
         lastActivityAt: now,
         createdAt: now,

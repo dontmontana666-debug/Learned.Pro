@@ -5,10 +5,10 @@ import { CreatePostForm } from "@/components/create-post-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TrendingUp, Users, BookOpen, Award, X } from "lucide-react";
+import { TrendingUp, Users, BookOpen, Award, X, UserPlus } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Post, User } from "@shared/schema";
+import type { Post, User, Membership } from "@shared/schema";
 
 interface PostWithAuthor extends Post {
   author: User;
@@ -54,11 +54,18 @@ export default function Home() {
     queryKey: ["/api/stats"],
   });
 
+  const { data: memberships } = useQuery<Membership[]>({
+    queryKey: ["/api/memberships"],
+  });
+
+  const hasMembership = memberships && memberships.length > 0;
+  const defaultCommunityId = memberships?.[0]?.communityId || "";
+
   const createPostMutation = useMutation({
     mutationFn: async (data: { title?: string; content: string; tags?: string[] }) => {
       const postData = {
         ...data,
-        communityId: "community-1",
+        communityId: defaultCommunityId,
         authorId: "user-1",
         type: "post",
         createdAt: new Date().toISOString(),
@@ -117,7 +124,23 @@ export default function Home() {
           </p>
         </div>
 
-        <CreatePostForm onSubmit={handleCreatePost} isLoading={createPostMutation.isPending} />
+        {hasMembership ? (
+          <CreatePostForm onSubmit={handleCreatePost} isLoading={createPostMutation.isPending} />
+        ) : (
+          <Card className="border-dashed" data-testid="no-membership-message">
+            <CardContent className="flex items-center gap-4 py-6">
+              <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center shrink-0">
+                <UserPlus className="h-6 w-6 text-muted-foreground" />
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1">Join a community to start posting</h3>
+                <p className="text-sm text-muted-foreground">
+                  Become a member of a community to share posts, ask questions, and connect with others.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="space-y-4">
           {isLoading ? (

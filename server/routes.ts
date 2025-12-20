@@ -330,6 +330,17 @@ export async function registerRoutes(
     }
   });
 
+  // Get current user's memberships
+  app.get("/api/memberships", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const memberships = await storage.getUserMemberships(userId);
+      res.json(memberships);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch memberships" });
+    }
+  });
+
   // Get connection statuses for current user
   app.get("/api/connections", async (req, res) => {
     try {

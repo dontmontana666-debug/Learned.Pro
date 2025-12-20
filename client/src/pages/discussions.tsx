@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Search, Plus, MessageSquare, Clock, TrendingUp, Pin } from "lucide-react";
 import { useState } from "react";
-import type { Discussion, User } from "@shared/schema";
+import type { Discussion, User, Membership } from "@shared/schema";
 
 interface DiscussionWithAuthor extends Discussion {
   author: User;
@@ -38,6 +38,13 @@ export default function Discussions() {
     queryKey: ["/api/discussions"],
   });
 
+  const { data: memberships } = useQuery<Membership[]>({
+    queryKey: ["/api/memberships"],
+  });
+
+  const hasMembership = memberships && memberships.length > 0;
+  const defaultCommunityId = memberships?.[0]?.communityId || "";
+
   const filteredDiscussions = discussions?.filter((discussion) => {
     const matchesSearch = discussion.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       discussion.content.toLowerCase().includes(searchQuery.toLowerCase());
@@ -65,12 +72,14 @@ export default function Discussions() {
             Join conversations and get help from the community
           </p>
         </div>
-        <CreateDiscussionModal>
-          <Button className="gap-2 shrink-0" data-testid="button-new-discussion">
-            <Plus className="h-4 w-4" />
-            Start Discussion
-          </Button>
-        </CreateDiscussionModal>
+{hasMembership && (
+          <CreateDiscussionModal communityId={defaultCommunityId}>
+            <Button className="gap-2 shrink-0" data-testid="button-new-discussion">
+              <Plus className="h-4 w-4" />
+              Start Discussion
+            </Button>
+          </CreateDiscussionModal>
+        )}
       </div>
 
       <div className="relative mb-6">
@@ -156,12 +165,14 @@ export default function Discussions() {
                   ? "No discussions match your search. Try adjusting your filters."
                   : "Start a discussion to get help, share ideas, or connect with other learners."}
               </p>
-              <CreateDiscussionModal>
-                <Button className="mt-2 gap-2" data-testid="button-start-discussion">
-                  <Plus className="h-4 w-4" />
-                  Start Discussion
-                </Button>
-              </CreateDiscussionModal>
+{hasMembership && (
+                <CreateDiscussionModal communityId={defaultCommunityId}>
+                  <Button className="mt-2 gap-2" data-testid="button-start-discussion">
+                    <Plus className="h-4 w-4" />
+                    Start Discussion
+                  </Button>
+                </CreateDiscussionModal>
+              )}
             </div>
           </CardContent>
         </Card>

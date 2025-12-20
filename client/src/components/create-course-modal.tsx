@@ -56,9 +56,10 @@ const categories = [
 
 interface CreateCourseModalProps {
   children?: React.ReactNode;
+  communityId?: string;
 }
 
-export function CreateCourseModal({ children }: CreateCourseModalProps) {
+export function CreateCourseModal({ children, communityId }: CreateCourseModalProps) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
 
@@ -80,7 +81,7 @@ export function CreateCourseModal({ children }: CreateCourseModalProps) {
     mutationFn: async (data: CourseFormValues) => {
       const response = await apiRequest("POST", "/api/courses", {
         ...data,
-        communityId: "community-1",
+        communityId: communityId || "community-1",
         creatorId: "user-1",
         thumbnail: data.thumbnail || null,
         price: data.isFree ? 0 : (data.price || 0),

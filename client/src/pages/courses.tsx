@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Search, Plus, BookOpen, Filter } from "lucide-react";
 import { useState } from "react";
-import type { Course, User, Enrollment } from "@shared/schema";
+import type { Course, User, Enrollment, Membership } from "@shared/schema";
 
 interface CourseWithCreator extends Course {
   creator: User;
@@ -43,6 +43,13 @@ export default function Courses() {
     queryKey: ["/api/enrollments"],
   });
 
+  const { data: memberships } = useQuery<Membership[]>({
+    queryKey: ["/api/memberships"],
+  });
+
+  const hasMembership = memberships && memberships.length > 0;
+  const defaultCommunityId = memberships?.[0]?.communityId || "";
+
   const enrollmentMap = new Map(
     enrollments?.map(e => [e.courseId, e]) || []
   );
@@ -64,12 +71,14 @@ export default function Courses() {
             Build skills that generate income - from traditional industries to tech
           </p>
         </div>
-        <CreateCourseModal>
-          <Button className="gap-2 shrink-0" data-testid="button-create-course">
-            <Plus className="h-4 w-4" />
-            Create Course
-          </Button>
-        </CreateCourseModal>
+{hasMembership && (
+          <CreateCourseModal communityId={defaultCommunityId}>
+            <Button className="gap-2 shrink-0" data-testid="button-create-course">
+              <Plus className="h-4 w-4" />
+              Create Course
+            </Button>
+          </CreateCourseModal>
+        )}
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -162,12 +171,14 @@ export default function Courses() {
                   ? "Try adjusting your search or filters to find what you're looking for."
                   : "Be the first to create a course and share your knowledge with the community!"}
               </p>
-              <CreateCourseModal>
-                <Button className="mt-2 gap-2" data-testid="button-create-first-course">
-                  <Plus className="h-4 w-4" />
-                  Create Course
-                </Button>
-              </CreateCourseModal>
+{hasMembership && (
+                <CreateCourseModal communityId={defaultCommunityId}>
+                  <Button className="mt-2 gap-2" data-testid="button-create-first-course">
+                    <Plus className="h-4 w-4" />
+                    Create Course
+                  </Button>
+                </CreateCourseModal>
+              )}
             </div>
           </CardContent>
         </Card>
