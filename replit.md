@@ -103,3 +103,24 @@ Preferred communication style: Simple, everyday language.
   - GET /api/communities/:id/members/:userId/points - User points in community
   - GET /api/communities/:id/checklist - Welcome checklist items
   - GET /api/users/:id/activity - User activity logs
+- **Admin Level Management API**:
+  - PUT /api/communities/:id/levels - Replace all levels (bulk update)
+  - POST /api/communities/:id/levels - Add a new level
+  - PATCH /api/communities/:id/levels/:levelId - Update specific level
+  - DELETE /api/communities/:id/levels/:levelId - Delete a level
+  - All endpoints require admin membership with input validation
+
+### Discover Communities Page
+- **Route**: `/discover` with sidebar navigation
+- **Features**:
+  - Search communities by name/description
+  - Category filter pills (All, Tech, Hobbies, Music, Money, Self-improvement, etc.)
+  - Language dropdown filter (English, Sinhala, Tamil, etc.)
+  - Community cards with member count, pricing, and ranking badges (#1, #2, #3)
+  - Sorted by rank then member count
+- **Schema Updates**: Added `language` and `rank` fields to communities table
+- **API Endpoints**:
+  - GET /api/discover - List public communities with search, category, language filters
+  - GET /api/discover/categories - Available category options
+  - GET /api/discover/languages - Available language options
+- **Seeded Communities**: 6 communities across Tech, Hobbies, Music, Money, Self-improvement with varied languages and pricing
