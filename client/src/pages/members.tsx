@@ -4,8 +4,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Search, Users, UserPlus } from "lucide-react";
+import { Search, Users } from "lucide-react";
 import { useState } from "react";
+import { useCommunity } from "@/contexts/community-context";
 import type { User } from "@shared/schema";
 
 interface MemberWithStats extends User {
@@ -23,8 +24,19 @@ export default function Members() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRole, setSelectedRole] = useState("All");
 
+  const { selectedCommunityId, selectedCommunity } = useCommunity();
+
   const { data: members, isLoading } = useQuery<MemberWithStats[]>({
-    queryKey: ["/api/members"],
+    queryKey: ["/api/members", selectedCommunityId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedCommunityId) params.append("communityId", selectedCommunityId);
+      const queryString = params.toString();
+      const url = queryString ? `/api/members?${queryString}` : "/api/members";
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch members");
+      return response.json();
+    },
   });
 
   const { data: connections } = useQuery<ConnectionStatus>({
@@ -44,9 +56,14 @@ export default function Members() {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="font-heading text-2xl font-bold mb-1">Members</h1>
+        <h1 className="font-heading text-2xl font-bold mb-1">
+          {selectedCommunity ? `${selectedCommunity.name} Members` : "Members"}
+        </h1>
         <p className="text-muted-foreground">
-          Connect with learners and educators in our community
+          {selectedCommunity 
+            ? `Members of ${selectedCommunity.name}`
+            : "Connect with learners and educators in our community"
+          }
         </p>
       </div>
 
@@ -114,6 +131,8 @@ export default function Members() {
               <p className="text-muted-foreground text-sm max-w-md">
                 {searchQuery || selectedRole !== "All"
                   ? "No members match your search criteria. Try adjusting your filters."
+                  : selectedCommunity
+                  ? `No members in ${selectedCommunity.name} yet. Be the first to join!`
                   : "Be the first to join this community and start connecting with others!"}
               </p>
             </div>
@@ -123,32 +142,9 @@ export default function Members() {
 
       {members && members.length > 0 && (
         <div className="mt-8 text-center">
-          <Card className="inline-block">
-            <CardContent className="flex items-center gap-4 py-4 px-6">
-              <div className="flex -space-x-3">
-                {members.slice(0, 4).map((member, i) => (
-                  <div
-                    key={member.id}
-                    className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold border-2 border-background"
-                    style={{ zIndex: 4 - i }}
-                  >
-                    {member.displayName.split(" ").map(n => n[0]).join("")}
-                  </div>
-                ))}
-              </div>
-              <div className="text-left">
-                <p className="font-semibold text-sm">{members.length} members</p>
-                <p className="text-xs text-muted-foreground">and growing!</p>
-              </div>
-              <button 
-                className="ml-4 flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold"
-                data-testid="button-invite-members"
-              >
-                <UserPlus className="h-4 w-4" />
-                Invite
-              </button>
-            </CardContent>
-          </Card>
+          <p className="text-sm text-muted-foreground">
+            Showing {filteredMembers?.length || 0} of {members.length} members
+          </p>
         </div>
       )}
     </div>

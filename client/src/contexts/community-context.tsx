@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { Membership, Community } from "@shared/schema";
@@ -15,14 +15,19 @@ interface CommunityContextValue {
 const CommunityContext = createContext<CommunityContextValue | undefined>(undefined);
 
 const STORAGE_KEY = "learned_selected_community";
+const ALL_COMMUNITIES = "all";
 
 export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const [selectedCommunityId, setSelectedCommunityIdState] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === ALL_COMMUNITIES) return null;
+      return saved;
     }
     return null;
   });
+  
+  const hasInitialized = useRef(false);
 
   const { data: memberships = [], isLoading: membershipsLoading } = useQuery<Membership[]>({
     queryKey: ["/api/memberships"],
@@ -33,25 +38,24 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    if (!membershipsLoading && memberships.length > 0 && !selectedCommunityId) {
+    if (!membershipsLoading && memberships.length > 0 && !hasInitialized.current) {
+      hasInitialized.current = true;
       const savedId = localStorage.getItem(STORAGE_KEY);
-      const validSaved = savedId && memberships.some(m => m.communityId === savedId);
       
-      if (validSaved) {
+      if (savedId === ALL_COMMUNITIES) {
+        setSelectedCommunityIdState(null);
+      } else if (savedId && memberships.some(m => m.communityId === savedId)) {
         setSelectedCommunityIdState(savedId);
-      } else {
-        setSelectedCommunityIdState(memberships[0].communityId);
-        localStorage.setItem(STORAGE_KEY, memberships[0].communityId);
       }
     }
-  }, [memberships, membershipsLoading, selectedCommunityId]);
+  }, [memberships, membershipsLoading]);
 
   const setSelectedCommunityId = useCallback((id: string | null) => {
     setSelectedCommunityIdState(id);
     if (id) {
       localStorage.setItem(STORAGE_KEY, id);
     } else {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(STORAGE_KEY, ALL_COMMUNITIES);
     }
     queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
     queryClient.invalidateQueries({ queryKey: ["/api/courses"] });

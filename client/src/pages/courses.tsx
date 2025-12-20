@@ -8,7 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Search, Plus, BookOpen, Filter } from "lucide-react";
 import { useState } from "react";
-import type { Course, User, Enrollment, Membership } from "@shared/schema";
+import { useCommunity } from "@/contexts/community-context";
+import type { Course, User, Enrollment } from "@shared/schema";
 
 interface CourseWithCreator extends Course {
   creator: User;
@@ -35,20 +36,26 @@ export default function Courses() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedTier, setSelectedTier] = useState("all");
 
+  const { selectedCommunityId, memberships, selectedCommunity } = useCommunity();
+  const hasMembership = memberships && memberships.length > 0;
+  const activeCommunityId = selectedCommunityId || (memberships?.[0]?.communityId || "");
+
   const { data: courses, isLoading } = useQuery<CourseWithCreator[]>({
-    queryKey: ["/api/courses"],
+    queryKey: ["/api/courses", selectedCommunityId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedCommunityId) params.append("communityId", selectedCommunityId);
+      const queryString = params.toString();
+      const url = queryString ? `/api/courses?${queryString}` : "/api/courses";
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch courses");
+      return response.json();
+    },
   });
 
   const { data: enrollments } = useQuery<Enrollment[]>({
     queryKey: ["/api/enrollments"],
   });
-
-  const { data: memberships } = useQuery<Membership[]>({
-    queryKey: ["/api/memberships"],
-  });
-
-  const hasMembership = memberships && memberships.length > 0;
-  const defaultCommunityId = memberships?.[0]?.communityId || "";
 
   const enrollmentMap = new Map(
     enrollments?.map(e => [e.courseId, e]) || []
@@ -66,13 +73,18 @@ export default function Courses() {
     <div className="max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="font-heading text-2xl font-bold mb-1">Courses</h1>
+          <h1 className="font-heading text-2xl font-bold mb-1">
+            {selectedCommunity ? `${selectedCommunity.name} Courses` : "Courses"}
+          </h1>
           <p className="text-muted-foreground">
-            Build skills that generate income - from traditional industries to tech
+            {selectedCommunity 
+              ? `Courses from ${selectedCommunity.name}`
+              : "Build skills that generate income - from traditional industries to tech"
+            }
           </p>
         </div>
-{hasMembership && (
-          <CreateCourseModal communityId={defaultCommunityId}>
+        {hasMembership && (
+          <CreateCourseModal communityId={activeCommunityId}>
             <Button className="gap-2 shrink-0" data-testid="button-create-course">
               <Plus className="h-4 w-4" />
               Create Course
@@ -127,36 +139,28 @@ export default function Courses() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {Array.from({ length: 6 }).map((_, i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {Array.from({ length: 8 }).map((_, i) => (
             <Card key={i}>
-              <Skeleton className="aspect-video rounded-t-lg" />
-              <CardContent className="pt-4 space-y-3">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-5 w-full" />
-                <Skeleton className="h-4 w-3/4" />
-                <div className="flex items-center gap-3">
-                  <Skeleton className="h-7 w-7 rounded-full" />
-                  <Skeleton className="h-4 w-24" />
-                </div>
+              <Skeleton className="h-40 w-full rounded-t-lg" />
+              <CardContent className="p-4 space-y-3">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-1/2" />
               </CardContent>
             </Card>
           ))}
         </div>
       ) : filteredCourses && filteredCourses.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredCourses.map((course) => {
-            const enrollment = enrollmentMap.get(course.id);
-            return (
-              <CourseCard
-                key={course.id}
-                course={course}
-                creator={course.creator}
-                isEnrolled={!!enrollment}
-                progress={enrollment?.progress || 0}
-              />
-            );
-          })}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {filteredCourses.map((course) => (
+            <CourseCard
+              key={course.id}
+              course={course}
+              creator={course.creator}
+              isEnrolled={!!enrollmentMap.get(course.id)}
+            />
+          ))}
         </div>
       ) : (
         <Card className="text-center py-16" data-testid="empty-state-courses">
@@ -167,18 +171,12 @@ export default function Courses() {
               </div>
               <h3 className="font-heading font-semibold text-xl" data-testid="text-no-courses">No courses found</h3>
               <p className="text-muted-foreground text-sm max-w-md">
-                {searchQuery || selectedCategory !== "all" || selectedTier !== "all"
-                  ? "Try adjusting your search or filters to find what you're looking for."
-                  : "Be the first to create a course and share your knowledge with the community!"}
+                {searchQuery || selectedCategory !== "all"
+                  ? "No courses match your search criteria. Try adjusting your filters."
+                  : selectedCommunity
+                  ? `No courses in ${selectedCommunity.name} yet. Be the first to create one!`
+                  : "Start exploring and create your first course to share your knowledge!"}
               </p>
-{hasMembership && (
-                <CreateCourseModal communityId={defaultCommunityId}>
-                  <Button className="mt-2 gap-2" data-testid="button-create-first-course">
-                    <Plus className="h-4 w-4" />
-                    Create Course
-                  </Button>
-                </CreateCourseModal>
-              )}
             </div>
           </CardContent>
         </Card>

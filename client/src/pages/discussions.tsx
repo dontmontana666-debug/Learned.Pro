@@ -8,7 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Search, Plus, MessageSquare, Clock, TrendingUp, Pin } from "lucide-react";
 import { useState } from "react";
-import type { Discussion, User, Membership } from "@shared/schema";
+import { useCommunity } from "@/contexts/community-context";
+import type { Discussion, User } from "@shared/schema";
 
 interface DiscussionWithAuthor extends Discussion {
   author: User;
@@ -34,16 +35,22 @@ export default function Discussions() {
   const [selectedCategory, setSelectedCategory] = useState("All Topics");
   const [sortBy, setSortBy] = useState("recent");
 
-  const { data: discussions, isLoading } = useQuery<DiscussionWithAuthor[]>({
-    queryKey: ["/api/discussions"],
-  });
-
-  const { data: memberships } = useQuery<Membership[]>({
-    queryKey: ["/api/memberships"],
-  });
-
+  const { selectedCommunityId, memberships, selectedCommunity } = useCommunity();
   const hasMembership = memberships && memberships.length > 0;
-  const defaultCommunityId = memberships?.[0]?.communityId || "";
+  const activeCommunityId = selectedCommunityId || (memberships?.[0]?.communityId || "");
+
+  const { data: discussions, isLoading } = useQuery<DiscussionWithAuthor[]>({
+    queryKey: ["/api/discussions", selectedCommunityId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedCommunityId) params.append("communityId", selectedCommunityId);
+      const queryString = params.toString();
+      const url = queryString ? `/api/discussions?${queryString}` : "/api/discussions";
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch discussions");
+      return response.json();
+    },
+  });
 
   const filteredDiscussions = discussions?.filter((discussion) => {
     const matchesSearch = discussion.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -67,13 +74,18 @@ export default function Discussions() {
     <div className="max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="font-heading text-2xl font-bold mb-1">Discussions</h1>
+          <h1 className="font-heading text-2xl font-bold mb-1">
+            {selectedCommunity ? `${selectedCommunity.name} Discussions` : "Discussions"}
+          </h1>
           <p className="text-muted-foreground">
-            Join conversations and get help from the community
+            {selectedCommunity 
+              ? `Discussions in ${selectedCommunity.name}`
+              : "Join conversations and get help from the community"
+            }
           </p>
         </div>
-{hasMembership && (
-          <CreateDiscussionModal communityId={defaultCommunityId}>
+        {hasMembership && (
+          <CreateDiscussionModal communityId={activeCommunityId}>
             <Button className="gap-2 shrink-0" data-testid="button-new-discussion">
               <Plus className="h-4 w-4" />
               Start Discussion
@@ -129,14 +141,12 @@ export default function Discussions() {
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Card key={i}>
-              <CardContent className="p-4">
-                <div className="flex items-start gap-4">
-                  <Skeleton className="h-10 w-10 rounded-full shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </div>
+              <CardContent className="p-4 flex gap-4">
+                <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-1/4" />
                 </div>
               </CardContent>
             </Card>
@@ -159,20 +169,14 @@ export default function Discussions() {
               <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center">
                 <MessageSquare className="h-10 w-10 text-muted-foreground" />
               </div>
-              <h3 className="font-heading font-semibold text-xl" data-testid="text-no-discussions">No discussions yet</h3>
+              <h3 className="font-heading font-semibold text-xl" data-testid="text-no-discussions">No discussions found</h3>
               <p className="text-muted-foreground text-sm max-w-md">
                 {searchQuery || selectedCategory !== "All Topics"
-                  ? "No discussions match your search. Try adjusting your filters."
-                  : "Start a discussion to get help, share ideas, or connect with other learners."}
+                  ? "No discussions match your search criteria. Try adjusting your filters."
+                  : selectedCommunity
+                  ? `No discussions in ${selectedCommunity.name} yet. Start one to get the conversation going!`
+                  : "Start a conversation to engage with other community members!"}
               </p>
-{hasMembership && (
-                <CreateDiscussionModal communityId={defaultCommunityId}>
-                  <Button className="mt-2 gap-2" data-testid="button-start-discussion">
-                    <Plus className="h-4 w-4" />
-                    Start Discussion
-                  </Button>
-                </CreateDiscussionModal>
-              )}
             </div>
           </CardContent>
         </Card>
