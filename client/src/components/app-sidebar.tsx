@@ -237,20 +237,17 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Create Post Button */}
-        <div className="mt-3 px-1">
-          <Button 
-            className="w-full gap-2 font-semibold" 
-            onClick={handleCreatePost}
-            data-testid="button-create-post"
-          >
-            <Plus className="h-4 w-4" />
-            Create Post
-          </Button>
-        </div>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 border-t border-sidebar-border">
+      <SidebarFooter className="flex flex-col gap-3 p-4 border-t border-sidebar-border">
+        <Button 
+          className="w-full gap-2 font-semibold" 
+          onClick={handleCreatePost}
+          data-testid="button-create-post"
+        >
+          <Plus className="h-4 w-4" />
+          Create Post
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="flex items-center gap-3 cursor-pointer hover-elevate rounded-lg p-2 -m-2" data-testid="user-menu-trigger">
