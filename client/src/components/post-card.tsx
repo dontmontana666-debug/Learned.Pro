@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Heart, MessageCircle, Share2, Bookmark, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { VideoPlayer } from "@/components/VideoPlayer";
+import { VideoPlayer, isEmbedVideo } from "@/components/VideoPlayer";
 import type { Post, User } from "@shared/schema";
 
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.ogg', '.avi', '.mkv', '.m4v'];
@@ -16,7 +16,7 @@ const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.ogg', '.avi', '.mkv', '.m4v
 function isVideoUrl(url: string): boolean {
   if (!url) return false;
   const lowerUrl = url.toLowerCase();
-  return VIDEO_EXTENSIONS.some(ext => lowerUrl.includes(ext));
+  return VIDEO_EXTENSIONS.some(ext => lowerUrl.includes(ext)) || isEmbedVideo(url);
 }
 
 interface PostCardProps {

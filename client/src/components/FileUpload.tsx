@@ -15,8 +15,8 @@ interface FileUploadProps {
   variant?: "default" | "compact";
 }
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
-const MAX_VIDEO_SIZE = 100 * 1024 * 1024; // 100MB
+const MAX_IMAGE_SIZE = 25 * 1024 * 1024; // 25MB for high-quality images and diagrams
+const MAX_VIDEO_SIZE = 100 * 1024 * 1024; // 100MB for short video clips (use YouTube/Vimeo for longer videos)
 
 export function FileUpload({
   accept = "image/*,video/*",
@@ -198,7 +198,7 @@ export function FileUpload({
             Drag and drop or click to upload
           </p>
           <p className="text-xs text-muted-foreground">
-            Images up to 5MB, Videos up to 100MB
+            Images up to 25MB, Videos up to 100MB
           </p>
         </div>
       ) : (
