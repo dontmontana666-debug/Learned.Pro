@@ -123,12 +123,12 @@ export function AISuggestInput({
           onKeyDown={handleKeyDown}
           onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
           placeholder={placeholder}
-          className={cn("pr-8", className)}
+          className={cn("pr-9", className)}
           disabled={disabled}
           data-testid={testId}
         />
         {isLoading && (
-          <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
         )}
       </div>
       
@@ -265,13 +265,13 @@ export function AISuggestTextarea({
           onKeyDown={handleKeyDown}
           onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
           placeholder={placeholder}
-          className={className}
+          className={cn("pr-9", className)}
           disabled={disabled}
           rows={rows}
           data-testid={testId}
         />
         {isLoading && (
-          <div className="absolute right-2.5 top-2.5">
+          <div className="absolute right-3 top-2.5">
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           </div>
         )}
