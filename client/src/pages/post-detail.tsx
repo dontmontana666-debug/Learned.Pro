@@ -56,6 +56,68 @@ export default function PostDetail() {
     enabled: !!id,
   });
 
+  const { data: interactions } = useQuery<Record<string, { isLiked: boolean; isBookmarked: boolean }>>({
+    queryKey: ["/api/posts/interactions"],
+  });
+
+  const isLiked = id && interactions ? interactions[id]?.isLiked ?? false : false;
+  const likesCount = post?.likesCount || 0;
+
+  const likeMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/posts/${id}/like`, {
+        userId: "user-1",
+      });
+      return response.json();
+    },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["/api/posts/interactions"] });
+      await queryClient.cancelQueries({ queryKey: ["/api/posts", id] });
+      
+      const previousInteractions = queryClient.getQueryData<Record<string, { isLiked: boolean; isBookmarked: boolean }>>(["/api/posts/interactions"]);
+      const previousPost = queryClient.getQueryData<PostWithAuthor>(["/api/posts", id]);
+      
+      if (previousInteractions && id) {
+        const currentIsLiked = previousInteractions[id]?.isLiked ?? false;
+        queryClient.setQueryData(["/api/posts/interactions"], {
+          ...previousInteractions,
+          [id]: { ...previousInteractions[id], isLiked: !currentIsLiked },
+        });
+      }
+      
+      if (previousPost) {
+        const currentIsLiked = previousInteractions?.[id]?.isLiked ?? false;
+        queryClient.setQueryData(["/api/posts", id], {
+          ...previousPost,
+          likesCount: (previousPost.likesCount || 0) + (currentIsLiked ? -1 : 1),
+        });
+      }
+      
+      return { previousInteractions, previousPost };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousInteractions) {
+        queryClient.setQueryData(["/api/posts/interactions"], context.previousInteractions);
+      }
+      if (context?.previousPost) {
+        queryClient.setQueryData(["/api/posts", id], context.previousPost);
+      }
+      toast({
+        title: "Error",
+        description: "Failed to like post. Please try again.",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/posts", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/posts/interactions"] });
+    },
+  });
+
+  const handleLike = () => {
+    likeMutation.mutate();
+  };
+
   const commentMutation = useMutation({
     mutationFn: async (content: string) => {
       const response = await apiRequest("POST", `/api/posts/${id}/comments`, {
@@ -311,9 +373,16 @@ export default function PostDetail() {
           )}
 
           <div className="flex items-center gap-4 pt-4 border-t border-border">
-            <Button variant="ghost" size="sm" className="gap-2" data-testid="button-like">
-              <Heart className="h-4 w-4" />
-              <span>{post.likesCount || 0}</span>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className={`gap-2 ${isLiked ? 'text-primary' : ''}`}
+              onClick={handleLike}
+              disabled={likeMutation.isPending}
+              data-testid="button-like"
+            >
+              <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
+              <span>{likesCount}</span>
             </Button>
             <Button variant="ghost" size="sm" className="gap-2" data-testid="button-comments">
               <MessageCircle className="h-4 w-4" />
@@ -406,11 +475,12 @@ export default function PostDetail() {
               Share this post with others by copying the link below.
             </p>
             <div className="flex items-center gap-2">
-              <div className="flex-1 p-3 bg-muted rounded-md text-sm truncate">
-                {`${window.location.origin}/posts/${id}`}
+              <div className="flex-1 p-3 bg-muted rounded-md text-sm font-mono overflow-hidden">
+                <span className="block truncate">{window.location.origin}/posts/{id}</span>
               </div>
-              <Button onClick={copyPermalink} size="icon" data-testid="button-copy-link">
+              <Button onClick={copyPermalink} variant={copied ? "default" : "outline"} className="shrink-0 gap-2" data-testid="button-copy-link">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? "Copied!" : "Copy"}
               </Button>
             </div>
           </div>
