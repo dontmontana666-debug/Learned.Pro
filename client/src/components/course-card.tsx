@@ -1,21 +1,23 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, BookOpen, Check, Loader2, TrendingUp, Award } from "lucide-react";
+import { Users, BookOpen, Check, Loader2, TrendingUp, Award, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Course, User } from "@shared/schema";
+import { JoinCommunityModal } from "@/components/join-community-modal";
+import type { Course, User, Membership, Community } from "@shared/schema";
 
 interface CourseCardProps {
   course: Course;
   creator: User;
   progress?: number;
   isEnrolled?: boolean;
+  isCommunityMember?: boolean;
 }
 
 interface EnrollResponse {
@@ -32,13 +34,29 @@ function formatIndustryTag(tag: string): string {
     .join(' ');
 }
 
-export function CourseCard({ course, creator, progress, isEnrolled = false }: CourseCardProps) {
+export function CourseCard({ course, creator, progress, isEnrolled = false, isCommunityMember }: CourseCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
+  const [showJoinModal, setShowJoinModal] = useState(false);
   
   const [optimisticEnrolled, setOptimisticEnrolled] = useState(isEnrolled);
   const [optimisticCount, setOptimisticCount] = useState(course.enrolledCount || 0);
+
+  const { data: memberships } = useQuery<Membership[]>({
+    queryKey: ["/api/memberships"],
+    enabled: isCommunityMember === undefined,
+  });
+
+  const { data: communities } = useQuery<Community[]>({
+    queryKey: ["/api/communities"],
+    enabled: isCommunityMember === undefined && !!course.communityId,
+  });
+
+  const courseCommunity = communities?.find(c => c.id === course.communityId);
+  const hasMembership = isCommunityMember !== undefined 
+    ? isCommunityMember 
+    : memberships?.some(m => m.communityId === course.communityId && m.userId === CURRENT_USER_ID) ?? false;
 
   const enrollMutation = useMutation({
     mutationFn: async () => {
@@ -111,6 +129,11 @@ export function CourseCard({ course, creator, progress, isEnrolled = false }: Co
     e.stopPropagation();
     if (enrollMutation.isPending || unenrollMutation.isPending) return;
     
+    if (!hasMembership && course.communityId) {
+      setShowJoinModal(true);
+      return;
+    }
+    
     if (optimisticEnrolled) {
       unenrollMutation.mutate();
     } else {
@@ -119,6 +142,7 @@ export function CourseCard({ course, creator, progress, isEnrolled = false }: Co
   };
 
   const isPending = enrollMutation.isPending || unenrollMutation.isPending;
+  const needsCommunityJoin = !hasMembership && course.communityId;
 
   return (
     <Card className="hover-elevate overflow-visible group animate-fade-in" data-testid={`course-card-${course.id}`}>
@@ -223,13 +247,18 @@ export function CourseCard({ course, creator, progress, isEnrolled = false }: Co
         </div>
         <Button 
           size="sm" 
-          variant={optimisticEnrolled ? "secondary" : "default"}
+          variant={needsCommunityJoin ? "outline" : optimisticEnrolled ? "secondary" : "default"}
           onClick={handleEnrollClick}
           disabled={isPending}
           data-testid="button-enroll"
         >
           {isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
+          ) : needsCommunityJoin ? (
+            <>
+              <Lock className="h-4 w-4 mr-1" />
+              Join Community
+            </>
           ) : optimisticEnrolled ? (
             <>
               <Check className="h-4 w-4 mr-1" />
@@ -240,6 +269,14 @@ export function CourseCard({ course, creator, progress, isEnrolled = false }: Co
           )}
         </Button>
       </CardFooter>
+
+      {courseCommunity && (
+        <JoinCommunityModal
+          community={courseCommunity}
+          open={showJoinModal}
+          onOpenChange={setShowJoinModal}
+        />
+      )}
     </Card>
   );
 }

@@ -197,24 +197,18 @@ export async function registerRoutes(
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
     try {
-      const userId = (req.query.userId as string) || "user-1";
       const communityId = req.query.communityId as string | undefined;
-      const userCommunityIds = await getUserCommunityIds(userId);
       
       let courses = await storage.getAllCourses();
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
       
-      // If specific community selected, filter by that (and verify membership)
+      // If specific community selected, filter by that
       if (communityId) {
-        if (!userCommunityIds.includes(communityId)) {
-          return res.status(403).json({ error: "Access denied. You must be a community member." });
-        }
         courses = courses.filter(course => course.communityId === communityId);
-      } else {
-        // Otherwise show all courses from user's communities
-        courses = courses.filter(course => userCommunityIds.includes(course.communityId));
       }
+      // Otherwise show all courses for discovery
+      // The frontend will handle showing "Join Community" button for non-member communities
       
       const coursesWithCreators = courses.map(course => ({
         ...course,
@@ -247,18 +241,13 @@ export async function registerRoutes(
 
   app.get("/api/courses/:id", async (req, res) => {
     try {
-      const userId = (req.query.userId as string) || "user-1";
       const course = await storage.getCourse(req.params.id);
       if (!course) {
         return res.status(404).json({ error: "Course not found" });
       }
       
-      // Check if user is a member of the community
-      const hasAccess = await checkCommunityAccess(userId, course.communityId);
-      if (!hasAccess) {
-        return res.status(403).json({ error: "Access denied. You must be a community member." });
-      }
-      
+      // Allow viewing course details for discovery
+      // Enrollment will be gated by membership check on the enroll endpoint
       const creator = await storage.getUser(course.creatorId);
       const modules = await storage.getCourseModules(course.id);
       res.json({ ...course, creator, modules });

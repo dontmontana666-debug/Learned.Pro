@@ -15,10 +15,11 @@ import {
   BreadcrumbSeparator, 
   BreadcrumbPage 
 } from "@/components/ui/breadcrumb";
-import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2, TrendingUp, Briefcase, GraduationCap, Globe, Award, Home } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2, TrendingUp, Briefcase, GraduationCap, Globe, Award, Home, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Course, User, CourseModule, Enrollment } from "@shared/schema";
+import { JoinCommunityModal } from "@/components/join-community-modal";
+import type { Course, User, CourseModule, Enrollment, Membership, Community } from "@shared/schema";
 
 interface CourseWithDetails extends Course {
   creator: User;
@@ -46,12 +47,25 @@ export default function CourseDetail() {
     queryKey: ["/api/enrollments"],
   });
 
+  const { data: memberships } = useQuery<Membership[]>({
+    queryKey: ["/api/memberships"],
+  });
+
+  const { data: communities } = useQuery<Community[]>({
+    queryKey: ["/api/communities"],
+  });
+
   const enrollment = enrollments?.find(e => e.courseId === id);
   const [optimisticEnrolled, setOptimisticEnrolled] = useState<boolean | null>(null);
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
+  const [showJoinModal, setShowJoinModal] = useState(false);
 
   const isEnrolled = optimisticEnrolled !== null ? optimisticEnrolled : !!enrollment;
   const enrolledCount = optimisticCount !== null ? optimisticCount : (course?.enrolledCount || 0);
+
+  const courseCommunity = communities?.find(c => c.id === course?.communityId);
+  const hasMembership = memberships?.some(m => m.communityId === course?.communityId && m.userId === CURRENT_USER_ID) ?? false;
+  const needsCommunityJoin = course?.communityId && !hasMembership;
 
   const enrollMutation = useMutation({
     mutationFn: async () => {
@@ -121,6 +135,11 @@ export default function CourseDetail() {
 
   const handleEnrollClick = () => {
     if (enrollMutation.isPending || unenrollMutation.isPending) return;
+    
+    if (needsCommunityJoin) {
+      setShowJoinModal(true);
+      return;
+    }
     
     if (isEnrolled) {
       unenrollMutation.mutate();
@@ -383,16 +402,35 @@ export default function CourseDetail() {
                 )}
               </div>
 
+              {needsCommunityJoin && courseCommunity && (
+                <div className="mb-4 p-3 rounded-lg bg-muted/50 border border-border">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5" />
+                    <div className="text-sm">
+                      <p className="font-medium mb-1">Join {courseCommunity.name} first</p>
+                      <p className="text-muted-foreground text-xs">
+                        You need to be a member of this community to enroll in the course.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <Button 
                 className="w-full gap-2 mb-4" 
                 size="lg" 
-                variant={isEnrolled ? "secondary" : "default"}
+                variant={needsCommunityJoin ? "outline" : isEnrolled ? "secondary" : "default"}
                 onClick={handleEnrollClick}
                 disabled={isPending}
                 data-testid="button-enroll"
               >
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
+                ) : needsCommunityJoin ? (
+                  <>
+                    <Lock className="h-4 w-4" />
+                    Join Community First
+                  </>
                 ) : isEnrolled ? (
                   <>
                     <Play className="h-4 w-4" />
@@ -460,6 +498,14 @@ export default function CourseDetail() {
           </Card>
         </div>
       </div>
+
+      {courseCommunity && (
+        <JoinCommunityModal
+          community={courseCommunity}
+          open={showJoinModal}
+          onOpenChange={setShowJoinModal}
+        />
+      )}
     </div>
   );
 }
