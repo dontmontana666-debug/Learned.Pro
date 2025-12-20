@@ -41,7 +41,6 @@ import { useCommunity } from "@/contexts/community-context";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
-  { title: "Discover", href: "/discover", icon: Compass },
   { title: "Courses", href: "/courses", icon: BookOpen },
   { title: "Discussions", href: "/discussions", icon: MessageSquare },
   { title: "Members", href: "/members", icon: Users },
@@ -225,7 +224,20 @@ export function AppSidebar() {
                 );
               })}
               <SidebarMenuItem>
-                <CreateCommunityModal />
+                <div className="flex gap-2 mt-2">
+                  <Link href="/discover" className="flex-1">
+                    <Button 
+                      variant="outline" 
+                      className="w-full gap-2"
+                      size="sm"
+                      data-testid="button-discover-communities"
+                    >
+                      <Compass className="h-4 w-4" />
+                      Discover
+                    </Button>
+                  </Link>
+                  <CreateCommunityModal />
+                </div>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
