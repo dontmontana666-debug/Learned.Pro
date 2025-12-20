@@ -506,8 +506,16 @@ export default function PostDetail() {
               </div>
               <span className="text-xs text-muted-foreground">Telegram</span>
             </a>
-            <a
-              href={`viber://forward?text=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`}
+            <button
+              onClick={() => {
+                const viberUrl = `viber://share?text=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`;
+                window.location.href = viberUrl;
+                setTimeout(() => {
+                  if (document.hidden === false) {
+                    alert('Viber is not installed on your device');
+                  }
+                }, 500);
+              }}
               className="flex flex-col items-center gap-2 p-3 rounded-lg hover-elevate"
               data-testid="button-share-viber"
             >
@@ -515,14 +523,14 @@ export default function PostDetail() {
                 <SiViber className="h-5 w-5 text-white" />
               </div>
               <span className="text-xs text-muted-foreground">Viber</span>
-            </a>
+            </button>
             <a
               href={`sms:?body=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`}
               className="flex flex-col items-center gap-2 p-3 rounded-lg hover-elevate"
               data-testid="button-share-sms"
             >
-              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-                <MessageSquare className="h-5 w-5" />
+              <div className="w-12 h-12 rounded-full bg-[#FF6B35] flex items-center justify-center">
+                <MessageSquare className="h-5 w-5 text-white" />
               </div>
               <span className="text-xs text-muted-foreground">Messages</span>
             </a>
