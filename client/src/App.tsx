@@ -24,12 +24,14 @@ import Settings from "@/pages/settings";
 import Messages from "@/pages/messages";
 import MessagesUser from "@/pages/messages-user";
 import CommunityPage from "@/pages/community";
+import Discover from "@/pages/discover";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/discover" component={Discover} />
       <Route path="/community/:id" component={CommunityPage} />
       <Route path="/community" component={CommunityPage} />
       <Route path="/posts/:id" component={PostDetail} />

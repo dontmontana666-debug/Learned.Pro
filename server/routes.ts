@@ -1657,5 +1657,216 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
     }
   });
 
+  // Get community levels
+  app.get("/api/communities/:communityId/levels", async (req, res) => {
+    try {
+      const { communityId } = req.params;
+      const levels = await storage.getMemberLevels(communityId);
+      res.json(levels);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch levels" });
+    }
+  });
+
+  // Admin: Update all levels for a community
+  app.put("/api/communities/:communityId/levels", async (req, res) => {
+    try {
+      const userId = (req.body.userId as string) || "user-1";
+      const { communityId } = req.params;
+      const { levels } = req.body;
+      
+      const isAdmin = await isCommunityAdmin(userId, communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can update gamification levels" });
+      }
+      
+      if (!Array.isArray(levels) || levels.length === 0) {
+        return res.status(400).json({ error: "Levels array is required" });
+      }
+      
+      for (const level of levels) {
+        if (typeof level.name !== "string" || level.name.trim() === "") {
+          return res.status(400).json({ error: "Each level must have a valid name" });
+        }
+        if (typeof level.pointsRequired !== "number" || level.pointsRequired < 0) {
+          return res.status(400).json({ error: "Each level must have valid pointsRequired (non-negative number)" });
+        }
+      }
+      
+      const updatedLevels = await storage.replaceCommunityLevels(communityId, levels.map((l: any, idx: number) => ({
+        communityId,
+        level: idx + 1,
+        name: l.name,
+        pointsRequired: l.pointsRequired,
+        unlockReward: l.unlockReward || null,
+        unlockCourseId: l.unlockCourseId || null,
+      })));
+      
+      res.json(updatedLevels);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update levels" });
+    }
+  });
+
+  // Admin: Add a new level
+  app.post("/api/communities/:communityId/levels", async (req, res) => {
+    try {
+      const userId = (req.body.userId as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const isAdmin = await isCommunityAdmin(userId, communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can add gamification levels" });
+      }
+      
+      if (req.body.name !== undefined && (typeof req.body.name !== "string" || req.body.name.trim() === "")) {
+        return res.status(400).json({ error: "Level name must be a non-empty string" });
+      }
+      if (req.body.pointsRequired !== undefined && (typeof req.body.pointsRequired !== "number" || req.body.pointsRequired < 0)) {
+        return res.status(400).json({ error: "pointsRequired must be a non-negative number" });
+      }
+      
+      const existingLevels = await storage.getMemberLevels(communityId);
+      const newLevelNumber = existingLevels.length + 1;
+      const highestPoints = existingLevels.length > 0 
+        ? Math.max(...existingLevels.map(l => l.pointsRequired))
+        : 0;
+      
+      const newLevel = await storage.createMemberLevel({
+        communityId,
+        level: newLevelNumber,
+        name: req.body.name || `Level ${newLevelNumber}`,
+        pointsRequired: req.body.pointsRequired ?? highestPoints + 500,
+        unlockReward: req.body.unlockReward || null,
+        unlockCourseId: req.body.unlockCourseId || null,
+      });
+      
+      res.status(201).json(newLevel);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create level" });
+    }
+  });
+
+  // Admin: Update a specific level
+  app.patch("/api/communities/:communityId/levels/:levelId", async (req, res) => {
+    try {
+      const userId = (req.body.userId as string) || "user-1";
+      const { communityId, levelId } = req.params;
+      
+      const isAdmin = await isCommunityAdmin(userId, communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can update gamification levels" });
+      }
+      
+      const updated = await storage.updateMemberLevel(levelId, {
+        name: req.body.name,
+        pointsRequired: req.body.pointsRequired,
+        unlockReward: req.body.unlockReward,
+        unlockCourseId: req.body.unlockCourseId,
+      });
+      
+      if (!updated) {
+        return res.status(404).json({ error: "Level not found" });
+      }
+      
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update level" });
+    }
+  });
+
+  // Admin: Delete a level
+  app.delete("/api/communities/:communityId/levels/:levelId", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId, levelId } = req.params;
+      
+      const isAdmin = await isCommunityAdmin(userId, communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can delete gamification levels" });
+      }
+      
+      const deleted = await storage.deleteMemberLevel(levelId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Level not found" });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete level" });
+    }
+  });
+
+  // Discover communities (public endpoint)
+  app.get("/api/discover", async (req, res) => {
+    try {
+      const search = (req.query.search as string) || "";
+      const category = req.query.category as string;
+      const language = req.query.language as string;
+      
+      let communities = await storage.getAllCommunities();
+      
+      // Filter by public communities only
+      communities = communities.filter(c => c.isPublic);
+      
+      // Filter by search query
+      if (search) {
+        const searchLower = search.toLowerCase();
+        communities = communities.filter(c => 
+          c.name.toLowerCase().includes(searchLower) ||
+          c.description.toLowerCase().includes(searchLower)
+        );
+      }
+      
+      // Filter by category
+      if (category && category !== "All") {
+        communities = communities.filter(c => c.category === category);
+      }
+      
+      // Filter by language
+      if (language && language !== "All") {
+        communities = communities.filter(c => c.language === language);
+      }
+      
+      // Sort by rank (if exists) then by member count
+      communities = communities.sort((a, b) => {
+        if (a.rank && b.rank) return a.rank - b.rank;
+        if (a.rank) return -1;
+        if (b.rank) return 1;
+        return (b.memberCount || 0) - (a.memberCount || 0);
+      });
+      
+      res.json(communities);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch communities" });
+    }
+  });
+
+  // Get available categories
+  app.get("/api/discover/categories", async (req, res) => {
+    try {
+      const categories = [
+        "All", "Hobbies", "Music", "Money", "Spirituality", 
+        "Tech", "Health", "Sports", "Self-improvement", "Relationships"
+      ];
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch categories" });
+    }
+  });
+
+  // Get available languages
+  app.get("/api/discover/languages", async (req, res) => {
+    try {
+      const languages = [
+        "All", "English", "Sinhala", "Tamil", "German", 
+        "Spanish", "French", "Chinese", "Italian", "Dutch"
+      ];
+      res.json(languages);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch languages" });
+    }
+  });
+
   return httpServer;
 }

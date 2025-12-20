@@ -33,6 +33,7 @@ import {
   Settings as SettingsIcon,
   LogOut as LogOutIcon,
   Check,
+  Compass,
 } from "lucide-react";
 import learnedLogo from "@assets/IMG_4415_1766214261810.png";
 import { useToast } from "@/hooks/use-toast";
@@ -40,6 +41,7 @@ import { useCommunity } from "@/contexts/community-context";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
+  { title: "Discover", href: "/discover", icon: Compass },
   { title: "Courses", href: "/courses", icon: BookOpen },
   { title: "Discussions", href: "/discussions", icon: MessageSquare },
   { title: "Members", href: "/members", icon: Users },

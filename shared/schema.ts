@@ -29,6 +29,7 @@ export const communities = pgTable("communities", {
   coverImage: text("cover_image"),
   icon: text("icon"),
   category: text("category").notNull(),
+  language: text("language").default("english"),
   memberCount: integer("member_count").default(0),
   isPublic: boolean("is_public").default(true),
   creatorId: varchar("creator_id").notNull(),
@@ -37,6 +38,7 @@ export const communities = pgTable("communities", {
   websiteUrl: text("website_url"),
   adminCount: integer("admin_count").default(1),
   onlineCount: integer("online_count").default(0),
+  rank: integer("rank"),
 });
 
 export const insertCommunitySchema = createInsertSchema(communities).omit({ id: true, memberCount: true });

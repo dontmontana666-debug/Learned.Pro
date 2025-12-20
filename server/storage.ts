@@ -141,6 +141,10 @@ export interface IStorage {
   
   // Member Levels
   getMemberLevels(communityId: string): Promise<MemberLevel[]>;
+  createMemberLevel(level: InsertMemberLevel): Promise<MemberLevel>;
+  updateMemberLevel(id: string, updates: Partial<InsertMemberLevel>): Promise<MemberLevel | undefined>;
+  deleteMemberLevel(id: string): Promise<boolean>;
+  replaceCommunityLevels(communityId: string, levels: InsertMemberLevel[]): Promise<MemberLevel[]>;
   
   // Member Points & Leaderboard
   getMemberPoints(userId: string, communityId: string): Promise<MemberPoints | undefined>;
@@ -302,7 +306,8 @@ export class MemStorage implements IStorage {
         description: "Learn modern web development with fellow Sri Lankan developers. From HTML basics to advanced React and Node.js.",
         coverImage: null,
         icon: null,
-        category: "Technology",
+        category: "Tech",
+        language: "English",
         memberCount: 1247,
         isPublic: true,
         creatorId: "user-1",
@@ -311,6 +316,7 @@ export class MemStorage implements IStorage {
         websiteUrl: null,
         adminCount: 1,
         onlineCount: 0,
+        rank: 1,
       },
       {
         id: "community-2",
@@ -318,7 +324,8 @@ export class MemStorage implements IStorage {
         description: "Master data science, machine learning, and AI. Share projects, learn from experts, and grow together.",
         coverImage: null,
         icon: null,
-        category: "Technology",
+        category: "Tech",
+        language: "English",
         memberCount: 856,
         isPublic: true,
         creatorId: "user-2",
@@ -327,6 +334,7 @@ export class MemStorage implements IStorage {
         websiteUrl: null,
         adminCount: 1,
         onlineCount: 0,
+        rank: 2,
       },
       {
         id: "community-3",
@@ -334,7 +342,8 @@ export class MemStorage implements IStorage {
         description: "Improve your English speaking and writing skills. Perfect for students preparing for IELTS, TOEFL, or professional communication.",
         coverImage: null,
         icon: null,
-        category: "Language",
+        category: "Self-improvement",
+        language: "English",
         memberCount: 2341,
         isPublic: true,
         creatorId: "user-5",
@@ -343,6 +352,61 @@ export class MemStorage implements IStorage {
         websiteUrl: null,
         adminCount: 1,
         onlineCount: 0,
+        rank: 3,
+      },
+      {
+        id: "community-4",
+        name: "Sinhala Photography",
+        description: "Share your photography skills and learn from fellow Sri Lankan photographers. Landscapes, portraits, street photography and more.",
+        coverImage: null,
+        icon: null,
+        category: "Hobbies",
+        language: "Sinhala",
+        memberCount: 523,
+        isPublic: true,
+        creatorId: "user-3",
+        aboutVideo: null,
+        monthlyPrice: 2500,
+        websiteUrl: null,
+        adminCount: 1,
+        onlineCount: 0,
+        rank: 4,
+      },
+      {
+        id: "community-5",
+        name: "Music Production SL",
+        description: "Learn music production, mixing, and mastering. Connect with musicians and producers across Sri Lanka.",
+        coverImage: null,
+        icon: null,
+        category: "Music",
+        language: "English",
+        memberCount: 892,
+        isPublic: true,
+        creatorId: "user-4",
+        aboutVideo: null,
+        monthlyPrice: null,
+        websiteUrl: null,
+        adminCount: 1,
+        onlineCount: 0,
+        rank: 5,
+      },
+      {
+        id: "community-6",
+        name: "Finance & Investing SL",
+        description: "Learn about personal finance, investing, and building wealth in the Sri Lankan context.",
+        coverImage: null,
+        icon: null,
+        category: "Money",
+        language: "English",
+        memberCount: 1563,
+        isPublic: true,
+        creatorId: "user-6",
+        aboutVideo: null,
+        monthlyPrice: 5000,
+        websiteUrl: null,
+        adminCount: 1,
+        onlineCount: 0,
+        rank: 6,
       },
     ];
     communities.forEach(c => this.communities.set(c.id, c));
@@ -944,6 +1008,7 @@ export class MemStorage implements IStorage {
       coverImage: insertCommunity.coverImage ?? null,
       icon: insertCommunity.icon ?? null,
       category: insertCommunity.category,
+      language: insertCommunity.language ?? "English",
       memberCount: 1,
       isPublic: insertCommunity.isPublic ?? null,
       creatorId: insertCommunity.creatorId,
@@ -952,6 +1017,7 @@ export class MemStorage implements IStorage {
       websiteUrl: insertCommunity.websiteUrl ?? null,
       adminCount: insertCommunity.adminCount ?? null,
       onlineCount: insertCommunity.onlineCount ?? null,
+      rank: insertCommunity.rank ?? null,
     };
     this.communities.set(id, community);
     return community;
@@ -1547,6 +1613,66 @@ export class MemStorage implements IStorage {
     return Array.from(this.memberLevels.values())
       .filter(l => l.communityId === communityId)
       .sort((a, b) => a.level - b.level);
+  }
+
+  async createMemberLevel(insertLevel: InsertMemberLevel): Promise<MemberLevel> {
+    const id = randomUUID();
+    const level: MemberLevel = {
+      id,
+      communityId: insertLevel.communityId,
+      level: insertLevel.level,
+      name: insertLevel.name,
+      pointsRequired: insertLevel.pointsRequired,
+      unlockReward: insertLevel.unlockReward ?? null,
+      unlockCourseId: insertLevel.unlockCourseId ?? null,
+    };
+    this.memberLevels.set(id, level);
+    return level;
+  }
+
+  async updateMemberLevel(id: string, updates: Partial<InsertMemberLevel>): Promise<MemberLevel | undefined> {
+    const level = this.memberLevels.get(id);
+    if (!level) return undefined;
+    
+    const updated: MemberLevel = {
+      ...level,
+      name: updates.name ?? level.name,
+      pointsRequired: updates.pointsRequired ?? level.pointsRequired,
+      unlockReward: updates.unlockReward !== undefined ? updates.unlockReward : level.unlockReward,
+      unlockCourseId: updates.unlockCourseId !== undefined ? updates.unlockCourseId : level.unlockCourseId,
+    };
+    this.memberLevels.set(id, updated);
+    return updated;
+  }
+
+  async deleteMemberLevel(id: string): Promise<boolean> {
+    return this.memberLevels.delete(id);
+  }
+
+  async replaceCommunityLevels(communityId: string, levels: InsertMemberLevel[]): Promise<MemberLevel[]> {
+    // Delete all existing levels for this community
+    const existingLevels = await this.getMemberLevels(communityId);
+    for (const level of existingLevels) {
+      this.memberLevels.delete(level.id);
+    }
+    
+    // Create new levels
+    const newLevels: MemberLevel[] = [];
+    for (const insertLevel of levels) {
+      const id = randomUUID();
+      const level: MemberLevel = {
+        id,
+        communityId,
+        level: insertLevel.level,
+        name: insertLevel.name,
+        pointsRequired: insertLevel.pointsRequired,
+        unlockReward: insertLevel.unlockReward ?? null,
+        unlockCourseId: insertLevel.unlockCourseId ?? null,
+      };
+      this.memberLevels.set(id, level);
+      newLevels.push(level);
+    }
+    return newLevels.sort((a, b) => a.level - b.level);
   }
 
   // Member Points & Leaderboard
