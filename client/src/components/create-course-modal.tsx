@@ -22,8 +22,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Loader2, Sparkles } from "lucide-react";
 
@@ -232,10 +232,13 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input
+                    <AISuggestInput
+                      value={field.value}
+                      onChange={field.onChange}
                       placeholder="Enter course title"
+                      context="Educational course for learners in Sri Lanka"
+                      fieldType="title"
                       data-testid="input-course-title"
-                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
@@ -250,11 +253,15 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea
+                    <AISuggestTextarea
+                      value={field.value}
+                      onChange={field.onChange}
                       placeholder="Describe what students will learn"
                       className="min-h-[100px] resize-none"
+                      context="Educational course description for learners"
+                      fieldType="description"
+                      rows={4}
                       data-testid="input-course-description"
-                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
