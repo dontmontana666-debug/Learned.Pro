@@ -27,7 +27,7 @@ import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-in
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Loader2, Sparkles } from "lucide-react";
 
-const courseFormSchema = z.object({
+const classFormSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title must be less than 200 characters"),
   description: z.string().min(1, "Description is required").max(2000, "Description must be less than 2000 characters"),
   category: z.string().min(1, "Category is required"),
@@ -36,7 +36,7 @@ const courseFormSchema = z.object({
   price: z.number().min(0, "Price must be positive").optional(),
 });
 
-type CourseFormValues = z.infer<typeof courseFormSchema>;
+type ClassFormValues = z.infer<typeof classFormSchema>;
 
 const defaultCategories = [
   "Web Development",
@@ -51,7 +51,7 @@ const defaultCategories = [
   "Health & Fitness",
 ];
 
-interface CreateCourseModalProps {
+interface CreateClassModalProps {
   children?: React.ReactNode;
   communityId?: string;
 }
@@ -63,7 +63,7 @@ interface CategorySuggestion {
   isMixed: boolean;
 }
 
-export function CreateCourseModal({ children, communityId }: CreateCourseModalProps) {
+export function CreateClassModal({ children, communityId }: CreateClassModalProps) {
   const [open, setOpen] = useState(false);
   const [categoryInput, setCategoryInput] = useState("");
   const [suggestions, setSuggestions] = useState<CategorySuggestion[]>([]);
@@ -75,8 +75,8 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
   const debounceRef = useRef<NodeJS.Timeout>();
   const { toast } = useToast();
 
-  const form = useForm<CourseFormValues>({
-    resolver: zodResolver(courseFormSchema),
+  const form = useForm<ClassFormValues>({
+    resolver: zodResolver(classFormSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -168,9 +168,9 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
     setSelectedIndex(-1);
   };
 
-  const createCourseMutation = useMutation({
-    mutationFn: async (data: CourseFormValues) => {
-      const response = await apiRequest("POST", "/api/courses", {
+  const createClassMutation = useMutation({
+    mutationFn: async (data: ClassFormValues) => {
+      const response = await apiRequest("POST", "/api/classes", {
         ...data,
         communityId: communityId || "community-1",
         creatorId: "user-1",
@@ -180,10 +180,10 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       toast({
-        title: "Course created",
-        description: "Your course has been created successfully.",
+        title: "Class created",
+        description: "Your class has been created successfully.",
       });
       form.reset();
       setCategoryInput("");
@@ -192,14 +192,14 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to create course. Please try again.",
+        description: "Failed to create class. Please try again.",
         variant: "destructive",
       });
     },
   });
 
-  const handleSubmit = (data: CourseFormValues) => {
-    createCourseMutation.mutate(data);
+  const handleSubmit = (data: ClassFormValues) => {
+    createClassMutation.mutate(data);
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -216,17 +216,17 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {children || (
-          <Button className="gap-2" data-testid="button-create-course">
+          <Button className="gap-2" data-testid="button-create-class">
             <Plus className="h-4 w-4" />
-            Create Course
+            Create Class
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]" data-testid="modal-create-course">
+      <DialogContent className="sm:max-w-[500px]" data-testid="modal-create-class">
         <DialogHeader>
-          <DialogTitle className="font-heading">Create Course</DialogTitle>
+          <DialogTitle className="font-heading">Create Class</DialogTitle>
           <DialogDescription>
-            Share your knowledge by creating a new course for the community.
+            Share your knowledge by creating a new class for the community.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -241,10 +241,10 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                     <AISuggestInput
                       value={field.value}
                       onChange={field.onChange}
-                      placeholder="Enter course title"
-                      context="Educational course for learners in Sri Lanka"
+                      placeholder="Enter class title"
+                      context="Educational class for learners in Sri Lanka"
                       fieldType="title"
-                      data-testid="input-course-title"
+                      data-testid="input-class-title"
                     />
                   </FormControl>
                   <FormMessage />
@@ -264,10 +264,10 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                       onChange={field.onChange}
                       placeholder="Describe what students will learn"
                       className="min-h-[100px] resize-none"
-                      context="Educational course description for learners"
+                      context="Educational class description for learners"
                       fieldType="description"
                       rows={4}
-                      data-testid="input-course-description"
+                      data-testid="input-class-description"
                     />
                   </FormControl>
                   <FormMessage />
@@ -303,7 +303,7 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                           }
                         }}
                         onKeyDown={handleKeyDown}
-                        data-testid="input-course-category"
+                        data-testid="input-class-category"
                         autoComplete="off"
                       />
                       {isLoadingSuggestions && (
@@ -333,7 +333,7 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                                 <span className="text-xs text-muted-foreground">
                                   {suggestion.isMixed 
                                     ? `${suggestion.count} combined`
-                                    : `${suggestion.count} course${suggestion.count !== 1 ? 's' : ''}`
+                                    : `${suggestion.count} class${suggestion.count !== 1 ? 'es' : ''}`
                                   }
                                 </span>
                               </span>
@@ -360,7 +360,7 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                   <FormControl>
                     <Input
                       placeholder="https://example.com/image.jpg"
-                      data-testid="input-course-thumbnail"
+                      data-testid="input-class-thumbnail"
                       {...field}
                     />
                   </FormControl>
@@ -378,11 +378,11 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
-                      data-testid="checkbox-course-free"
+                      data-testid="checkbox-class-free"
                     />
                   </FormControl>
                   <FormLabel className="font-normal cursor-pointer">
-                    This is a free course
+                    This is a free class
                   </FormLabel>
                 </FormItem>
               )}
@@ -399,7 +399,7 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                       <Input
                         type="number"
                         placeholder="Enter price"
-                        data-testid="input-course-price"
+                        data-testid="input-class-price"
                         {...field}
                         onChange={(e) => field.onChange(Number(e.target.value))}
                       />
@@ -415,19 +415,19 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                data-testid="button-cancel-course"
+                data-testid="button-cancel-class"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                disabled={createCourseMutation.isPending}
-                data-testid="button-submit-course"
+                disabled={createClassMutation.isPending}
+                data-testid="button-submit-class"
               >
-                {createCourseMutation.isPending ? (
+                {createClassMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : null}
-                Create Course
+                Create Class
               </Button>
             </div>
           </form>

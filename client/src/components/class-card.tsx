@@ -10,10 +10,10 @@ import { Users, BookOpen, Check, Loader2, TrendingUp, Award, Lock } from "lucide
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { JoinCommunityModal } from "@/components/join-community-modal";
-import type { Course, User, Membership, Community } from "@shared/schema";
+import type { Class, User, Membership, Community } from "@shared/schema";
 
-interface CourseCardProps {
-  course: Course;
+interface ClassCardProps {
+  classData: Class;
   creator: User;
   progress?: number;
   isEnrolled?: boolean;
@@ -34,14 +34,14 @@ function formatIndustryTag(tag: string): string {
     .join(' ');
 }
 
-export function CourseCard({ course, creator, progress, isEnrolled = false, isCommunityMember }: CourseCardProps) {
+export function ClassCard({ classData, creator, progress, isEnrolled = false, isCommunityMember }: ClassCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
   const [showJoinModal, setShowJoinModal] = useState(false);
   
   const [optimisticEnrolled, setOptimisticEnrolled] = useState(isEnrolled);
-  const [optimisticCount, setOptimisticCount] = useState(course.enrolledCount || 0);
+  const [optimisticCount, setOptimisticCount] = useState(classData.enrolledCount || 0);
 
   const { data: memberships } = useQuery<Membership[]>({
     queryKey: ["/api/memberships"],
@@ -50,22 +50,22 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
 
   const { data: communities } = useQuery<Community[]>({
     queryKey: ["/api/communities"],
-    enabled: isCommunityMember === undefined && !!course.communityId,
+    enabled: isCommunityMember === undefined && !!classData.communityId,
   });
 
-  const courseCommunity = communities?.find(c => c.id === course.communityId);
+  const classCommunity = communities?.find(c => c.id === classData.communityId);
   const hasMembership = isCommunityMember !== undefined 
     ? isCommunityMember 
-    : memberships?.some(m => m.communityId === course.communityId && m.userId === CURRENT_USER_ID) ?? false;
+    : memberships?.some(m => m.communityId === classData.communityId && m.userId === CURRENT_USER_ID) ?? false;
 
   const enrollMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/courses/${course.id}/enroll`, { userId: CURRENT_USER_ID });
+      const response = await apiRequest("POST", `/api/classes/${classData.id}/enroll`, { userId: CURRENT_USER_ID });
       return response.json() as Promise<EnrollResponse>;
     },
     onMutate: async () => {
       setOptimisticEnrolled(true);
-      setOptimisticCount(prev => prev + 1);
+      setOptimisticCount((prev: number) => prev + 1);
       return { wasEnrolled: optimisticEnrolled, previousCount: optimisticCount };
     },
     onSuccess: (data) => {
@@ -73,9 +73,9 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
       setOptimisticCount(data.enrolledCount);
       toast({
         title: "Enrolled successfully",
-        description: `You are now enrolled in "${course.title}"`,
+        description: `You are now enrolled in "${classData.title}"`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
     },
     onError: (_, __, context) => {
@@ -93,12 +93,12 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
 
   const unenrollMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/courses/${course.id}/unenroll`, { userId: CURRENT_USER_ID });
+      const response = await apiRequest("POST", `/api/classes/${classData.id}/unenroll`, { userId: CURRENT_USER_ID });
       return response.json() as Promise<EnrollResponse>;
     },
     onMutate: async () => {
       setOptimisticEnrolled(false);
-      setOptimisticCount(prev => Math.max(0, prev - 1));
+      setOptimisticCount((prev: number) => Math.max(0, prev - 1));
       return { wasEnrolled: optimisticEnrolled, previousCount: optimisticCount };
     },
     onSuccess: (data) => {
@@ -106,9 +106,9 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
       setOptimisticCount(data.enrolledCount);
       toast({
         title: "Unenrolled",
-        description: `You have left "${course.title}"`,
+        description: `You have left "${classData.title}"`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
     },
     onError: (_, __, context) => {
@@ -129,7 +129,7 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
     e.stopPropagation();
     if (enrollMutation.isPending || unenrollMutation.isPending) return;
     
-    if (!hasMembership && course.communityId) {
+    if (!hasMembership && classData.communityId) {
       setShowJoinModal(true);
       return;
     }
@@ -142,16 +142,16 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
   };
 
   const isPending = enrollMutation.isPending || unenrollMutation.isPending;
-  const needsCommunityJoin = !hasMembership && course.communityId;
+  const needsCommunityJoin = !hasMembership && classData.communityId;
 
   return (
-    <Card className="hover-elevate overflow-visible group animate-fade-in" data-testid={`course-card-${course.id}`}>
-      <Link href={`/courses/${course.id}`}>
+    <Card className="hover-elevate overflow-visible group animate-fade-in" data-testid={`class-card-${classData.id}`}>
+      <Link href={`/classes/${classData.id}`}>
         <div className="relative aspect-video overflow-hidden rounded-t-lg bg-muted cursor-pointer">
-          {course.thumbnail ? (
+          {classData.thumbnail ? (
             <img
-              src={course.thumbnail}
-              alt={course.title}
+              src={classData.thumbnail}
+              alt={classData.title}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
@@ -160,19 +160,19 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
             </div>
           )}
           <div className="absolute top-3 right-3 flex flex-col gap-1 items-end">
-            {course.isFree ? (
+            {classData.isFree ? (
               <Badge className="bg-brand-teal text-white border-0">
                 Free
               </Badge>
             ) : (
               <Badge className="bg-accent text-accent-foreground border-0">
-                LKR {course.priceLKR?.toLocaleString()}
+                LKR {classData.priceLKR?.toLocaleString()}
               </Badge>
             )}
-            {course.incomeMin && course.incomeMax && (
+            {classData.incomeMin && classData.incomeMax && (
               <Badge className="bg-green-500/90 dark:bg-green-600/90 text-white border-0 flex items-center gap-1">
                 <TrendingUp className="h-3 w-3" />
-                ${course.incomeMin}-{course.incomeMax}/mo
+                ${classData.incomeMin}-{classData.incomeMax}/mo
               </Badge>
             )}
           </div>
@@ -180,33 +180,28 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
 
         <CardContent className="pt-4 cursor-pointer">
           <div className="flex flex-wrap items-center gap-1 mb-2">
-            {course.category && (
+            {classData.category && (
               <Badge variant="outline" className="text-xs text-secondary border-secondary/30">
-                {course.category}
+                {classData.category}
               </Badge>
             )}
-            {course.skillLevel && (
+            {classData.skillLevel && (
               <Badge variant="secondary" className="text-xs">
-                {course.skillLevel.charAt(0).toUpperCase() + course.skillLevel.slice(1)}
+                {classData.skillLevel.charAt(0).toUpperCase() + classData.skillLevel.slice(1)}
               </Badge>
             )}
-            {course.certificationBody && (
+            {classData.certificationBody && (
               <Badge variant="outline" className="text-xs flex items-center gap-1">
                 <Award className="h-3 w-3" />
-                {course.certificationBody}
+                {classData.certificationBody}
               </Badge>
             )}
           </div>
-          {course.industryTag && (
-            <p className="text-xs text-muted-foreground mb-1" data-testid="text-industry-tag">
-              {formatIndustryTag(course.industryTag)}
-            </p>
-          )}
-          <h3 className="font-heading font-semibold text-base line-clamp-2 mb-2" data-testid="text-course-title">
-            {course.title}
+          <h3 className="font-heading font-semibold text-base line-clamp-2 mb-2" data-testid="text-class-title">
+            {classData.title}
           </h3>
           <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-            {course.description}
+            {classData.description}
           </p>
 
           <div 
@@ -238,7 +233,7 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <BookOpen className="h-3.5 w-3.5" />
-            {course.modulesCount || 0} modules
+            {classData.modulesCount || 0} modules
           </span>
           <span className="flex items-center gap-1">
             <Users className="h-3.5 w-3.5" />
@@ -270,9 +265,9 @@ export function CourseCard({ course, creator, progress, isEnrolled = false, isCo
         </Button>
       </CardFooter>
 
-      {courseCommunity && (
+      {classCommunity && (
         <JoinCommunityModal
-          community={courseCommunity}
+          community={classCommunity}
           open={showJoinModal}
           onOpenChange={setShowJoinModal}
         />

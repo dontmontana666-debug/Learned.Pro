@@ -195,7 +195,7 @@ export async function registerRoutes(
   });
 
   // Classes endpoints
-  app.get("/api/courses", async (req, res) => {
+  app.get("/api/classes", async (req, res) => {
     try {
       const communityId = req.query.communityId as string | undefined;
       
@@ -221,7 +221,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/courses", async (req, res) => {
+  app.post("/api/classes", async (req, res) => {
     try {
       const validatedData = insertClassSchema.parse(req.body);
       const userId = validatedData.creatorId;
@@ -239,7 +239,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/courses/:id", async (req, res) => {
+  app.get("/api/classes/:id", async (req, res) => {
     try {
       const classData = await storage.getClass(req.params.id);
       if (!classData) {
@@ -826,7 +826,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/courses/:id/enroll", async (req, res) => {
+  app.post("/api/classes/:id/enroll", async (req, res) => {
     try {
       const classId = req.params.id;
       const userId = req.body.userId || "user-1";
@@ -867,7 +867,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/courses/:id/unenroll", async (req, res) => {
+  app.post("/api/classes/:id/unenroll", async (req, res) => {
     try {
       const classId = req.params.id;
       const userId = req.body.userId || "user-1";

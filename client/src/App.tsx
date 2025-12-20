@@ -15,13 +15,13 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 
 import Home from "@/pages/home";
-import Courses from "@/pages/courses";
-import MyCourses from "@/pages/my-courses";
-import CreateCourse from "@/pages/create-course";
+import ExploreClasses from "@/pages/explore-classes";
+import MyClasses from "@/pages/my-classes";
+import CreateClass from "@/pages/create-class";
 import Discussions from "@/pages/discussions";
 import Members from "@/pages/members";
 import PostDetail from "@/pages/post-detail";
-import CourseDetail from "@/pages/course-detail";
+import ClassDetail from "@/pages/class-detail";
 import DiscussionDetail from "@/pages/discussion-detail";
 import MemberProfile from "@/pages/member-profile";
 import Settings from "@/pages/settings";
@@ -39,10 +39,10 @@ function Router() {
       <Route path="/community/:id" component={CommunityPage} />
       <Route path="/community" component={CommunityPage} />
       <Route path="/posts/:id" component={PostDetail} />
-      <Route path="/my-courses" component={MyCourses} />
-      <Route path="/courses/create" component={CreateCourse} />
-      <Route path="/courses" component={Courses} />
-      <Route path="/courses/:id" component={CourseDetail} />
+      <Route path="/my-classes" component={MyClasses} />
+      <Route path="/classes/create" component={CreateClass} />
+      <Route path="/explore-classes" component={ExploreClasses} />
+      <Route path="/classes/:id" component={ClassDetail} />
       <Route path="/discussions" component={Discussions} />
       <Route path="/discussions/:id" component={DiscussionDetail} />
       <Route path="/members" component={Members} />

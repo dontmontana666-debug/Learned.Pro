@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { CourseCard } from "@/components/course-card";
-import { CreateCourseModal } from "@/components/create-course-modal";
+import { ClassCard } from "@/components/class-card";
+import { CreateClassModal } from "@/components/create-class-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,14 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Plus, BookOpen, Filter } from "lucide-react";
 import { useState } from "react";
 import { useCommunity } from "@/contexts/community-context";
-import type { Course, User, Enrollment } from "@shared/schema";
+import type { Class, User, Enrollment } from "@shared/schema";
 
-interface CourseWithCreator extends Course {
+interface ClassWithCreator extends Class {
   creator: User;
 }
 
 const categories = [
-  { id: "all", label: "All Courses" },
+  { id: "all", label: "All Classes" },
   { id: "IT & Software", label: "Technology" },
   { id: "Gems & Jewelry", label: "Gems & Jewelry" },
   { id: "Agriculture & Export", label: "Agriculture" },
@@ -31,7 +31,7 @@ const priceTiers = [
   { id: "premium", label: "Premium" },
 ];
 
-export default function Courses() {
+export default function ExploreClasses() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedTier, setSelectedTier] = useState("all");
@@ -40,15 +40,15 @@ export default function Courses() {
   const hasMembership = memberships && memberships.length > 0;
   const activeCommunityId = selectedCommunityId || (memberships?.[0]?.communityId || "");
 
-  const { data: courses, isLoading } = useQuery<CourseWithCreator[]>({
-    queryKey: ["/api/courses", selectedCommunityId],
+  const { data: classes, isLoading } = useQuery<ClassWithCreator[]>({
+    queryKey: ["/api/classes", selectedCommunityId],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCommunityId) params.append("communityId", selectedCommunityId);
       const queryString = params.toString();
-      const url = queryString ? `/api/courses?${queryString}` : "/api/courses";
+      const url = queryString ? `/api/classes?${queryString}` : "/api/classes";
       const response = await fetch(url);
-      if (!response.ok) throw new Error("Failed to fetch courses");
+      if (!response.ok) throw new Error("Failed to fetch classes");
       return response.json();
     },
   });
@@ -58,14 +58,14 @@ export default function Courses() {
   });
 
   const enrollmentMap = new Map(
-    enrollments?.map(e => [e.courseId, e]) || []
+    enrollments?.map(e => [e.classId, e]) || []
   );
 
-  const filteredCourses = courses?.filter((course) => {
-    const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      course.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === "all" || course.category === selectedCategory;
-    const matchesTier = selectedTier === "all" || course.priceTier === selectedTier;
+  const filteredClasses = classes?.filter((classItem) => {
+    const matchesSearch = classItem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      classItem.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === "all" || classItem.category === selectedCategory;
+    const matchesTier = selectedTier === "all" || classItem.priceTier === selectedTier;
     return matchesSearch && matchesCategory && matchesTier;
   });
 
@@ -74,22 +74,22 @@ export default function Courses() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <h1 className="font-heading text-2xl font-bold mb-1">
-            {selectedCommunity ? `${selectedCommunity.name} Courses` : "Courses"}
+            {selectedCommunity ? `${selectedCommunity.name} Classes` : "Explore Classes"}
           </h1>
           <p className="text-muted-foreground">
             {selectedCommunity 
-              ? `Courses from ${selectedCommunity.name}`
+              ? `Classes from ${selectedCommunity.name}`
               : "Build skills that generate income - from traditional industries to tech"
             }
           </p>
         </div>
         {hasMembership && (
-          <CreateCourseModal communityId={activeCommunityId}>
-            <Button className="gap-2 shrink-0" data-testid="button-create-course">
+          <CreateClassModal communityId={activeCommunityId}>
+            <Button className="gap-2 shrink-0" data-testid="button-create-class">
               <Plus className="h-4 w-4" />
-              Create Course
+              Create Class
             </Button>
-          </CreateCourseModal>
+          </CreateClassModal>
         )}
       </div>
 
@@ -97,11 +97,11 @@ export default function Courses() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search courses..."
+            placeholder="Search classes..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10"
-            data-testid="input-search-courses"
+            data-testid="input-search-classes"
           />
         </div>
         <Button variant="outline" className="gap-2 shrink-0" data-testid="button-filter">
@@ -151,31 +151,31 @@ export default function Courses() {
             </Card>
           ))}
         </div>
-      ) : filteredCourses && filteredCourses.length > 0 ? (
+      ) : filteredClasses && filteredClasses.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {filteredCourses.map((course) => (
-            <CourseCard
-              key={course.id}
-              course={course}
-              creator={course.creator}
-              isEnrolled={!!enrollmentMap.get(course.id)}
+          {filteredClasses.map((classItem) => (
+            <ClassCard
+              key={classItem.id}
+              classData={classItem}
+              creator={classItem.creator}
+              isEnrolled={!!enrollmentMap.get(classItem.id)}
             />
           ))}
         </div>
       ) : (
-        <Card className="text-center py-16" data-testid="empty-state-courses">
+        <Card className="text-center py-16" data-testid="empty-state-classes">
           <CardContent>
             <div className="flex flex-col items-center gap-4">
               <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center">
                 <BookOpen className="h-10 w-10 text-muted-foreground" />
               </div>
-              <h3 className="font-heading font-semibold text-xl" data-testid="text-no-courses">No courses found</h3>
+              <h3 className="font-heading font-semibold text-xl" data-testid="text-no-classes">No classes found</h3>
               <p className="text-muted-foreground text-sm max-w-md">
                 {searchQuery || selectedCategory !== "all"
-                  ? "No courses match your search criteria. Try adjusting your filters."
+                  ? "No classes match your search criteria. Try adjusting your filters."
                   : selectedCommunity
-                  ? `No courses in ${selectedCommunity.name} yet. Be the first to create one!`
-                  : "Start exploring and create your first course to share your knowledge!"}
+                  ? `No classes in ${selectedCommunity.name} yet. Be the first to create one!`
+                  : "Start exploring and create your first class to share your knowledge!"}
               </p>
             </div>
           </CardContent>

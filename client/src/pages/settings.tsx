@@ -466,10 +466,10 @@ export default function Settings() {
               <Separator />
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>Course Updates</Label>
-                  <p className="text-sm text-muted-foreground">Get notified about course updates</p>
+                  <Label>Class Updates</Label>
+                  <p className="text-sm text-muted-foreground">Get notified about class updates</p>
                 </div>
-                <Switch defaultChecked data-testid="switch-course-updates" />
+                <Switch defaultChecked data-testid="switch-class-updates" />
               </div>
             </CardContent>
           </Card>

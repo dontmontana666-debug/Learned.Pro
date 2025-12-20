@@ -19,11 +19,11 @@ import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2, Tr
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { JoinCommunityModal } from "@/components/join-community-modal";
-import type { Course, User, CourseModule, Enrollment, Membership, Community } from "@shared/schema";
+import type { Class, User, ClassModule, Enrollment, Membership, Community } from "@shared/schema";
 
-interface CourseWithDetails extends Course {
+interface ClassWithDetails extends Class {
   creator: User;
-  modules: CourseModule[];
+  modules: ClassModule[];
 }
 
 interface EnrollResponse {
@@ -33,13 +33,13 @@ interface EnrollResponse {
 
 const CURRENT_USER_ID = "user-1";
 
-export default function CourseDetail() {
+export default function ClassDetail() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: course, isLoading, error } = useQuery<CourseWithDetails>({
-    queryKey: ["/api/courses", id],
+  const { data: classData, isLoading, error } = useQuery<ClassWithDetails>({
+    queryKey: ["/api/classes", id],
     enabled: !!id,
   });
 
@@ -55,26 +55,26 @@ export default function CourseDetail() {
     queryKey: ["/api/communities"],
   });
 
-  const enrollment = enrollments?.find(e => e.courseId === id);
+  const enrollment = enrollments?.find(e => e.classId === id);
   const [optimisticEnrolled, setOptimisticEnrolled] = useState<boolean | null>(null);
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
   const [showJoinModal, setShowJoinModal] = useState(false);
 
   const isEnrolled = optimisticEnrolled !== null ? optimisticEnrolled : !!enrollment;
-  const enrolledCount = optimisticCount !== null ? optimisticCount : (course?.enrolledCount || 0);
+  const enrolledCount = optimisticCount !== null ? optimisticCount : (classData?.enrolledCount || 0);
 
-  const courseCommunity = communities?.find(c => c.id === course?.communityId);
-  const hasMembership = memberships?.some(m => m.communityId === course?.communityId && m.userId === CURRENT_USER_ID) ?? false;
-  const needsCommunityJoin = course?.communityId && !hasMembership;
+  const classCommunity = communities?.find(c => c.id === classData?.communityId);
+  const hasMembership = memberships?.some(m => m.communityId === classData?.communityId && m.userId === CURRENT_USER_ID) ?? false;
+  const needsCommunityJoin = classData?.communityId && !hasMembership;
 
   const enrollMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/courses/${id}/enroll`, { userId: CURRENT_USER_ID });
+      const response = await apiRequest("POST", `/api/classes/${id}/enroll`, { userId: CURRENT_USER_ID });
       return response.json() as Promise<EnrollResponse>;
     },
     onMutate: async () => {
       setOptimisticEnrolled(true);
-      setOptimisticCount((course?.enrolledCount || 0) + 1);
+      setOptimisticCount((classData?.enrolledCount || 0) + 1);
       return { wasEnrolled: isEnrolled, previousCount: enrolledCount };
     },
     onSuccess: (data) => {
@@ -82,9 +82,9 @@ export default function CourseDetail() {
       setOptimisticCount(data.enrolledCount);
       toast({
         title: "Enrolled successfully",
-        description: `You are now enrolled in "${course?.title}"`,
+        description: `You are now enrolled in "${classData?.title}"`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
     },
     onError: (_, __, context) => {
@@ -102,12 +102,12 @@ export default function CourseDetail() {
 
   const unenrollMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/courses/${id}/unenroll`, { userId: CURRENT_USER_ID });
+      const response = await apiRequest("POST", `/api/classes/${id}/unenroll`, { userId: CURRENT_USER_ID });
       return response.json() as Promise<EnrollResponse>;
     },
     onMutate: async () => {
       setOptimisticEnrolled(false);
-      setOptimisticCount(Math.max(0, (course?.enrolledCount || 0) - 1));
+      setOptimisticCount(Math.max(0, (classData?.enrolledCount || 0) - 1));
       return { wasEnrolled: isEnrolled, previousCount: enrolledCount };
     },
     onSuccess: (data) => {
@@ -115,9 +115,9 @@ export default function CourseDetail() {
       setOptimisticCount(data.enrolledCount);
       toast({
         title: "Unenrolled",
-        description: `You have left "${course?.title}"`,
+        description: `You have left "${classData?.title}"`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
     },
     onError: (_, __, context) => {
@@ -170,25 +170,25 @@ export default function CourseDetail() {
     );
   }
 
-  if (error || !course) {
+  if (error || !classData) {
     return (
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
-          <Link href="/courses">
+          <Link href="/explore-classes">
             <Button variant="ghost" className="gap-2" data-testid="button-back">
               <ArrowLeft className="h-4 w-4" />
-              Back to Courses
+              Back to Classes
             </Button>
           </Link>
         </div>
         <Card>
           <CardContent className="py-12 text-center">
-            <h2 className="text-xl font-semibold mb-2">Course not found</h2>
+            <h2 className="text-xl font-semibold mb-2">Class not found</h2>
             <p className="text-muted-foreground mb-4">
-              The course you're looking for doesn't exist or has been removed.
+              The class you're looking for doesn't exist or has been removed.
             </p>
-            <Link href="/courses">
-              <Button data-testid="button-go-courses">Browse Courses</Button>
+            <Link href="/explore-classes">
+              <Button data-testid="button-go-classes">Browse Classes</Button>
             </Link>
           </CardContent>
         </Card>
@@ -196,7 +196,7 @@ export default function CourseDetail() {
     );
   }
 
-  const creator = course.creator;
+  const creator = classData.creator;
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -214,30 +214,30 @@ export default function CourseDetail() {
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href="/courses">Courses</Link>
+                <Link href="/explore-classes">Classes</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{course.title}</BreadcrumbPage>
+              <BreadcrumbPage>{classData.title}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <Link href="/courses">
+        <Link href="/explore-classes">
           <Button variant="ghost" className="gap-2" data-testid="button-back">
             <ArrowLeft className="h-4 w-4" />
-            Back to Courses
+            Back to Classes
           </Button>
         </Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3" data-testid={`course-detail-${course.id}`}>
+      <div className="grid gap-6 lg:grid-cols-3" data-testid={`class-detail-${classData.id}`}>
         <div className="lg:col-span-2 space-y-6">
           <div className="relative aspect-video overflow-hidden rounded-lg bg-muted">
-            {course.thumbnail ? (
+            {classData.thumbnail ? (
               <img
-                src={course.thumbnail}
-                alt={course.title}
+                src={classData.thumbnail}
+                alt={classData.title}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -248,23 +248,23 @@ export default function CourseDetail() {
           </div>
 
           <div>
-            {course.category && (
+            {classData.category && (
               <Badge variant="outline" className="mb-3 text-secondary border-secondary/30">
-                {course.category}
+                {classData.category}
               </Badge>
             )}
-            <h1 className="text-2xl font-heading font-bold mb-3" data-testid="text-course-title">
-              {course.title}
+            <h1 className="text-2xl font-heading font-bold mb-3" data-testid="text-class-title">
+              {classData.title}
             </h1>
-            <p className="text-muted-foreground" data-testid="text-course-description">
-              {course.description}
+            <p className="text-muted-foreground" data-testid="text-class-description">
+              {classData.description}
             </p>
           </div>
 
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <BookOpen className="h-4 w-4" />
-              <span>{course.modulesCount || 0} modules</span>
+              <span>{classData.modulesCount || 0} modules</span>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4" />
@@ -272,59 +272,59 @@ export default function CourseDetail() {
             </div>
           </div>
 
-          {(course.incomeMin || course.incomeMax || course.jobOpenings || course.skillLevel || course.language || course.certificationBody) && (
+          {(classData.incomeMin || classData.incomeMax || classData.jobOpenings || classData.skillLevel || classData.language || classData.certificationBody) && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-6" data-testid="success-metrics">
-              {(course.incomeMin || course.incomeMax) && (
+              {(classData.incomeMin || classData.incomeMax) && (
                 <Card className="bg-muted/50">
                   <CardContent className="pt-4 pb-4">
                     <TrendingUp className="h-5 w-5 text-muted-foreground mb-2" />
                     <p className="text-xs text-muted-foreground mb-1">Earning Potential</p>
                     <p className="font-semibold text-sm" data-testid="text-earning-potential">
-                      ${course.incomeMin?.toLocaleString() || "0"} - ${course.incomeMax?.toLocaleString() || "0"}/mo
+                      ${classData.incomeMin?.toLocaleString() || "0"} - ${classData.incomeMax?.toLocaleString() || "0"}/mo
                     </p>
                   </CardContent>
                 </Card>
               )}
-              {course.jobOpenings && (
+              {classData.jobOpenings && (
                 <Card className="bg-muted/50">
                   <CardContent className="pt-4 pb-4">
                     <Briefcase className="h-5 w-5 text-muted-foreground mb-2" />
                     <p className="text-xs text-muted-foreground mb-1">Job Market</p>
                     <p className="font-semibold text-sm" data-testid="text-job-openings">
-                      {course.jobOpenings.toLocaleString()} openings in Sri Lanka
+                      {classData.jobOpenings.toLocaleString()} openings in Sri Lanka
                     </p>
                   </CardContent>
                 </Card>
               )}
-              {course.skillLevel && (
+              {classData.skillLevel && (
                 <Card className="bg-muted/50">
                   <CardContent className="pt-4 pb-4">
                     <GraduationCap className="h-5 w-5 text-muted-foreground mb-2" />
                     <p className="text-xs text-muted-foreground mb-1">Skill Level</p>
                     <p className="font-semibold text-sm capitalize" data-testid="text-skill-level">
-                      {course.skillLevel}
+                      {classData.skillLevel}
                     </p>
                   </CardContent>
                 </Card>
               )}
-              {course.language && (
+              {classData.language && (
                 <Card className="bg-muted/50">
                   <CardContent className="pt-4 pb-4">
                     <Globe className="h-5 w-5 text-muted-foreground mb-2" />
                     <p className="text-xs text-muted-foreground mb-1">Language</p>
                     <p className="font-semibold text-sm capitalize" data-testid="text-language">
-                      {course.language}
+                      {classData.language}
                     </p>
                   </CardContent>
                 </Card>
               )}
-              {course.certificationBody && (
+              {classData.certificationBody && (
                 <Card className="bg-muted/50">
                   <CardContent className="pt-4 pb-4">
                     <Award className="h-5 w-5 text-muted-foreground mb-2" />
                     <p className="text-xs text-muted-foreground mb-1">Certification</p>
                     <p className="font-semibold text-sm" data-testid="text-certification">
-                      {course.certificationBody}
+                      {classData.certificationBody}
                     </p>
                   </CardContent>
                 </Card>
@@ -346,12 +346,12 @@ export default function CourseDetail() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Course Content</CardTitle>
+              <CardTitle className="text-lg">Class Content</CardTitle>
             </CardHeader>
             <CardContent>
-              {course.modules && course.modules.length > 0 ? (
+              {classData.modules && classData.modules.length > 0 ? (
                 <div className="space-y-3">
-                  {course.modules.map((module, index) => (
+                  {classData.modules.map((module, index) => (
                     <div
                       key={module.id}
                       className="flex items-center gap-3 p-3 rounded-lg bg-muted/50"
@@ -382,7 +382,7 @@ export default function CourseDetail() {
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                  <p>Course modules will be available soon.</p>
+                  <p>Class modules will be available soon.</p>
                 </div>
               )}
             </CardContent>
@@ -393,23 +393,23 @@ export default function CourseDetail() {
           <Card>
             <CardContent className="pt-6">
               <div className="text-center mb-4">
-                {course.isFree ? (
+                {classData.isFree ? (
                   <div className="text-2xl font-bold text-brand-teal">Free</div>
                 ) : (
                   <div className="text-2xl font-bold">
-                    Rs. {(course.priceLKR || course.price)?.toLocaleString()}
+                    Rs. {(classData.priceLKR || classData.price)?.toLocaleString()}
                   </div>
                 )}
               </div>
 
-              {needsCommunityJoin && courseCommunity && (
+              {needsCommunityJoin && classCommunity && (
                 <div className="mb-4 p-3 rounded-lg bg-muted/50 border border-border">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5" />
                     <div className="text-sm">
-                      <p className="font-medium mb-1">Join {courseCommunity.name} first</p>
+                      <p className="font-medium mb-1">Join {classCommunity.name} first</p>
                       <p className="text-muted-foreground text-xs">
-                        You need to be a member of this community to enroll in the course.
+                        You need to be a member of this community to enroll in the class.
                       </p>
                     </div>
                   </div>
@@ -439,7 +439,7 @@ export default function CourseDetail() {
                 ) : (
                   <>
                     <Play className="h-4 w-4" />
-                    {course.isFree ? "Start Learning" : "Enroll Now"}
+                    {classData.isFree ? "Start Learning" : "Enroll Now"}
                   </>
                 )}
               </Button>
@@ -453,7 +453,7 @@ export default function CourseDetail() {
                   disabled={isPending}
                   data-testid="button-unenroll"
                 >
-                  Unenroll from course
+                  Unenroll from class
                 </Button>
               )}
 
@@ -499,9 +499,9 @@ export default function CourseDetail() {
         </div>
       </div>
 
-      {courseCommunity && (
+      {classCommunity && (
         <JoinCommunityModal
-          community={courseCommunity}
+          community={classCommunity}
           open={showJoinModal}
           onOpenChange={setShowJoinModal}
         />

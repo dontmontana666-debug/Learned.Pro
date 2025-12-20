@@ -10,7 +10,7 @@ import { useCommunity } from "@/contexts/community-context";
 import type { User } from "@shared/schema";
 
 interface MemberWithStats extends User {
-  coursesCount?: number;
+  classesCount?: number;
   postsCount?: number;
 }
 
@@ -114,7 +114,7 @@ export default function Members() {
             <MemberCard
               key={member.id}
               member={member}
-              coursesCount={member.coursesCount}
+              classesCount={member.classesCount}
               postsCount={member.postsCount}
               isConnected={connections?.[member.id] ?? false}
             />

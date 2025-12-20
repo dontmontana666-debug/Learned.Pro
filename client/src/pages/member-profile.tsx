@@ -21,15 +21,15 @@ import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, subDays, eachDayOfInterval, isSameDay } from "date-fns";
-import type { User, Post, Course, ActivityLog, MemberPoints, MemberLevel } from "@shared/schema";
+import type { User, Post, Class, ActivityLog, MemberPoints, MemberLevel } from "@shared/schema";
 
 interface MemberWithDetails extends User {
   postsCount: number;
-  coursesCount: number;
+  classesCount: number;
   followersCount: number;
   followingCount: number;
   recentPosts: Post[];
-  createdCourses: Course[];
+  createdClasses: Class[];
 }
 
 interface ConnectionStatus {
@@ -310,7 +310,7 @@ export default function MemberProfile() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <BookOpen className="h-4 w-4" />
-                  <span>{member.coursesCount} courses</span>
+                  <span>{member.classesCount} classes</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <MessageSquare className="h-4 w-4" />
@@ -407,8 +407,8 @@ export default function MemberProfile() {
           <TabsTrigger value="posts" data-testid="tab-posts">
             Posts ({member.postsCount})
           </TabsTrigger>
-          <TabsTrigger value="courses" data-testid="tab-courses">
-            Courses ({member.coursesCount})
+          <TabsTrigger value="classes" data-testid="tab-classes">
+            Classes ({member.classesCount})
           </TabsTrigger>
         </TabsList>
 
@@ -467,7 +467,7 @@ export default function MemberProfile() {
                     <span className="flex-1">
                       {log.activityType === "post_created" && "Created a post"}
                       {log.activityType === "comment_added" && "Added a comment"}
-                      {log.activityType === "course_completed" && "Completed a course"}
+                      {log.activityType === "course_completed" && "Completed a class"}
                       {log.activityType === "like_given" && "Liked a post"}
                     </span>
                     <span className="text-xs text-muted-foreground">
@@ -517,17 +517,17 @@ export default function MemberProfile() {
           )}
         </TabsContent>
 
-        <TabsContent value="courses" className="space-y-4">
-          {member.createdCourses && member.createdCourses.length > 0 ? (
+        <TabsContent value="classes" className="space-y-4">
+          {member.createdClasses && member.createdClasses.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              {member.createdCourses.map((course) => (
-                <Link key={course.id} href={`/courses/${course.id}`}>
-                  <Card className="hover-elevate cursor-pointer h-full" data-testid={`course-item-${course.id}`}>
+              {member.createdClasses.map((classItem) => (
+                <Link key={classItem.id} href={`/classes/${classItem.id}`}>
+                  <Card className="hover-elevate cursor-pointer h-full" data-testid={`class-item-${classItem.id}`}>
                     <div className="relative aspect-video overflow-hidden rounded-t-lg bg-muted">
-                      {course.thumbnail ? (
+                      {classItem.thumbnail ? (
                         <img
-                          src={course.thumbnail}
-                          alt={course.title}
+                          src={classItem.thumbnail}
+                          alt={classItem.title}
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -535,25 +535,25 @@ export default function MemberProfile() {
                           <BookOpen className="h-10 w-10 text-muted-foreground/50" />
                         </div>
                       )}
-                      {course.isFree ? (
+                      {classItem.isFree ? (
                         <Badge className="absolute top-2 right-2 bg-brand-teal text-white border-0">
                           Free
                         </Badge>
                       ) : (
                         <Badge className="absolute top-2 right-2 bg-accent text-accent-foreground border-0">
-                          Rs. {course.price?.toLocaleString()}
+                          Rs. {classItem.price?.toLocaleString()}
                         </Badge>
                       )}
                     </div>
                     <CardContent className="pt-4">
-                      {course.category && (
+                      {classItem.category && (
                         <Badge variant="outline" className="mb-2 text-xs">
-                          {course.category}
+                          {classItem.category}
                         </Badge>
                       )}
-                      <h3 className="font-semibold line-clamp-2 mb-2">{course.title}</h3>
+                      <h3 className="font-semibold line-clamp-2 mb-2">{classItem.title}</h3>
                       <p className="text-sm text-muted-foreground line-clamp-2">
-                        {course.description}
+                        {classItem.description}
                       </p>
                     </CardContent>
                   </Card>
@@ -564,7 +564,7 @@ export default function MemberProfile() {
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
                 <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                <p>No courses created yet</p>
+                <p>No classes created yet</p>
               </CardContent>
             </Card>
           )}

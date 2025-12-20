@@ -53,7 +53,7 @@ export default function Home() {
 
   const { data: stats } = useQuery<{
     totalMembers: number;
-    totalCourses: number;
+    totalClasses: number;
     totalPosts: number;
     activeToday: number;
   }>({
@@ -174,7 +174,7 @@ export default function Home() {
               </div>
               <h3 className="font-heading font-semibold text-lg mb-2">Join a Community</h3>
               <p className="text-muted-foreground text-sm max-w-md">
-                Join a community to create posts, share courses, and participate in discussions with other learners.
+                Join a community to create posts, share classes, and participate in discussions with other learners.
               </p>
             </CardContent>
           </Card>
@@ -246,9 +246,9 @@ export default function Home() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <BookOpen className="h-4 w-4" />
-                <span>Courses</span>
+                <span>Classes</span>
               </div>
-              <span className="font-semibold">{stats?.totalCourses || 0}</span>
+              <span className="font-semibold">{stats?.totalClasses || 0}</span>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">

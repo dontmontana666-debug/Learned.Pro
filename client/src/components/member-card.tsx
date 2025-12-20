@@ -11,12 +11,12 @@ import type { User } from "@shared/schema";
 
 interface MemberCardProps {
   member: User;
-  coursesCount?: number;
+  classesCount?: number;
   postsCount?: number;
   isConnected?: boolean;
 }
 
-export function MemberCard({ member, coursesCount = 0, postsCount = 0, isConnected = false }: MemberCardProps) {
+export function MemberCard({ member, classesCount = 0, postsCount = 0, isConnected = false }: MemberCardProps) {
   const { toast } = useToast();
   const currentUserId = "user-1";
 
@@ -111,7 +111,7 @@ export function MemberCard({ member, coursesCount = 0, postsCount = 0, isConnect
             <div className="flex items-center justify-center gap-6 mb-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <BookOpen className="h-4 w-4" />
-                <span>{coursesCount} courses</span>
+                <span>{classesCount} classes</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <MessageSquare className="h-4 w-4" />

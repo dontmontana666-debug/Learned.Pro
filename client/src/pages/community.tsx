@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from "date-fns";
 import type { 
-  Community, Post, User, Course, CommunityEvent, PostCategory, 
+  Community, Post, User, Class, CommunityEvent, PostCategory, 
   MemberLevel, MemberPoints, Membership, ChecklistItem 
 } from "@shared/schema";
 
@@ -70,10 +70,10 @@ export default function CommunityPage() {
     enabled: !!communityId && isMember,
   });
 
-  const { data: courses = [] } = useQuery<Course[]>({
-    queryKey: ["/api/courses", communityId],
+  const { data: classes = [] } = useQuery<Class[]>({
+    queryKey: ["/api/classes", communityId],
     queryFn: async () => {
-      const res = await fetch(`/api/courses?communityId=${communityId}`);
+      const res = await fetch(`/api/classes?communityId=${communityId}`);
       if (!res.ok) return [];
       return res.json();
     },
@@ -399,27 +399,27 @@ export default function CommunityPage() {
 
         <TabsContent value="classroom" className="mt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {courses.map((course) => (
-              <Link key={course.id} href={`/courses/${course.id}`}>
-                <Card className={`overflow-hidden cursor-pointer hover-elevate ${course.isLocked ? "opacity-75" : ""}`}>
+            {classes.map((classItem) => (
+              <Link key={classItem.id} href={`/classes/${classItem.id}`}>
+                <Card className={`overflow-hidden cursor-pointer hover-elevate ${classItem.isLocked ? "opacity-75" : ""}`}>
                   <div className="relative h-40 bg-muted">
-                    {course.thumbnail ? (
-                      <img src={course.thumbnail} alt="" className="w-full h-full object-cover" />
+                    {classItem.thumbnail ? (
+                      <img src={classItem.thumbnail} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
                         <BookOpen className="h-12 w-12 text-primary/40" />
                       </div>
                     )}
-                    {course.isLocked && course.requiredLevel && (
+                    {classItem.isLocked && classItem.requiredLevel && (
                       <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center">
                         <Lock className="h-8 w-8 text-white mb-2" />
-                        <span className="text-white text-sm">Unlock at Level {course.requiredLevel}</span>
+                        <span className="text-white text-sm">Unlock at Level {classItem.requiredLevel}</span>
                       </div>
                     )}
                   </div>
                   <CardContent className="p-4">
-                    <h3 className="font-semibold mb-1">{course.title}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-2">{course.description}</p>
+                    <h3 className="font-semibold mb-1">{classItem.title}</h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{classItem.description}</p>
                     <Progress value={0} className="mt-3 h-1" />
                     <p className="text-xs text-muted-foreground mt-1">0%</p>
                   </CardContent>

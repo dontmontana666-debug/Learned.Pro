@@ -58,7 +58,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(STORAGE_KEY, ALL_COMMUNITIES);
     }
     queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
     queryClient.invalidateQueries({ queryKey: ["/api/discussions"] });
     queryClient.invalidateQueries({ queryKey: ["/api/members"] });
   }, []);

@@ -40,7 +40,7 @@ import { useCommunity } from "@/contexts/community-context";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
-  { title: "My Courses", href: "/my-courses", icon: BookOpen },
+  { title: "My Classes", href: "/my-classes", icon: BookOpen },
   { title: "Discussions", href: "/discussions", icon: MessageSquare },
   { title: "Members", href: "/members", icon: Users },
 ];
@@ -239,34 +239,34 @@ export function AppSidebar() {
           </Button>
         </div>
 
-        {/* Courses Section */}
+        {/* Classes Section */}
         <SidebarGroup className="mt-3">
           <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
-            Courses
+            Classes
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <Link href="/courses/create" className="w-full">
+                <Link href="/classes/create" className="w-full">
                   <Button 
                     variant="outline"
                     className="w-full gap-2 justify-start"
-                    data-testid="button-create-course-sidebar"
+                    data-testid="button-create-class-sidebar"
                   >
                     <Plus className="h-4 w-4" />
-                    Create Course
+                    Create Class
                   </Button>
                 </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <Link href="/courses" className="w-full">
+                <Link href="/explore-classes" className="w-full">
                   <Button 
                     variant="outline" 
                     className="w-full gap-2 justify-start"
-                    data-testid="button-explore-courses"
+                    data-testid="button-explore-classes"
                   >
                     <Compass className="h-4 w-4" />
-                    Explore Courses
+                    Explore Classes
                   </Button>
                 </Link>
               </SidebarMenuItem>

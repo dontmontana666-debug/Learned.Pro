@@ -36,7 +36,7 @@ import type { Community, Membership } from "@shared/schema";
 
 const CURRENT_USER_ID = "user-1";
 
-const courseFormSchema = z.object({
+const classFormSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title must be less than 200 characters"),
   description: z.string().min(1, "Description is required").max(2000, "Description must be less than 2000 characters"),
   category: z.string().min(1, "Category is required"),
@@ -46,7 +46,7 @@ const courseFormSchema = z.object({
   price: z.number().min(0, "Price must be positive").optional(),
 });
 
-type CourseFormValues = z.infer<typeof courseFormSchema>;
+type ClassFormValues = z.infer<typeof classFormSchema>;
 
 const defaultCategories = [
   "Web Development",
@@ -61,12 +61,12 @@ const defaultCategories = [
   "Health & Fitness",
 ];
 
-export default function CreateCourse() {
+export default function CreateClass() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
 
-  const form = useForm<CourseFormValues>({
-    resolver: zodResolver(courseFormSchema),
+  const form = useForm<ClassFormValues>({
+    resolver: zodResolver(classFormSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -99,9 +99,9 @@ export default function CreateCourse() {
     return membership && membership.role !== "admin";
   }) || [];
 
-  const createCourseMutation = useMutation({
-    mutationFn: async (data: CourseFormValues) => {
-      const response = await apiRequest("POST", "/api/courses", {
+  const createClassMutation = useMutation({
+    mutationFn: async (data: ClassFormValues) => {
+      const response = await apiRequest("POST", "/api/classes", {
         title: data.title,
         description: data.description,
         category: data.category,
@@ -125,24 +125,24 @@ export default function CreateCourse() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       toast({
-        title: "Course created!",
-        description: "Your course has been created successfully.",
+        title: "Class created!",
+        description: "Your class has been created successfully.",
       });
-      navigate(`/courses/${data.id}`);
+      navigate(`/classes/${data.id}`);
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to create course. Please try again.",
+        description: "Failed to create class. Please try again.",
         variant: "destructive",
       });
     },
   });
 
-  const handleSubmit = (data: CourseFormValues) => {
-    createCourseMutation.mutate(data);
+  const handleSubmit = (data: ClassFormValues) => {
+    createClassMutation.mutate(data);
   };
 
   const isLoading = isLoadingCommunities || isLoadingMemberships;
@@ -150,9 +150,9 @@ export default function CreateCourse() {
   return (
     <div className="max-w-3xl mx-auto">
       <div className="mb-6">
-        <h1 className="font-heading text-2xl font-bold mb-1">Create Course</h1>
+        <h1 className="font-heading text-2xl font-bold mb-1">Create Class</h1>
         <p className="text-muted-foreground">
-          Create a new course to share your knowledge with the community
+          Create a new class to share your knowledge with the community
         </p>
       </div>
 
@@ -165,7 +165,7 @@ export default function CreateCourse() {
                 Select Community
               </CardTitle>
               <CardDescription>
-                Choose which community will host this course. You must be an admin to create courses.
+                Choose which community will host this class. You must be an admin to create classes.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -181,10 +181,10 @@ export default function CreateCourse() {
                   </div>
                   <h3 className="font-medium mb-1">No Admin Communities</h3>
                   <p className="text-sm text-muted-foreground mb-4">
-                    You need to be an admin of a community to create courses. Create your own community to get started.
+                    You need to be an admin of a community to create classes. Create your own community to get started.
                   </p>
                   <CreateCommunityModal>
-                    <Button className="gap-2" data-testid="button-create-community-for-course">
+                    <Button className="gap-2" data-testid="button-create-community-for-class">
                       <Plus className="h-4 w-4" />
                       Create Community
                     </Button>
@@ -247,7 +247,7 @@ export default function CreateCourse() {
                                 <div className="flex-1 min-w-0">
                                   <div className="font-medium text-sm">{community.name}</div>
                                   <div className="text-xs text-muted-foreground">
-                                    Request admin access to create courses
+                                    Request admin access to create classes
                                   </div>
                                 </div>
                                 <Badge variant="outline" className="text-xs">
@@ -270,7 +270,7 @@ export default function CreateCourse() {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Course Details</CardTitle>
+                  <CardTitle className="text-lg">Class Details</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
@@ -278,15 +278,15 @@ export default function CreateCourse() {
                     name="title"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Course Title</FormLabel>
+                        <FormLabel>Class Title</FormLabel>
                         <FormControl>
                           <AISuggestInput
                             value={field.value}
                             onChange={field.onChange}
-                            placeholder="Enter course title"
-                            context="Educational course for learners"
+                            placeholder="Enter class title"
+                            context="Educational class for learners"
                             fieldType="title"
-                            data-testid="input-course-title"
+                            data-testid="input-class-title"
                           />
                         </FormControl>
                         <FormMessage />
@@ -305,10 +305,10 @@ export default function CreateCourse() {
                             value={field.value}
                             onChange={field.onChange}
                             placeholder="Describe what students will learn..."
-                            context="Educational course description"
+                            context="Educational class description"
                             fieldType="description"
                             className="min-h-[120px]"
-                            data-testid="input-course-description"
+                            data-testid="input-class-description"
                           />
                         </FormControl>
                         <FormMessage />
@@ -379,9 +379,9 @@ export default function CreateCourse() {
                           />
                         </FormControl>
                         <div className="flex-1">
-                          <FormLabel className="cursor-pointer">Free Course</FormLabel>
+                          <FormLabel className="cursor-pointer">Free Class</FormLabel>
                           <FormDescription>
-                            Make this course available for free to all community members
+                            Make this class available for free to all community members
                           </FormDescription>
                         </div>
                       </FormItem>
@@ -416,18 +416,18 @@ export default function CreateCourse() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate("/my-courses")}
+                  onClick={() => navigate("/my-classes")}
                   data-testid="button-cancel"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  disabled={createCourseMutation.isPending || !selectedCommunityId}
+                  disabled={createClassMutation.isPending || !selectedCommunityId}
                   className="gap-2"
-                  data-testid="button-create-course"
+                  data-testid="button-create-class"
                 >
-                  {createCourseMutation.isPending ? (
+                  {createClassMutation.isPending ? (
                     <>
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                       Creating...
@@ -435,7 +435,7 @@ export default function CreateCourse() {
                   ) : (
                     <>
                       <Plus className="h-4 w-4" />
-                      Create Course
+                      Create Class
                     </>
                   )}
                 </Button>

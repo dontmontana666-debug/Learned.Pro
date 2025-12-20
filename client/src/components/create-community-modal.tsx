@@ -132,14 +132,14 @@ const defaultLevels: LevelConfig[] = [
   { level: 5, name: "Expert", pointsRequired: 1000, unlockReward: "Access to premium content" },
   { level: 6, name: "Leader", pointsRequired: 2000, unlockReward: "Can host events" },
   { level: 7, name: "Champion", pointsRequired: 4000, unlockReward: "Featured member spotlight" },
-  { level: 8, name: "Legend", pointsRequired: 6000, unlockReward: "All courses unlocked" },
+  { level: 8, name: "Legend", pointsRequired: 6000, unlockReward: "All classes unlocked" },
 ];
 
 const defaultChecklist: ChecklistItemConfig[] = [
   { title: "Complete your profile", description: "Add a photo and bio to introduce yourself", order: 1 },
   { title: "Read community guidelines", description: "Understand our community values and rules", order: 2 },
   { title: "Introduce yourself", description: "Create your first post in the community", order: 3 },
-  { title: "Explore courses", description: "Browse available learning content", order: 4 },
+  { title: "Explore classes", description: "Browse available learning content", order: 4 },
 ];
 
 const defaultGuidelines = `Welcome to our community! Please follow these guidelines:
