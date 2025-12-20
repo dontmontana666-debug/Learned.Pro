@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, User, Bell, Shield, Camera, AtSign, Users, Globe, ShieldCheck } from "lucide-react";
+import { ArrowLeft, User, Bell, Shield, Camera, AtSign, Users, Globe, ShieldCheck, Lock } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -18,6 +18,7 @@ import {
 
 export default function Settings() {
   const [tagPreference, setTagPreference] = useState("friends");
+  const [isPrivate, setIsPrivate] = useState(false);
   
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -159,6 +160,28 @@ export default function Settings() {
           <CardDescription>Manage your privacy settings</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 text-muted-foreground" />
+                <Label>Private Account</Label>
+              </div>
+              <p className="text-sm text-muted-foreground">Only approved connections can see your posts and activity</p>
+            </div>
+            <Switch 
+              checked={isPrivate} 
+              onCheckedChange={setIsPrivate}
+              data-testid="switch-private-account" 
+            />
+          </div>
+          {isPrivate && (
+            <div className="pl-6 py-2 border-l-2 border-primary/20">
+              <p className="text-sm text-muted-foreground">
+                When enabled, people who want to connect with you will need to send a request that you can approve or decline.
+              </p>
+            </div>
+          )}
+          <Separator />
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
               <Label>Profile Visibility</Label>

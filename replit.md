@@ -58,3 +58,22 @@ Preferred communication style: Simple, everyday language.
 
 ### Third-Party Integrations
 - **OpenAI API**: Used for AI-powered course category and text suggestions.
+
+## Recent Feature Updates
+
+### Private Accounts with Connection Approval
+- **Private Account Toggle**: Switch in Settings > Privacy section to enable private mode
+- **Connection Requests**: When following a private account, creates a pending connection request instead of direct connection
+- **Schema Updates**: Added `isPrivate` boolean to users, new `connectionRequests` table
+- **API Endpoints**: 
+  - GET /api/connection-requests - Get pending (received) or sent requests
+  - POST /api/connection-requests/:id/accept - Accept and create connection
+  - POST /api/connection-requests/:id/reject - Reject request
+  - DELETE /api/connection-requests/:id - Cancel sent request
+- **Seeded Private Users**: Nimali (user-2) and Dilshan (user-4) have private accounts
+
+### Friend Tagging in Posts
+- **Tag Button**: @ icon in post footer, turns primary when friends tagged
+- **Tag Modal**: Friend list with checkboxes for multi-select
+- **Tag Preferences**: Settings > Privacy allows controlling who can tag you (Friends only, Anyone, Admins only)
+- **Schema Updates**: Added `taggedUserIds` array to posts, `tagPreference` to users

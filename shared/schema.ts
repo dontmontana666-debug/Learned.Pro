@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   avatar: text("avatar"),
   role: text("role").default("member"),
   tagPreference: text("tag_preference").default("friends"), // friends, anyone, admin_only
+  isPrivate: boolean("is_private").default(false), // if true, connections require approval
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -211,6 +212,19 @@ export const connections = pgTable("connections", {
 export const insertConnectionSchema = createInsertSchema(connections).omit({ id: true });
 export type InsertConnection = z.infer<typeof insertConnectionSchema>;
 export type Connection = typeof connections.$inferSelect;
+
+// Connection requests table (for private accounts)
+export const connectionRequests = pgTable("connection_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fromUserId: varchar("from_user_id").notNull(),
+  toUserId: varchar("to_user_id").notNull(),
+  status: text("status").default("pending"), // pending, accepted, rejected
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertConnectionRequestSchema = createInsertSchema(connectionRequests).omit({ id: true });
+export type InsertConnectionRequest = z.infer<typeof insertConnectionRequestSchema>;
+export type ConnectionRequest = typeof connectionRequests.$inferSelect;
 
 // Conversations table (for DMs)
 export const conversations = pgTable("conversations", {

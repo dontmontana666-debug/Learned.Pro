@@ -12,6 +12,7 @@ import {
   type Bookmark, type InsertBookmark,
   type Notification, type InsertNotification,
   type Connection, type InsertConnection,
+  type ConnectionRequest, type InsertConnectionRequest,
   type Conversation, type InsertConversation,
   type ConversationParticipant, type InsertConversationParticipant,
   type Message, type InsertMessage,
@@ -97,6 +98,14 @@ export interface IStorage {
   getFollowersCount(userId: string): Promise<number>;
   getFollowingCount(userId: string): Promise<number>;
   
+  // Connection Requests (for private accounts)
+  getConnectionRequest(fromUserId: string, toUserId: string): Promise<ConnectionRequest | undefined>;
+  createConnectionRequest(request: InsertConnectionRequest): Promise<ConnectionRequest>;
+  updateConnectionRequestStatus(id: string, status: string): Promise<ConnectionRequest | undefined>;
+  getPendingConnectionRequests(userId: string): Promise<ConnectionRequest[]>;
+  getSentConnectionRequests(userId: string): Promise<ConnectionRequest[]>;
+  deleteConnectionRequest(id: string): Promise<boolean>;
+  
   // Stats
   getStats(): Promise<{
     totalMembers: number;
@@ -128,6 +137,7 @@ export class MemStorage implements IStorage {
   private bookmarks: Map<string, Bookmark>;
   private notifications: Map<string, Notification>;
   private connections: Map<string, Connection>;
+  private connectionRequests: Map<string, ConnectionRequest>;
   private conversations: Map<string, Conversation>;
   private conversationParticipants: Map<string, ConversationParticipant>;
   private messages: Map<string, Message>;
@@ -146,6 +156,7 @@ export class MemStorage implements IStorage {
     this.bookmarks = new Map();
     this.notifications = new Map();
     this.connections = new Map();
+    this.connectionRequests = new Map();
     this.conversations = new Map();
     this.conversationParticipants = new Map();
     this.messages = new Map();
@@ -170,6 +181,7 @@ export class MemStorage implements IStorage {
         avatar: null,
         role: "Admin",
         tagPreference: "friends",
+        isPrivate: false,
       },
       {
         id: "user-2",
@@ -181,6 +193,7 @@ export class MemStorage implements IStorage {
         avatar: null,
         role: "Instructor",
         tagPreference: "anyone",
+        isPrivate: true,
       },
       {
         id: "user-3",
@@ -192,6 +205,7 @@ export class MemStorage implements IStorage {
         avatar: null,
         role: "Moderator",
         tagPreference: "friends",
+        isPrivate: false,
       },
       {
         id: "user-4",
@@ -203,6 +217,7 @@ export class MemStorage implements IStorage {
         avatar: null,
         role: "member",
         tagPreference: "admin_only",
+        isPrivate: true,
       },
       {
         id: "user-5",
@@ -214,6 +229,7 @@ export class MemStorage implements IStorage {
         avatar: null,
         role: "Instructor",
         tagPreference: "friends",
+        isPrivate: false,
       },
       {
         id: "user-6",
@@ -225,6 +241,7 @@ export class MemStorage implements IStorage {
         avatar: null,
         role: "member",
         tagPreference: "anyone",
+        isPrivate: false,
       },
     ];
     users.forEach(u => this.users.set(u.id, u));
@@ -1019,6 +1036,44 @@ export class MemStorage implements IStorage {
 
   async getFollowingCount(userId: string): Promise<number> {
     return Array.from(this.connections.values()).filter(c => c.followerId === userId).length;
+  }
+
+  // Connection Requests (for private accounts)
+  async getConnectionRequest(fromUserId: string, toUserId: string): Promise<ConnectionRequest | undefined> {
+    return Array.from(this.connectionRequests.values()).find(
+      r => r.fromUserId === fromUserId && r.toUserId === toUserId && r.status === "pending"
+    );
+  }
+
+  async createConnectionRequest(insertRequest: InsertConnectionRequest): Promise<ConnectionRequest> {
+    const id = randomUUID();
+    const request: ConnectionRequest = { ...insertRequest, id };
+    this.connectionRequests.set(id, request);
+    return request;
+  }
+
+  async updateConnectionRequestStatus(id: string, status: string): Promise<ConnectionRequest | undefined> {
+    const request = this.connectionRequests.get(id);
+    if (!request) return undefined;
+    const updated = { ...request, status };
+    this.connectionRequests.set(id, updated);
+    return updated;
+  }
+
+  async getPendingConnectionRequests(userId: string): Promise<ConnectionRequest[]> {
+    return Array.from(this.connectionRequests.values())
+      .filter(r => r.toUserId === userId && r.status === "pending")
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getSentConnectionRequests(userId: string): Promise<ConnectionRequest[]> {
+    return Array.from(this.connectionRequests.values())
+      .filter(r => r.fromUserId === userId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async deleteConnectionRequest(id: string): Promise<boolean> {
+    return this.connectionRequests.delete(id);
   }
 
   // Stats

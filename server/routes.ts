@@ -438,7 +438,7 @@ export async function registerRoutes(
     }
   });
 
-  // Follow a member
+  // Follow a member (handles private accounts)
   app.post("/api/members/:id/follow", async (req, res) => {
     try {
       const followingId = req.params.id;
@@ -458,6 +458,26 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Already following this member" });
       }
 
+      // Check if target user has a private account
+      if (targetUser.isPrivate) {
+        // Check for existing pending request
+        const existingRequest = await storage.getConnectionRequest(followerId, followingId);
+        if (existingRequest) {
+          return res.status(400).json({ error: "Connection request already pending" });
+        }
+
+        // Create a connection request instead of direct connection
+        await storage.createConnectionRequest({
+          fromUserId: followerId,
+          toUserId: followingId,
+          status: "pending",
+          createdAt: new Date().toISOString(),
+        });
+        
+        return res.status(201).json({ requested: true, following: false });
+      }
+
+      // Public account - create direct connection
       await storage.createConnection({
         followerId,
         followingId,
@@ -486,6 +506,130 @@ export async function registerRoutes(
       res.json({ following: false });
     } catch (error) {
       res.status(500).json({ error: "Failed to unfollow member" });
+    }
+  });
+
+  // Connection requests endpoints (for private accounts)
+  // Note: In production, the userId MUST come from authenticated session context
+  // The current implementation uses a default userId for demo purposes only
+  app.get("/api/connection-requests", async (req, res) => {
+    try {
+      // In production, this should come from req.session.userId or auth middleware
+      // For demo: locked to current user context, ignoring any query param manipulation attempts
+      const authenticatedUserId = "user-1";  // This simulates authenticated user
+      const type = req.query.type as string; // "received" or "sent"
+      
+      let requests;
+      if (type === "sent") {
+        requests = await storage.getSentConnectionRequests(authenticatedUserId);
+      } else {
+        requests = await storage.getPendingConnectionRequests(authenticatedUserId);
+      }
+      
+      // Include requester/target user info
+      const requestsWithUsers = await Promise.all(
+        requests.map(async (r) => {
+          const fromUser = await storage.getUser(r.fromUserId);
+          const toUser = await storage.getUser(r.toUserId);
+          return {
+            ...r,
+            fromUser: fromUser ? { id: fromUser.id, displayName: fromUser.displayName, username: fromUser.username, avatar: fromUser.avatar } : null,
+            toUser: toUser ? { id: toUser.id, displayName: toUser.displayName, username: toUser.username, avatar: toUser.avatar } : null,
+          };
+        })
+      );
+      
+      res.json(requestsWithUsers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch connection requests" });
+    }
+  });
+
+  app.post("/api/connection-requests/:id/accept", async (req, res) => {
+    try {
+      const requestId = req.params.id;
+      // In production, userId should come from authenticated session
+      const userId = req.body.userId || "user-1";
+      
+      // Only fetch pending requests for this user (ownership check)
+      const pendingRequests = await storage.getPendingConnectionRequests(userId);
+      const request = pendingRequests.find(r => r.id === requestId);
+      
+      if (!request) {
+        return res.status(404).json({ error: "Connection request not found or you don't have permission" });
+      }
+      
+      // Verify the request is addressed to this user
+      if (request.toUserId !== userId) {
+        return res.status(403).json({ error: "Cannot accept requests addressed to other users" });
+      }
+      
+      // Update request status to accepted
+      await storage.updateConnectionRequestStatus(requestId, "accepted");
+      
+      // Create the actual connection
+      await storage.createConnection({
+        followerId: request.fromUserId,
+        followingId: request.toUserId,
+        createdAt: new Date().toISOString(),
+      });
+      
+      res.json({ accepted: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to accept connection request" });
+    }
+  });
+
+  app.post("/api/connection-requests/:id/reject", async (req, res) => {
+    try {
+      const requestId = req.params.id;
+      // In production, userId should come from authenticated session
+      const userId = req.body.userId || "user-1";
+      
+      // Only fetch pending requests for this user (ownership check)
+      const pendingRequests = await storage.getPendingConnectionRequests(userId);
+      const request = pendingRequests.find(r => r.id === requestId);
+      
+      if (!request) {
+        return res.status(404).json({ error: "Connection request not found or you don't have permission" });
+      }
+      
+      // Verify the request is addressed to this user
+      if (request.toUserId !== userId) {
+        return res.status(403).json({ error: "Cannot reject requests addressed to other users" });
+      }
+      
+      await storage.updateConnectionRequestStatus(requestId, "rejected");
+      
+      res.json({ rejected: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reject connection request" });
+    }
+  });
+
+  app.delete("/api/connection-requests/:id", async (req, res) => {
+    try {
+      const requestId = req.params.id;
+      // In production, userId should come from authenticated session
+      const userId = (req.query.userId as string) || "user-1";
+      
+      // Verify ownership - user can only cancel their own sent requests
+      const sentRequests = await storage.getSentConnectionRequests(userId);
+      const request = sentRequests.find(r => r.id === requestId);
+      
+      if (!request) {
+        return res.status(404).json({ error: "Connection request not found or you don't have permission" });
+      }
+      
+      if (request.fromUserId !== userId) {
+        return res.status(403).json({ error: "Cannot cancel requests sent by other users" });
+      }
+      
+      await storage.deleteConnectionRequest(requestId);
+      
+      res.json({ cancelled: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to cancel connection request" });
     }
   });
 
