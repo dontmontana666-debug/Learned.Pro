@@ -127,6 +127,16 @@ The platform follows documented design guidelines with:
 - **API Endpoint**: POST `/api/suggest-categories` with query and existingCategories parameters
 - **Debounced Search**: 300ms debounce prevents excessive API calls while typing
 
+### December 20, 2024 - Platform-Wide AI Text Suggestions
+- **Reusable Components**: AISuggestInput (single-line) and AISuggestTextarea (multi-line) components
+- **AI-Powered Suggestions**: GPT-4o-mini generates 2-3 contextual suggestions based on user input
+- **Smart Debouncing**: Inputs: 500ms delay, 3+ chars; Textareas: 800ms delay, 10+ chars
+- **Keyboard Navigation**: Arrow keys for inputs, Alt+Arrow for textareas (to avoid interfering with text editing)
+- **Visual Indicators**: Sparkles icon shows when AI is ready, loading spinner during API calls
+- **Integrated Forms**: CreatePostForm (title, content), CreateDiscussionModal (title, content), CreateCourseModal (title, description), CreateCommunityModal (name, description)
+- **API Endpoint**: POST `/api/suggest-text` with query, context, and fieldType parameters
+- **Context-Aware**: Different prompts for titles, content, descriptions, and names - all tailored for Sri Lankan educational context
+
 ### December 20, 2024 - Global Community Switching ("TV Channel" Mode)
 - **CommunityContext**: Global context provider with localStorage persistence for selected community
 - **Sidebar Community Selector**: Clicking a community in sidebar switches the "channel" globally across all pages
