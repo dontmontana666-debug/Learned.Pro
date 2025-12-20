@@ -273,7 +273,6 @@ export class MemStorage implements IStorage {
         likesCount: 45,
         commentsCount: 23,
         createdAt: twoDaysAgo,
-        industry: "IT & Software",
       },
       {
         id: "post-2",
@@ -286,7 +285,6 @@ export class MemStorage implements IStorage {
         likesCount: 32,
         commentsCount: 15,
         createdAt: yesterday,
-        industry: "IT & Software",
       },
       {
         id: "post-3",
@@ -299,7 +297,6 @@ export class MemStorage implements IStorage {
         likesCount: 67,
         commentsCount: 28,
         createdAt: yesterday,
-        industry: "IT & Software",
       },
       {
         id: "post-4",
@@ -312,7 +309,6 @@ export class MemStorage implements IStorage {
         likesCount: 89,
         commentsCount: 56,
         createdAt: now,
-        industry: "Academic & Research",
       },
       {
         id: "post-5",
@@ -325,7 +321,6 @@ export class MemStorage implements IStorage {
         likesCount: 12,
         commentsCount: 8,
         createdAt: now,
-        industry: "IT & Software",
       },
     ];
     posts.forEach(p => this.posts.set(p.id, p));
@@ -348,7 +343,6 @@ export class MemStorage implements IStorage {
         priceTier: "premium",
         incomeMin: 300,
         incomeMax: 700,
-        industryTag: "tea",
         skillLevel: "intermediate",
         language: "english",
         certificationBody: "Sri Lanka Tea Board",
@@ -370,7 +364,6 @@ export class MemStorage implements IStorage {
         priceTier: "premium",
         incomeMin: 500,
         incomeMax: 1500,
-        industryTag: "gems",
         skillLevel: "advanced",
         language: "english",
         certificationBody: "National Gem and Jewellery Authority",
@@ -392,7 +385,6 @@ export class MemStorage implements IStorage {
         priceTier: "mid",
         incomeMin: 500,
         incomeMax: 2000,
-        industryTag: "it-software",
         skillLevel: "beginner",
         language: "english",
         certificationBody: "SLASSCOM",
@@ -414,7 +406,6 @@ export class MemStorage implements IStorage {
         priceTier: "mid",
         incomeMin: 300,
         incomeMax: 1000,
-        industryTag: "it-software",
         skillLevel: "beginner",
         language: "english",
         certificationBody: null,
@@ -436,7 +427,6 @@ export class MemStorage implements IStorage {
         priceTier: "mid",
         incomeMin: 300,
         incomeMax: 800,
-        industryTag: "digital-marketing",
         skillLevel: "beginner",
         language: "english",
         certificationBody: null,
@@ -458,7 +448,6 @@ export class MemStorage implements IStorage {
         priceTier: "mid",
         incomeMin: 400,
         incomeMax: 1000,
-        industryTag: "tourism",
         skillLevel: "intermediate",
         language: "english",
         certificationBody: "SLTDA",
@@ -480,7 +469,6 @@ export class MemStorage implements IStorage {
         priceTier: "free",
         incomeMin: null,
         incomeMax: null,
-        industryTag: "education",
         skillLevel: "beginner",
         language: "english",
         certificationBody: null,
@@ -502,7 +490,6 @@ export class MemStorage implements IStorage {
         priceTier: "free",
         incomeMin: null,
         incomeMax: null,
-        industryTag: "language",
         skillLevel: "beginner",
         language: "english",
         certificationBody: null,
@@ -524,7 +511,6 @@ export class MemStorage implements IStorage {
         lastActivityAt: now,
         createdAt: twoDaysAgo,
         isPinned: true,
-        industry: "IT & Software",
       },
       {
         id: "discussion-2",
@@ -537,7 +523,6 @@ export class MemStorage implements IStorage {
         lastActivityAt: yesterday,
         createdAt: twoDaysAgo,
         isPinned: true,
-        industry: "Digital Marketing",
       },
       {
         id: "discussion-3",
@@ -550,7 +535,6 @@ export class MemStorage implements IStorage {
         lastActivityAt: yesterday,
         createdAt: yesterday,
         isPinned: false,
-        industry: "IT & Software",
       },
       {
         id: "discussion-4",
@@ -563,7 +547,6 @@ export class MemStorage implements IStorage {
         lastActivityAt: now,
         createdAt: yesterday,
         isPinned: true,
-        industry: "Academic & Research",
       },
       {
         id: "discussion-5",
@@ -576,7 +559,6 @@ export class MemStorage implements IStorage {
         lastActivityAt: now,
         createdAt: now,
         isPinned: false,
-        industry: "IT & Software",
       },
     ];
     discussions.forEach(d => this.discussions.set(d.id, d));
