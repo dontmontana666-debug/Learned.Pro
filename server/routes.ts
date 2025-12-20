@@ -939,15 +939,23 @@ export async function registerRoutes(
     }
   });
 
-  // AI-powered category suggestions for courses
+  // AI-powered category suggestions for courses with counts and mixed category support
   app.post("/api/suggest-categories", async (req, res) => {
     try {
-      const { query, existingCategories } = req.body;
+      const { query } = req.body;
       
       if (!query || query.trim().length < 2) {
         return res.json({ suggestions: [] });
       }
 
+      // Get current category stats from the platform
+      const categoryStats = await storage.getCourseCategoryStats();
+      const categoryCountMap = new Map(categoryStats.map(s => [s.category.toLowerCase(), s]));
+      
+      // Get all unique categories with their counts
+      const existingCategories = categoryStats.map(s => s.category);
+      
+      // Default categories for when platform is new
       const defaultCategories = [
         "Web Development",
         "Mobile Development", 
@@ -959,31 +967,89 @@ export async function registerRoutes(
         "Photography",
         "Music",
         "Health & Fitness",
+        "IT & Software",
+        "Digital Marketing",
+        "Tourism & Hospitality",
+        "Agriculture & Export",
+        "Gems & Jewelry",
       ];
 
-      const allCategories = existingCategories?.length > 0 ? existingCategories : defaultCategories;
+      // Combine existing and default categories
+      const allCategories = [...new Set([...existingCategories, ...defaultCategories])];
       
-      const matchingDefaults = allCategories.filter((cat: string) =>
-        cat.toLowerCase().includes(query.toLowerCase())
-      );
+      // Find matching categories from existing ones
+      const matchingExisting = categoryStats
+        .filter(s => s.category.toLowerCase().includes(query.toLowerCase()))
+        .map(s => ({
+          label: `${s.category} (${s.count} course${s.count !== 1 ? 's' : ''})`,
+          category: s.category,
+          count: s.count,
+          isMixed: false,
+        }));
+      
+      // Find matching default categories (not yet used)
+      const matchingDefaults = defaultCategories
+        .filter(cat => 
+          cat.toLowerCase().includes(query.toLowerCase()) &&
+          !categoryCountMap.has(cat.toLowerCase())
+        )
+        .map(cat => ({
+          label: `${cat} (0 courses)`,
+          category: cat,
+          count: 0,
+          isMixed: false,
+        }));
 
-      if (matchingDefaults.length >= 3) {
-        return res.json({ suggestions: matchingDefaults.slice(0, 5) });
+      // Generate mixed category suggestions
+      const mixedSuggestions: { label: string; category: string; count: number; isMixed: boolean }[] = [];
+      const topCategories = categoryStats.slice(0, 5);
+      
+      // Create mixed suggestions by combining query-matching categories with top categories
+      for (const match of matchingExisting.slice(0, 2)) {
+        for (const top of topCategories) {
+          if (top.category !== match.category) {
+            const mixedCategory = `${match.category}, ${top.category}`;
+            const totalCount = match.count + top.count;
+            mixedSuggestions.push({
+              label: `${mixedCategory} (${totalCount} courses combined)`,
+              category: mixedCategory,
+              count: totalCount,
+              isMixed: true,
+            });
+            break; // Only one mixed per match
+          }
+        }
       }
 
+      // If we have enough existing matches, prioritize those
+      if (matchingExisting.length >= 3) {
+        const combined = [...matchingExisting, ...mixedSuggestions.slice(0, 1), ...matchingDefaults]
+          .slice(0, 6);
+        return res.json({ suggestions: combined });
+      }
+
+      // Call AI for additional suggestions
       const response = await openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
           {
             role: "system",
-            content: `You are a course category suggestion assistant. Given a partial search query, suggest relevant course categories. Return ONLY a JSON array of 3-5 category name strings. Categories should be concise (2-4 words max), professional, and suitable for an educational platform. Focus on practical skills and learning topics relevant to Sri Lanka and global markets.`
+            content: `You are a course category suggestion assistant. Given a partial search query, suggest relevant course categories. 
+            
+Return ONLY a JSON array of 3-5 category name strings. Categories should be:
+- Concise (2-4 words max)
+- Professional and suitable for an educational platform
+- Focus on practical skills relevant to Sri Lanka and global markets
+- You can suggest mixed/combined categories using comma separation (e.g., "IT & Software, Digital Marketing")
+
+IMPORTANT: Prefer existing categories when relevant to encourage consistency. Existing categories on the platform: ${allCategories.join(", ")}`
           },
           {
             role: "user", 
-            content: `Suggest course categories matching: "${query}"\n\nExisting categories to avoid duplicating: ${allCategories.join(", ")}`
+            content: `Suggest course categories matching: "${query}"`
           }
         ],
-        max_tokens: 150,
+        max_tokens: 200,
         temperature: 0.7,
       });
 
@@ -1002,10 +1068,50 @@ export async function registerRoutes(
         }
       }
 
-      const combined = [...matchingDefaults, ...aiSuggestions];
-      const unique = [...new Set(combined)].slice(0, 5);
+      // Process AI suggestions to add counts
+      const aiProcessed = aiSuggestions.map(suggestion => {
+        const isMixed = suggestion.includes(",");
+        if (isMixed) {
+          const parts = suggestion.split(",").map(s => s.trim());
+          let totalCount = 0;
+          for (const part of parts) {
+            const stat = categoryCountMap.get(part.toLowerCase());
+            if (stat) totalCount += stat.count;
+          }
+          return {
+            label: `${suggestion} (${totalCount} courses combined)`,
+            category: suggestion,
+            count: totalCount,
+            isMixed: true,
+          };
+        } else {
+          const stat = categoryCountMap.get(suggestion.toLowerCase());
+          const count = stat?.count || 0;
+          return {
+            label: `${suggestion} (${count} course${count !== 1 ? 's' : ''})`,
+            category: suggestion,
+            count,
+            isMixed: false,
+          };
+        }
+      });
+
+      // Combine all suggestions, prioritize by count, then limit
+      const allSuggestions = [...matchingExisting, ...matchingDefaults, ...aiProcessed, ...mixedSuggestions];
       
-      res.json({ suggestions: unique });
+      // Deduplicate by category (case-insensitive)
+      const seen = new Set<string>();
+      const unique = allSuggestions.filter(s => {
+        const key = s.category.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      
+      // Sort by count (descending), then take top 6
+      const sorted = unique.sort((a, b) => b.count - a.count).slice(0, 6);
+      
+      res.json({ suggestions: sorted });
     } catch (error) {
       console.error("Category suggestion error:", error);
       res.json({ suggestions: [] });
