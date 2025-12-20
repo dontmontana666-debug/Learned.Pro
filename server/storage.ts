@@ -1026,6 +1026,8 @@ export class MemStorage implements IStorage {
       creatorId: insertCommunity.creatorId,
       aboutVideo: insertCommunity.aboutVideo ?? null,
       monthlyPrice: insertCommunity.monthlyPrice ?? null,
+      yearlyPrice: insertCommunity.yearlyPrice ?? null,
+      accessType: insertCommunity.accessType ?? "free",
       websiteUrl: insertCommunity.websiteUrl ?? null,
       adminCount: insertCommunity.adminCount ?? null,
       onlineCount: insertCommunity.onlineCount ?? null,

@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Trophy, Globe } from "lucide-react";
+import { Search, Users, Trophy, Globe, Lock, DollarSign } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import type { Community } from "@shared/schema";
@@ -36,7 +36,7 @@ function RankBadge({ rank }: { rank: number | null }) {
 }
 
 function CommunityDiscoverCard({ community }: { community: Community }) {
-  const isPaid = community.monthlyPrice && community.monthlyPrice > 0;
+  const accessType = community.accessType || "free";
   
   return (
     <Link href={`/community/${community.id}`}>
@@ -55,9 +55,14 @@ function CommunityDiscoverCard({ community }: { community: Community }) {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-base truncate" data-testid={`text-community-name-${community.id}`}>
-                {community.name}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-base truncate" data-testid={`text-community-name-${community.id}`}>
+                  {community.name}
+                </h3>
+                {accessType === "invite_only" && (
+                  <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+                )}
+              </div>
               <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                 {community.description}
               </p>
@@ -81,10 +86,15 @@ function CommunityDiscoverCard({ community }: { community: Community }) {
             <Badge variant="secondary" className="text-xs">
               {community.category}
             </Badge>
-            {isPaid ? (
+            {accessType === "paid" && community.monthlyPrice ? (
               <span className="text-sm font-medium text-primary" data-testid={`text-price-${community.id}`}>
-                LKR {community.monthlyPrice?.toLocaleString()}/mo
+                LKR {community.monthlyPrice.toLocaleString()}/mo
               </span>
+            ) : accessType === "invite_only" ? (
+              <Badge variant="outline" className="text-xs text-amber-600 border-amber-600">
+                <Lock className="w-3 h-3 mr-1" />
+                Invite Only
+              </Badge>
             ) : (
               <Badge variant="outline" className="text-xs text-green-600 border-green-600">
                 Free

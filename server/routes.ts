@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPostSchema, insertDiscussionSchema, insertCourseSchema, insertCommunitySchema, insertCommunityEventSchema } from "@shared/schema";
+import { insertPostSchema, insertDiscussionSchema, insertCourseSchema, insertCommunitySchema, insertCommunityEventSchema, insertMembershipSchema } from "@shared/schema";
 import OpenAI from "openai";
 
 const openai = new OpenAI({
@@ -388,6 +388,47 @@ export async function registerRoutes(
       res.json(memberships);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch memberships" });
+    }
+  });
+
+  // Join a community (create membership)
+  // Note: In demo mode, this allows joining any community type (free, paid, invite-only)
+  // Production would require payment verification for paid communities and admin approval for invite-only
+  app.post("/api/memberships", async (req, res) => {
+    try {
+      // Validate request body with Zod schema
+      const parseResult = insertMembershipSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid membership data", 
+          details: parseResult.error.errors 
+        });
+      }
+      
+      const { userId, communityId, role, joinedAt } = parseResult.data;
+      
+      // Check if user is already a member
+      const existingMembership = await storage.getMembership(userId, communityId);
+      if (existingMembership) {
+        return res.status(400).json({ error: "Already a member of this community" });
+      }
+      
+      // Check if community exists
+      const community = await storage.getCommunity(communityId);
+      if (!community) {
+        return res.status(404).json({ error: "Community not found" });
+      }
+      
+      const membership = await storage.createMembership({
+        userId,
+        communityId,
+        role: role || "member",
+        joinedAt: joinedAt,
+      });
+      
+      res.status(201).json(membership);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to join community" });
     }
   });
 

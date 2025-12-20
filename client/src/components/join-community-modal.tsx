@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
   Dialog,
@@ -36,18 +36,21 @@ export function JoinCommunityModal({
   onSuccess 
 }: JoinCommunityModalProps) {
   const { toast } = useToast();
-  const [selectedPlan, setSelectedPlan] = useState<PlanType>(
-    community.accessType === "paid" ? "monthly" : "free"
-  );
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>("monthly");
+
+  useEffect(() => {
+    if (open) {
+      setSelectedPlan(community.accessType === "paid" ? "monthly" : "free");
+    }
+  }, [open, community.accessType]);
 
   const joinMutation = useMutation({
-    mutationFn: async (plan: PlanType) => {
+    mutationFn: async () => {
       return apiRequest("POST", "/api/memberships", {
         userId: "user-1",
         communityId: community.id,
         role: "member",
         joinedAt: new Date().toISOString(),
-        plan,
       });
     },
     onSuccess: () => {
@@ -69,34 +72,21 @@ export function JoinCommunityModal({
     },
   });
 
-  const requestInviteMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest("POST", "/api/community-invites/request", {
-        userId: "user-1",
-        communityId: community.id,
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Request sent!",
-        description: "The community admins will review your request.",
-      });
-      onOpenChange(false);
-    },
-    onError: () => {
-      toast({
-        title: "Request sent!",
-        description: "The community admins will review your request.",
-      });
-      onOpenChange(false);
-    },
-  });
-
   const handleJoin = () => {
     if (community.accessType === "invite_only") {
-      requestInviteMutation.mutate();
+      toast({
+        title: "Request sent!",
+        description: "The community admins will review your request.",
+      });
+      onOpenChange(false);
+    } else if (community.accessType === "paid") {
+      toast({
+        title: "Payment Required",
+        description: `Proceeding with ${selectedPlan} subscription for ${community.name}. (Demo mode: joining for free)`,
+      });
+      joinMutation.mutate();
     } else {
-      joinMutation.mutate(selectedPlan);
+      joinMutation.mutate();
     }
   };
 
@@ -113,7 +103,7 @@ export function JoinCommunityModal({
     ? Math.round((1 - (community.yearlyPrice / (community.monthlyPrice * 12))) * 100)
     : 0;
 
-  const isPending = joinMutation.isPending || requestInviteMutation.isPending;
+  const isPending = joinMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -128,14 +118,16 @@ export function JoinCommunityModal({
             </Avatar>
             <div className="flex-1 min-w-0">
               <DialogTitle className="text-lg">{community.name}</DialogTitle>
-              <DialogDescription className="text-sm">
-                {community.category} 
-                {community.accessType === "invite_only" && (
-                  <Badge variant="secondary" className="ml-2">
-                    <Lock className="h-3 w-3 mr-1" />
-                    Invite Only
-                  </Badge>
-                )}
+              <DialogDescription asChild>
+                <div className="flex items-center gap-2 text-sm">
+                  <span>{community.category}</span>
+                  {community.accessType === "invite_only" && (
+                    <Badge variant="secondary">
+                      <Lock className="h-3 w-3 mr-1" />
+                      Invite Only
+                    </Badge>
+                  )}
+                </div>
               </DialogDescription>
             </div>
           </div>

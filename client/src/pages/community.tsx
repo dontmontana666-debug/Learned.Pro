@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { useCommunity } from "@/contexts/community-context";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { CreatePostForm } from "@/components/create-post-form";
 import { PostCard } from "@/components/post-card";
+import { JoinCommunityModal } from "@/components/join-community-modal";
 import { 
   Users, MessageCircle, Calendar, Trophy, Info, BookOpen, 
   Lock, Search, ChevronLeft, ChevronRight, Play, Globe,
@@ -41,12 +42,14 @@ interface MemberWithDetails extends User {
 
 export default function CommunityPage() {
   const { id } = useParams<{ id: string }>();
+  const [, setLocation] = useLocation();
   const { selectedCommunity, memberships } = useCommunity();
   const [activeTab, setActiveTab] = useState("community");
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [memberFilter, setMemberFilter] = useState<"all" | "admins" | "online">("all");
   const [memberSearch, setMemberSearch] = useState("");
   const [leaderboardPeriod, setLeaderboardPeriod] = useState<"7-day" | "30-day" | "all-time">("30-day");
+  const [showJoinModal, setShowJoinModal] = useState(false);
 
   const communityId = id || selectedCommunity?.id || "";
 
@@ -175,6 +178,16 @@ export default function CommunityPage() {
   }
 
   if (!isMember) {
+    const getJoinButtonLabel = () => {
+      if (displayCommunity.accessType === "invite_only") {
+        return "Request to Join";
+      }
+      if (displayCommunity.accessType === "paid" && displayCommunity.monthlyPrice) {
+        return `Join for LKR ${displayCommunity.monthlyPrice.toLocaleString()}/month`;
+      }
+      return "Join Community (Free)";
+    };
+
     return (
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
@@ -186,7 +199,21 @@ export default function CommunityPage() {
           </Avatar>
           <div>
             <h1 className="text-2xl font-bold" data-testid="text-community-name">{displayCommunity.name}</h1>
-            <p className="text-muted-foreground">{displayCommunity.category}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-muted-foreground">{displayCommunity.category}</p>
+              {displayCommunity.accessType === "invite_only" && (
+                <Badge variant="secondary">
+                  <Lock className="h-3 w-3 mr-1" />
+                  Invite Only
+                </Badge>
+              )}
+              {displayCommunity.accessType === "paid" && (
+                <Badge variant="secondary">
+                  <DollarSign className="h-3 w-3 mr-1" />
+                  Paid
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
         
@@ -202,18 +229,22 @@ export default function CommunityPage() {
                 <span>{displayCommunity.memberCount?.toLocaleString() || 0} members</span>
                 <span>{displayCommunity.language || "English"}</span>
               </div>
-              {displayCommunity.monthlyPrice ? (
-                <Button size="lg" data-testid="button-join-community">
-                  Join for LKR {displayCommunity.monthlyPrice.toLocaleString()}/month
-                </Button>
-              ) : (
-                <Button size="lg" data-testid="button-join-community">
-                  Join Community (Free)
-                </Button>
-              )}
+              <Button 
+                size="lg" 
+                onClick={() => setShowJoinModal(true)}
+                data-testid="button-join-community"
+              >
+                {getJoinButtonLabel()}
+              </Button>
             </div>
           </CardContent>
         </Card>
+
+        <JoinCommunityModal 
+          community={displayCommunity}
+          open={showJoinModal}
+          onOpenChange={setShowJoinModal}
+        />
       </div>
     );
   }

@@ -124,3 +124,21 @@ Preferred communication style: Simple, everyday language.
   - GET /api/discover/categories - Available category options
   - GET /api/discover/languages - Available language options
 - **Seeded Communities**: 6 communities across Tech, Hobbies, Music, Money, Self-improvement with varied languages and pricing
+
+### Community Subscription Flow
+- **Access Types**: Communities support three access models:
+  - `free`: Join instantly without payment
+  - `paid`: Monthly/yearly subscription options with LKR pricing
+  - `invite_only`: Request to join, requires admin approval
+- **JoinCommunityModal**: Modal component for joining communities with:
+  - Plan selection for paid communities (monthly/yearly with discount display)
+  - Access type badges and appropriate messaging
+  - Demo mode handling (paid communities join for free, invite requests show toast)
+- **Schema Updates**: Added `yearlyPrice` and `accessType` fields to communities table
+- **API Endpoints**:
+  - POST /api/memberships - Create a new membership (with Zod validation)
+  - Validates user/community existence and prevents duplicate memberships
+- **UI Updates**:
+  - Discover button moved to "My Communities" section in sidebar (next to Create Community)
+  - Community cards show access type badges (lock icon for invite-only, pricing for paid)
+  - Post-join: UI automatically updates via TanStack Query cache invalidation
