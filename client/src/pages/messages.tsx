@@ -208,12 +208,14 @@ export default function Messages() {
                   if (!otherUser) return null;
                   return (
                     <>
-                      <Avatar className="h-9 w-9">
-                        <AvatarImage src={otherUser.avatar || undefined} />
-                        <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-                          {otherUser.displayName.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
+                      <Link href={`/members/${otherUser.id}`}>
+                        <Avatar className="h-9 w-9 cursor-pointer">
+                          <AvatarImage src={otherUser.avatar || undefined} />
+                          <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                            {otherUser.displayName.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                      </Link>
                       <div>
                         <Link
                           href={`/members/${otherUser.id}`}

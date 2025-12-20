@@ -159,15 +159,19 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false }
   return (
     <Card className="hover-elevate overflow-visible animate-fade-in" data-testid={`post-card-${post.id}`}>
       <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-3">
-        <Avatar className="h-10 w-10">
-          <AvatarImage src={author.avatar || undefined} />
-          <AvatarFallback className="bg-primary text-primary-foreground font-semibold text-sm">
-            {author.displayName.split(" ").map(n => n[0]).join("")}
-          </AvatarFallback>
-        </Avatar>
+        <Link href={`/members/${author.id}`} onClick={(e) => e.stopPropagation()}>
+          <Avatar className="h-10 w-10 cursor-pointer hover-elevate">
+            <AvatarImage src={author.avatar || undefined} />
+            <AvatarFallback className="bg-primary text-primary-foreground font-semibold text-sm">
+              {author.displayName.split(" ").map(n => n[0]).join("")}
+            </AvatarFallback>
+          </Avatar>
+        </Link>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="font-semibold text-sm" data-testid="text-author-name">{author.displayName}</h4>
+            <Link href={`/members/${author.id}`} onClick={(e) => e.stopPropagation()}>
+              <h4 className="font-semibold text-sm cursor-pointer hover:underline" data-testid="text-author-name">{author.displayName}</h4>
+            </Link>
             <span className="text-muted-foreground text-xs">@{author.username}</span>
             <span className="text-muted-foreground text-xs">·</span>
             <span className="text-muted-foreground text-xs">{formatTimeAgo(post.createdAt)}</span>

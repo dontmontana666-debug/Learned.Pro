@@ -154,12 +154,14 @@ export default function MessagesUser() {
           </Link>
           {otherUser && (
             <>
-              <Avatar className="h-10 w-10">
-                <AvatarImage src={otherUser.avatar || undefined} />
-                <AvatarFallback className="bg-primary text-primary-foreground">
-                  {otherUser.displayName.charAt(0)}
-                </AvatarFallback>
-              </Avatar>
+              <Link href={`/members/${otherUser.id}`}>
+                <Avatar className="h-10 w-10 cursor-pointer">
+                  <AvatarImage src={otherUser.avatar || undefined} />
+                  <AvatarFallback className="bg-primary text-primary-foreground">
+                    {otherUser.displayName.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+              </Link>
               <div>
                 <Link
                   href={`/members/${otherUser.id}`}

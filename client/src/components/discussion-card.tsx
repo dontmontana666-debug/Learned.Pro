@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ interface DiscussionCardProps {
 }
 
 export function DiscussionCard({ discussion, author }: DiscussionCardProps) {
+  const [, navigate] = useLocation();
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -34,12 +35,17 @@ export function DiscussionCard({ discussion, author }: DiscussionCardProps) {
       >
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
-            <Avatar className="h-10 w-10 shrink-0">
-              <AvatarImage src={author.avatar || undefined} />
-              <AvatarFallback className="bg-secondary text-secondary-foreground font-semibold text-sm">
-                {author.displayName.split(" ").map(n => n[0]).join("")}
-              </AvatarFallback>
-            </Avatar>
+            <div 
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/members/${author.id}`); }}
+              className="cursor-pointer"
+            >
+              <Avatar className="h-10 w-10 shrink-0 hover-elevate">
+                <AvatarImage src={author.avatar || undefined} />
+                <AvatarFallback className="bg-secondary text-secondary-foreground font-semibold text-sm">
+                  {author.displayName.split(" ").map(n => n[0]).join("")}
+                </AvatarFallback>
+              </Avatar>
+            </div>
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -76,7 +82,10 @@ export function DiscussionCard({ discussion, author }: DiscussionCardProps) {
                   </span>
                 </div>
 
-                <span className="text-xs text-muted-foreground ml-auto hidden sm:block">
+                <span 
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/members/${author.id}`); }}
+                  className="text-xs text-muted-foreground ml-auto hidden sm:block hover:underline cursor-pointer"
+                >
                   by {author.displayName}
                 </span>
               </div>

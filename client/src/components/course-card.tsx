@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -35,6 +35,7 @@ function formatIndustryTag(tag: string): string {
 export function CourseCard({ course, creator, progress, isEnrolled = false }: CourseCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
   
   const [optimisticEnrolled, setOptimisticEnrolled] = useState(isEnrolled);
   const [optimisticCount, setOptimisticCount] = useState(course.enrolledCount || 0);
@@ -184,8 +185,11 @@ export function CourseCard({ course, creator, progress, isEnrolled = false }: Co
             {course.description}
           </p>
 
-          <div className="flex items-center gap-3">
-            <Avatar className="h-7 w-7">
+          <div 
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/members/${creator.id}`); }}
+            className="flex items-center gap-3 hover:underline cursor-pointer"
+          >
+            <Avatar className="h-7 w-7 hover-elevate">
               <AvatarImage src={creator.avatar || undefined} />
               <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-semibold">
                 {creator.displayName.split(" ").map(n => n[0]).join("")}

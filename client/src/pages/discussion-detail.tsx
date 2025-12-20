@@ -219,17 +219,21 @@ export default function DiscussionDetail() {
             <div className="space-y-4 pt-4 border-t border-border">
               {discussion.comments.map((comment) => (
                 <div key={comment.id} className="flex gap-3" data-testid={`comment-${comment.id}`}>
-                  <Avatar className="h-9 w-9 shrink-0">
-                    <AvatarImage src={comment.author?.avatar || undefined} />
-                    <AvatarFallback className="bg-muted text-muted-foreground text-sm">
-                      {comment.author?.displayName?.split(" ").map(n => n[0]).join("") || "U"}
-                    </AvatarFallback>
-                  </Avatar>
+                  <Link href={comment.author ? `/members/${comment.author.id}` : "#"}>
+                    <Avatar className="h-9 w-9 shrink-0 cursor-pointer">
+                      <AvatarImage src={comment.author?.avatar || undefined} />
+                      <AvatarFallback className="bg-muted text-muted-foreground text-sm">
+                        {comment.author?.displayName?.split(" ").map(n => n[0]).join("") || "U"}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Link>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="font-medium text-sm">
-                        {comment.author?.displayName || "Unknown User"}
-                      </span>
+                      <Link href={comment.author ? `/members/${comment.author.id}` : "#"}>
+                        <span className="font-medium text-sm cursor-pointer hover:underline">
+                          {comment.author?.displayName || "Unknown User"}
+                        </span>
+                      </Link>
                       <span className="text-xs text-muted-foreground">
                         {formatTimeAgo(comment.createdAt)}
                       </span>

@@ -9,6 +9,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileNav } from "@/components/mobile-nav";
 import { NotificationsDropdown } from "@/components/notifications-dropdown";
+import { MessagesBar } from "@/components/messages-bar";
 
 import Home from "@/pages/home";
 import Courses from "@/pages/courses";
@@ -78,6 +79,7 @@ function AppLayout() {
         </div>
       </div>
       <MobileNav />
+      <MessagesBar />
     </SidebarProvider>
   );
 }
