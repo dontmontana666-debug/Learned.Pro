@@ -193,9 +193,7 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
         title: "Community created",
         description: "Your community has been created successfully.",
       });
-      form.reset();
-      setCategoryInput("");
-      setOpen(false);
+      handleOpenChange(false);
     },
     onError: () => {
       toast({
@@ -210,10 +208,21 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
     createCommunityMutation.mutate(data);
   };
 
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen);
+    if (!newOpen) {
+      form.reset();
+      setCategoryInput("");
+      setSuggestions([]);
+      setShowSuggestions(false);
+      setSelectedIndex(-1);
+    }
+  };
+
   const selectedIcon = form.watch("icon");
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="ghost" size="sm" className="w-full justify-start gap-3 px-3 py-2.5" data-testid="button-create-community">
@@ -329,9 +338,14 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
                               data-testid={`suggestion-community-category-${index}`}
                             >
                               <span className="flex items-center justify-between gap-2">
-                                <span>{suggestion.category}</span>
+                                <span className={suggestion.isMixed ? "text-primary" : ""}>
+                                  {suggestion.category}
+                                </span>
                                 <span className="text-xs text-muted-foreground">
-                                  {suggestion.count} communit{suggestion.count !== 1 ? 'ies' : 'y'}
+                                  {suggestion.isMixed 
+                                    ? `${suggestion.count} combined`
+                                    : `${suggestion.count} communit${suggestion.count !== 1 ? 'ies' : 'y'}`
+                                  }
                                 </span>
                               </span>
                             </button>
@@ -398,7 +412,7 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setOpen(false)}
+                onClick={() => handleOpenChange(false)}
                 data-testid="button-cancel-community"
               >
                 Cancel
