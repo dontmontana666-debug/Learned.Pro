@@ -15,15 +15,23 @@ import Home from "@/pages/home";
 import Courses from "@/pages/courses";
 import Discussions from "@/pages/discussions";
 import Members from "@/pages/members";
+import PostDetail from "@/pages/post-detail";
+import CourseDetail from "@/pages/course-detail";
+import DiscussionDetail from "@/pages/discussion-detail";
+import MemberProfile from "@/pages/member-profile";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/posts/:id" component={PostDetail} />
       <Route path="/courses" component={Courses} />
+      <Route path="/courses/:id" component={CourseDetail} />
       <Route path="/discussions" component={Discussions} />
+      <Route path="/discussions/:id" component={DiscussionDetail} />
       <Route path="/members" component={Members} />
+      <Route path="/members/:id" component={MemberProfile} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -53,27 +54,29 @@ export function PostCard({ post, author }: PostCardProps) {
         </Button>
       </CardHeader>
       
-      <CardContent className="pb-3">
-        {post.title && (
-          <h3 className="font-heading font-semibold text-lg mb-2" data-testid="text-post-title">{post.title}</h3>
-        )}
-        <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap">
-          {post.content}
-        </p>
-        {post.tags && post.tags.length > 0 && (
-          <div className="flex gap-2 mt-3 flex-wrap">
-            {post.tags.map((tag, index) => (
-              <Badge 
-                key={index} 
-                variant="outline" 
-                className="text-xs bg-accent/10 text-accent-foreground border-accent/20"
-              >
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </CardContent>
+      <Link href={`/posts/${post.id}`}>
+        <CardContent className="pb-3 cursor-pointer">
+          {post.title && (
+            <h3 className="font-heading font-semibold text-lg mb-2" data-testid="text-post-title">{post.title}</h3>
+          )}
+          <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap line-clamp-4">
+            {post.content}
+          </p>
+          {post.tags && post.tags.length > 0 && (
+            <div className="flex gap-2 mt-3 flex-wrap">
+              {post.tags.map((tag, index) => (
+                <Badge 
+                  key={index} 
+                  variant="outline" 
+                  className="text-xs bg-accent/10 text-accent-foreground border-accent/20"
+                >
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Link>
 
       <CardFooter className="flex items-center gap-1 pt-0 border-t border-card-border">
         <Button 
