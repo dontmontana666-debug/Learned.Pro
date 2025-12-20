@@ -338,6 +338,47 @@ export async function registerRoutes(
     }
   });
 
+  // Notifications endpoints
+  app.get("/api/notifications", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const notifications = await storage.getNotifications(userId);
+      const users = await storage.getAllUsers();
+      const userMap = new Map(users.map(u => [u.id, u]));
+      
+      const notificationsWithUsers = notifications.map(notification => ({
+        ...notification,
+        relatedUser: notification.relatedUserId ? userMap.get(notification.relatedUserId) || null : null,
+      }));
+      
+      res.json(notificationsWithUsers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch notifications" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", async (req, res) => {
+    try {
+      const notification = await storage.markAsRead(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ error: "Notification not found" });
+      }
+      res.json(notification);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to mark notification as read" });
+    }
+  });
+
+  app.post("/api/notifications/read-all", async (req, res) => {
+    try {
+      const userId = req.body.userId || "user-1";
+      await storage.markAllAsRead(userId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to mark all notifications as read" });
+    }
+  });
+
   // Bookmark toggle endpoint
   app.post("/api/posts/:id/bookmark", async (req, res) => {
     try {

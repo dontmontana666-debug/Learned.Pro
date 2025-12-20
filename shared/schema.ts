@@ -170,3 +170,20 @@ export const bookmarks = pgTable("bookmarks", {
 export const insertBookmarkSchema = createInsertSchema(bookmarks).omit({ id: true });
 export type InsertBookmark = z.infer<typeof insertBookmarkSchema>;
 export type Bookmark = typeof bookmarks.$inferSelect;
+
+// Notifications table
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  type: text("type").notNull(), // like, comment, mention, enrollment, follow
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false),
+  createdAt: text("created_at").notNull(),
+  relatedPostId: varchar("related_post_id"),
+  relatedCourseId: varchar("related_course_id"),
+  relatedUserId: varchar("related_user_id"),
+});
+
+export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true });
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Notification = typeof notifications.$inferSelect;

@@ -10,6 +10,7 @@ import {
   type Like, type InsertLike,
   type Enrollment, type InsertEnrollment,
   type Bookmark, type InsertBookmark,
+  type Notification, type InsertNotification,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -77,6 +78,11 @@ export interface IStorage {
   createBookmark(bookmark: InsertBookmark): Promise<Bookmark>;
   deleteBookmark(userId: string, postId: string): Promise<boolean>;
   
+  // Notifications
+  getNotifications(userId: string): Promise<Notification[]>;
+  markAsRead(id: string): Promise<Notification | undefined>;
+  markAllAsRead(userId: string): Promise<void>;
+  
   // Stats
   getStats(): Promise<{
     totalMembers: number;
@@ -98,6 +104,7 @@ export class MemStorage implements IStorage {
   private likes: Map<string, Like>;
   private enrollments: Map<string, Enrollment>;
   private bookmarks: Map<string, Bookmark>;
+  private notifications: Map<string, Notification>;
 
   constructor() {
     this.users = new Map();
@@ -111,6 +118,7 @@ export class MemStorage implements IStorage {
     this.likes = new Map();
     this.enrollments = new Map();
     this.bookmarks = new Map();
+    this.notifications = new Map();
     
     this.seedData();
   }
@@ -435,6 +443,68 @@ export class MemStorage implements IStorage {
       },
     ];
     discussions.forEach(d => this.discussions.set(d.id, d));
+
+    // Seed notifications for user-1
+    const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
+    const threeHoursAgo = new Date(Date.now() - 10800000).toISOString();
+    const notifications: Notification[] = [
+      {
+        id: "notif-1",
+        userId: "user-1",
+        type: "like",
+        message: "Nimali Silva liked your post",
+        isRead: false,
+        createdAt: oneHourAgo,
+        relatedPostId: "post-1",
+        relatedCourseId: null,
+        relatedUserId: "user-2",
+      },
+      {
+        id: "notif-2",
+        userId: "user-1",
+        type: "comment",
+        message: "Sameera Fernando commented on your post",
+        isRead: false,
+        createdAt: threeHoursAgo,
+        relatedPostId: "post-1",
+        relatedCourseId: null,
+        relatedUserId: "user-3",
+      },
+      {
+        id: "notif-3",
+        userId: "user-1",
+        type: "enrollment",
+        message: "New course enrollment in Web Dev Fundamentals",
+        isRead: true,
+        createdAt: yesterday,
+        relatedPostId: null,
+        relatedCourseId: "course-1",
+        relatedUserId: "user-4",
+      },
+      {
+        id: "notif-4",
+        userId: "user-1",
+        type: "follow",
+        message: "Dilshan Jayawardena started following you",
+        isRead: false,
+        createdAt: now,
+        relatedPostId: null,
+        relatedCourseId: null,
+        relatedUserId: "user-4",
+      },
+      {
+        id: "notif-5",
+        userId: "user-1",
+        type: "mention",
+        message: "Ayesha Rahman mentioned you in a discussion",
+        isRead: true,
+        createdAt: twoDaysAgo,
+        relatedPostId: null,
+        relatedCourseId: null,
+        relatedUserId: "user-5",
+      },
+    ];
+    notifications.forEach(n => this.notifications.set(n.id, n));
   }
 
   // Users
@@ -701,6 +771,28 @@ export class MemStorage implements IStorage {
       return true;
     }
     return false;
+  }
+
+  // Notifications
+  async getNotifications(userId: string): Promise<Notification[]> {
+    return Array.from(this.notifications.values())
+      .filter(n => n.userId === userId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async markAsRead(id: string): Promise<Notification | undefined> {
+    const notification = this.notifications.get(id);
+    if (!notification) return undefined;
+    notification.isRead = true;
+    return notification;
+  }
+
+  async markAllAsRead(userId: string): Promise<void> {
+    for (const notification of this.notifications.values()) {
+      if (notification.userId === userId) {
+        notification.isRead = true;
+      }
+    }
   }
 
   // Stats

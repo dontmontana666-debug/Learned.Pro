@@ -8,8 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileNav } from "@/components/mobile-nav";
-import { Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { NotificationsDropdown } from "@/components/notifications-dropdown";
 
 import Home from "@/pages/home";
 import Courses from "@/pages/courses";
@@ -59,17 +58,7 @@ function AppLayout() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="relative"
-                data-testid="button-notifications"
-              >
-                <Bell className="h-5 w-5" />
-                <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">
-                  3
-                </span>
-              </Button>
+              <NotificationsDropdown />
               <ThemeToggle />
             </div>
           </header>
