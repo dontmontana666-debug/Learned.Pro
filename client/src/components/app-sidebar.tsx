@@ -40,7 +40,7 @@ import { useCommunity } from "@/contexts/community-context";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
-  { title: "Courses", href: "/courses", icon: BookOpen },
+  { title: "My Courses", href: "/my-courses", icon: BookOpen },
   { title: "Discussions", href: "/discussions", icon: MessageSquare },
   { title: "Members", href: "/members", icon: Users },
 ];
@@ -168,6 +168,39 @@ export function AppSidebar() {
         </div>
 
         <SidebarGroup className="mt-6">
+          <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+            Courses
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <Link href="/courses/create" className="w-full">
+                  <Button 
+                    className="w-full gap-2 justify-start"
+                    data-testid="button-create-course-sidebar"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Create Course
+                  </Button>
+                </Link>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <Link href="/courses" className="w-full">
+                  <Button 
+                    variant="outline" 
+                    className="w-full gap-2 justify-start"
+                    data-testid="button-explore-courses"
+                  >
+                    <Compass className="h-4 w-4" />
+                    Explore Courses
+                  </Button>
+                </Link>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup className="mt-4">
           <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
             Communities
           </SidebarGroupLabel>
