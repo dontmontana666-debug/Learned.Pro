@@ -21,10 +21,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Send, Home, Copy, Check } from "lucide-react";
+import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Send, Home, Copy, Check, ExternalLink } from "lucide-react";
+import { VideoPlayer, isEmbedVideo } from "@/components/VideoPlayer";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Post, User, Comment } from "@shared/schema";
+
+const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.ogg', '.avi', '.mkv', '.m4v'];
+
+function isVideoFile(url: string): boolean {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  return VIDEO_EXTENSIONS.some(ext => lowerUrl.includes(ext));
+}
 
 interface CommentWithAuthor extends Comment {
   author: User | null;
@@ -248,6 +257,48 @@ export default function PostDetail() {
               <p key={idx} className="mb-3">{paragraph}</p>
             ))}
           </div>
+
+          {post.imageUrl && (
+            <div className="rounded-md overflow-hidden border border-border">
+              {isVideoFile(post.imageUrl) ? (
+                <VideoPlayer 
+                  src={post.imageUrl} 
+                  data-testid="video-post-attachment"
+                />
+              ) : (
+                <img 
+                  src={post.imageUrl} 
+                  alt="Post attachment" 
+                  className="w-full object-contain max-h-[500px]"
+                  data-testid="img-post-attachment"
+                />
+              )}
+            </div>
+          )}
+
+          {post.linkUrl && (
+            isEmbedVideo(post.linkUrl) ? (
+              <div className="rounded-md overflow-hidden border border-border">
+                <VideoPlayer 
+                  src={post.linkUrl} 
+                  data-testid="video-embed-attachment"
+                />
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 p-3 rounded-md bg-muted/50 border border-border">
+                <ExternalLink className="h-4 w-4 text-primary shrink-0" />
+                <a 
+                  href={post.linkUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-sm text-primary hover:underline truncate flex-1"
+                  data-testid="link-post-attachment"
+                >
+                  {post.linkUrl}
+                </a>
+              </div>
+            )
+          )}
 
           {post.tags && post.tags.length > 0 && (
             <div className="flex gap-2 flex-wrap pt-2">

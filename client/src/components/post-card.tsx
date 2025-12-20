@@ -254,19 +254,29 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
       </Link>
       
       {post.linkUrl && (
-        <div className="px-6 pb-3">
-          <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
-            <ExternalLink className="h-4 w-4 text-primary shrink-0" />
-            <a 
-              href={post.linkUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="text-sm text-primary hover:underline truncate flex-1"
-              data-testid="link-post-attachment"
-            >
-              {post.linkUrl}
-            </a>
-          </div>
+        <div className="px-6 pb-3" onClick={(e) => e.stopPropagation()}>
+          {isEmbedVideo(post.linkUrl) ? (
+            <div className="rounded-md overflow-hidden border border-border">
+              <VideoPlayer 
+                src={post.linkUrl} 
+                className="max-h-80"
+                data-testid="video-embed-attachment"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
+              <ExternalLink className="h-4 w-4 text-primary shrink-0" />
+              <a 
+                href={post.linkUrl} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="text-sm text-primary hover:underline truncate flex-1"
+                data-testid="link-post-attachment"
+              >
+                {post.linkUrl}
+              </a>
+            </div>
+          )}
         </div>
       )}
 
