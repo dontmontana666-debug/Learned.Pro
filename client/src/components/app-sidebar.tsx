@@ -27,7 +27,6 @@ import {
   MessageSquare,
   Users,
   Plus,
-  LayoutGrid,
   User,
   Mail,
   Settings as SettingsIcon,
@@ -93,8 +92,9 @@ export function AppSidebar() {
     }
   };
 
-  const handleCommunityClick = (communityId: string | null) => {
+  const handleCommunityClick = (communityId: string) => {
     setSelectedCommunityId(communityId);
+    setLocation(`/community/${communityId}`);
   };
 
   const handleSettings = () => {
@@ -169,31 +169,40 @@ export function AppSidebar() {
 
         <SidebarGroup className="mt-6">
           <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
-            My Communities
+            Communities
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton 
-                  className={`w-full justify-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer ${
-                    !selectedCommunityId ? "bg-primary/10 border border-primary/20" : ""
-                  }`}
-                  onClick={() => handleCommunityClick(null)}
-                  data-testid="community-all"
-                >
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-md text-sm font-bold ${
-                    !selectedCommunityId 
-                      ? "bg-primary text-primary-foreground" 
-                      : "bg-muted text-muted-foreground"
-                  }`}>
-                    <LayoutGrid className="h-4 w-4" />
-                  </div>
-                  <span className="font-medium text-sm flex-1">All Communities</span>
-                  {!selectedCommunityId && (
-                    <Check className="h-4 w-4 text-primary" />
-                  )}
-                </SidebarMenuButton>
+                <CreateCommunityModal fullWidth />
               </SidebarMenuItem>
+              <SidebarMenuItem>
+                <Link href="/discover" className="w-full">
+                  <Button 
+                    variant="outline" 
+                    className="w-full gap-2 justify-start"
+                    data-testid="button-discover-communities"
+                  >
+                    <Compass className="h-4 w-4" />
+                    Discover Communities
+                  </Button>
+                </Link>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup className="mt-4">
+          <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+            My Communities
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {!isLoading && userCommunities.length === 0 && (
+                <p className="text-sm text-muted-foreground px-3 py-2">
+                  No communities yet. Discover and join one!
+                </p>
+              )}
               {!isLoading && userCommunities.map((community) => {
                 const isSelected = selectedCommunityId === community.id;
                 const colorConfig = communityColors[community.id] || { 
@@ -223,22 +232,6 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                 );
               })}
-              <SidebarMenuItem>
-                <div className="flex gap-2 mt-2">
-                  <Link href="/discover" className="flex-1">
-                    <Button 
-                      variant="outline" 
-                      className="w-full gap-2"
-                      size="sm"
-                      data-testid="button-discover-communities"
-                    >
-                      <Compass className="h-4 w-4" />
-                      Discover
-                    </Button>
-                  </Link>
-                  <CreateCommunityModal />
-                </div>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

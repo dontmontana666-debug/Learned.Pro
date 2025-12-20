@@ -74,9 +74,10 @@ const iconColors = [
 
 interface CreateCommunityModalProps {
   children?: React.ReactNode;
+  fullWidth?: boolean;
 }
 
-export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
+export function CreateCommunityModal({ children, fullWidth }: CreateCommunityModalProps) {
   const [open, setOpen] = useState(false);
   const [categoryInput, setCategoryInput] = useState("");
   const [suggestions, setSuggestions] = useState<CategorySuggestion[]>([]);
@@ -224,14 +225,19 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        {children || (
+        {children || (fullWidth ? (
+          <Button variant="outline" className="w-full gap-2 justify-start" data-testid="button-create-community">
+            <Plus className="h-4 w-4" />
+            Create Community
+          </Button>
+        ) : (
           <Button variant="ghost" size="sm" className="w-full justify-start gap-3 px-3 py-2.5" data-testid="button-create-community">
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <Plus className="h-4 w-4" />
             </div>
             <span className="font-medium text-sm">Create Community</span>
           </Button>
-        )}
+        ))}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]" data-testid="modal-create-community">
         <DialogHeader>

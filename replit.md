@@ -134,11 +134,19 @@ Preferred communication style: Simple, everyday language.
   - Plan selection for paid communities (monthly/yearly with discount display)
   - Access type badges and appropriate messaging
   - Demo mode handling (paid communities join for free, invite requests show toast)
+  - Supports both controlled (open/onOpenChange props) and uncontrolled (children trigger) patterns
 - **Schema Updates**: Added `yearlyPrice` and `accessType` fields to communities table
 - **API Endpoints**:
   - POST /api/memberships - Create a new membership (with Zod validation)
   - Validates user/community existence and prevents duplicate memberships
-- **UI Updates**:
-  - Discover button moved to "My Communities" section in sidebar (next to Create Community)
-  - Community cards show access type badges (lock icon for invite-only, pricing for paid)
-  - Post-join: UI automatically updates via TanStack Query cache invalidation
+- **Sidebar Restructure**:
+  - Removed "All Communities" button
+  - "Communities" section with Create Community and Discover Communities buttons
+  - "My Communities" section shows only joined communities (navigates to community page on click)
+  - Empty state message when user has no communities
+- **Discovery Tiles**:
+  - "Joined" badge for communities user is already a member of
+  - "Join" button for free communities
+  - "Request to Join" button for invite-only communities
+  - "Subscribe" button for paid communities
+  - Buttons open join modal without navigating away

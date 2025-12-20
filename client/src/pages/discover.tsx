@@ -11,10 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Trophy, Globe, Lock, DollarSign } from "lucide-react";
+import { Search, Users, Trophy, Globe, Lock, Check } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
-import type { Community } from "@shared/schema";
+import type { Community, Membership } from "@shared/schema";
+import { useCommunity } from "@/contexts/community-context";
+import { JoinCommunityModal } from "@/components/join-community-modal";
 
 function RankBadge({ rank }: { rank: number | null }) {
   if (!rank || rank > 3) return null;
@@ -35,17 +37,23 @@ function RankBadge({ rank }: { rank: number | null }) {
   );
 }
 
-function CommunityDiscoverCard({ community }: { community: Community }) {
+function CommunityDiscoverCard({ community, isMember }: { community: Community; isMember: boolean }) {
   const accessType = community.accessType || "free";
   
+  const getButtonText = () => {
+    if (accessType === "invite_only") return "Request to Join";
+    if (accessType === "paid") return "Subscribe";
+    return "Join";
+  };
+
   return (
-    <Link href={`/community/${community.id}`}>
-      <Card 
-        className="relative hover-elevate cursor-pointer h-full"
-        data-testid={`card-community-${community.id}`}
-      >
-        <RankBadge rank={community.rank} />
-        <CardContent className="p-4">
+    <Card 
+      className="relative h-full"
+      data-testid={`card-community-${community.id}`}
+    >
+      <RankBadge rank={community.rank} />
+      <CardContent className="p-4 flex flex-col h-full">
+        <Link href={`/community/${community.id}`} className="hover-elevate rounded-lg -m-2 p-2">
           <div className="flex items-start gap-3">
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
               {community.icon ? (
@@ -68,42 +76,44 @@ function CommunityDiscoverCard({ community }: { community: Community }) {
               </p>
             </div>
           </div>
-          
-          <div className="flex items-center gap-4 mt-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1">
-              <Users className="w-4 h-4" />
-              <span data-testid={`text-members-${community.id}`}>
-                {community.memberCount?.toLocaleString() || 0}
-              </span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Globe className="w-4 h-4" />
-              <span>{community.language || "English"}</span>
-            </div>
+        </Link>
+        
+        <div className="flex items-center gap-4 mt-4 text-sm text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <Users className="w-4 h-4" />
+            <span data-testid={`text-members-${community.id}`}>
+              {community.memberCount?.toLocaleString() || 0}
+            </span>
           </div>
-          
-          <div className="flex items-center justify-between mt-4 pt-4 border-t">
-            <Badge variant="secondary" className="text-xs">
-              {community.category}
+          <div className="flex items-center gap-1">
+            <Globe className="w-4 h-4" />
+            <span>{community.language || "English"}</span>
+          </div>
+        </div>
+        
+        <div className="flex items-center justify-between mt-4 pt-4 border-t gap-2">
+          <Badge variant="secondary" className="text-xs">
+            {community.category}
+          </Badge>
+          {isMember ? (
+            <Badge variant="outline" className="text-xs text-green-600 border-green-600">
+              <Check className="w-3 h-3 mr-1" />
+              Joined
             </Badge>
-            {accessType === "paid" && community.monthlyPrice ? (
-              <span className="text-sm font-medium text-primary" data-testid={`text-price-${community.id}`}>
-                LKR {community.monthlyPrice.toLocaleString()}/mo
-              </span>
-            ) : accessType === "invite_only" ? (
-              <Badge variant="outline" className="text-xs text-amber-600 border-amber-600">
-                <Lock className="w-3 h-3 mr-1" />
-                Invite Only
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="text-xs text-green-600 border-green-600">
-                Free
-              </Badge>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </Link>
+          ) : (
+            <JoinCommunityModal community={community}>
+              <Button 
+                size="sm" 
+                variant={accessType === "paid" ? "default" : "outline"}
+                data-testid={`button-join-${community.id}`}
+              >
+                {getButtonText()}
+              </Button>
+            </JoinCommunityModal>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -111,6 +121,9 @@ export default function Discover() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedLanguage, setSelectedLanguage] = useState("All");
+  const { memberships } = useCommunity();
+  
+  const memberCommunityIds = new Set(memberships.map(m => m.communityId));
 
   const { data: categories } = useQuery<string[]>({
     queryKey: ["/api/discover/categories"],
@@ -208,7 +221,11 @@ export default function Discover() {
       ) : communities && communities.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {communities.map((community) => (
-            <CommunityDiscoverCard key={community.id} community={community} />
+            <CommunityDiscoverCard 
+              key={community.id} 
+              community={community} 
+              isMember={memberCommunityIds.has(community.id)}
+            />
           ))}
         </div>
       ) : (

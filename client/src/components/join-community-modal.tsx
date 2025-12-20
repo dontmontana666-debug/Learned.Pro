@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,19 +23,26 @@ import type { Community } from "@shared/schema";
 
 interface JoinCommunityModalProps {
   community: Community;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onSuccess?: () => void;
+  children?: React.ReactNode;
 }
 
 type PlanType = "free" | "monthly" | "yearly";
 
 export function JoinCommunityModal({ 
   community, 
-  open, 
-  onOpenChange,
-  onSuccess 
+  open: controlledOpen, 
+  onOpenChange: controlledOnOpenChange,
+  onSuccess,
+  children
 }: JoinCommunityModalProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const onOpenChange = isControlled ? controlledOnOpenChange! : setInternalOpen;
   const { toast } = useToast();
   const [selectedPlan, setSelectedPlan] = useState<PlanType>("monthly");
 
@@ -107,6 +115,11 @@ export function JoinCommunityModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {children && (
+        <DialogTrigger asChild>
+          {children}
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="text-left">
           <div className="flex items-center gap-4 mb-2">
