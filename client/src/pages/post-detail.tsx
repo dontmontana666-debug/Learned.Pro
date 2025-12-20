@@ -16,11 +16,12 @@ import {
   BreadcrumbPage 
 } from "@/components/ui/breadcrumb";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+} from "@/components/ui/drawer";
 import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Send, Home, Copy, Check, ExternalLink, Link as LinkIcon, MessageSquare } from "lucide-react";
 import { SiWhatsapp, SiTelegram, SiViber } from "react-icons/si";
 import { VideoPlayer, isEmbedVideo } from "@/components/VideoPlayer";
@@ -466,77 +467,86 @@ export default function PostDetail() {
         </CardContent>
       </Card>
 
-      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Share Post</DialogTitle>
-          </DialogHeader>
-          <div className="grid grid-cols-4 gap-4 py-4">
-            <button
-              onClick={copyPermalink}
-              className="flex flex-col items-center gap-2 p-3 rounded-lg hover-elevate"
-              data-testid="button-copy-link"
-            >
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${copied ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                {copied ? <Check className="h-5 w-5" /> : <LinkIcon className="h-5 w-5" />}
+      <Drawer open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
+        <DrawerContent className="max-h-[85vh]">
+          <div className="mx-auto w-full max-w-md">
+            <DrawerHeader className="text-left">
+              <DrawerTitle>Share to</DrawerTitle>
+              <DrawerDescription>Choose how you want to share this post</DrawerDescription>
+            </DrawerHeader>
+            <div className="px-4 pb-6">
+              <div className="flex gap-6 overflow-x-auto py-4 scrollbar-hide">
+                <button
+                  onClick={copyPermalink}
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-copy-link"
+                >
+                  <div className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors ${copied ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                    {copied ? <Check className="h-6 w-6" /> : <LinkIcon className="h-6 w-6" />}
+                  </div>
+                  <span className="text-xs text-center">{copied ? "Copied!" : "Copy link"}</span>
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-whatsapp"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#25D366] flex items-center justify-center">
+                    <SiWhatsapp className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">WhatsApp</span>
+                </a>
+                <a
+                  href={`https://t.me/share/url?url=${encodeURIComponent(window.location.origin + '/posts/' + id)}&text=${encodeURIComponent(post?.title || '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-telegram"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#0088cc] flex items-center justify-center">
+                    <SiTelegram className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">Telegram</span>
+                </a>
+                <button
+                  onClick={() => {
+                    const viberUrl = `viber://share?text=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`;
+                    window.location.href = viberUrl;
+                    setTimeout(() => {
+                      if (document.hidden === false) {
+                        toast({
+                          title: "Viber not found",
+                          description: "Viber app is not installed on this device",
+                          variant: "destructive",
+                        });
+                      }
+                    }, 500);
+                  }}
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-viber"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#7360F2] flex items-center justify-center">
+                    <SiViber className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">Viber</span>
+                </button>
+                <a
+                  href={`sms:?body=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`}
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-sms"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#FF6B35] flex items-center justify-center">
+                    <MessageSquare className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">Messages</span>
+                </a>
               </div>
-              <span className="text-xs text-muted-foreground">{copied ? "Copied!" : "Copy Link"}</span>
-            </button>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center gap-2 p-3 rounded-lg hover-elevate"
-              data-testid="button-share-whatsapp"
-            >
-              <div className="w-12 h-12 rounded-full bg-[#25D366] flex items-center justify-center">
-                <SiWhatsapp className="h-5 w-5 text-white" />
-              </div>
-              <span className="text-xs text-muted-foreground">WhatsApp</span>
-            </a>
-            <a
-              href={`https://t.me/share/url?url=${encodeURIComponent(window.location.origin + '/posts/' + id)}&text=${encodeURIComponent(post?.title || '')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center gap-2 p-3 rounded-lg hover-elevate"
-              data-testid="button-share-telegram"
-            >
-              <div className="w-12 h-12 rounded-full bg-[#0088cc] flex items-center justify-center">
-                <SiTelegram className="h-5 w-5 text-white" />
-              </div>
-              <span className="text-xs text-muted-foreground">Telegram</span>
-            </a>
-            <button
-              onClick={() => {
-                const viberUrl = `viber://share?text=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`;
-                window.location.href = viberUrl;
-                setTimeout(() => {
-                  if (document.hidden === false) {
-                    alert('Viber is not installed on your device');
-                  }
-                }, 500);
-              }}
-              className="flex flex-col items-center gap-2 p-3 rounded-lg hover-elevate"
-              data-testid="button-share-viber"
-            >
-              <div className="w-12 h-12 rounded-full bg-[#7360F2] flex items-center justify-center">
-                <SiViber className="h-5 w-5 text-white" />
-              </div>
-              <span className="text-xs text-muted-foreground">Viber</span>
-            </button>
-            <a
-              href={`sms:?body=${encodeURIComponent(post?.title + ' ' + window.location.origin + '/posts/' + id)}`}
-              className="flex flex-col items-center gap-2 p-3 rounded-lg hover-elevate"
-              data-testid="button-share-sms"
-            >
-              <div className="w-12 h-12 rounded-full bg-[#FF6B35] flex items-center justify-center">
-                <MessageSquare className="h-5 w-5 text-white" />
-              </div>
-              <span className="text-xs text-muted-foreground">Messages</span>
-            </a>
+            </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }

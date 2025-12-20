@@ -27,7 +27,7 @@ Preferred communication style: Simple, everyday language.
     - **Course Category Suggestions**: Autocomplete with AI-generated suggestions via OpenAI.
     - **Platform-Wide Text Suggestions**: Reusable components (`AISuggestInput`, `AISuggestTextarea`) offer contextual AI-generated text suggestions using GPT-4o-mini.
 - **Content Management**:
-    - **Posts**: Creation, comments, privacy, tagging, image/link attachments.
+    - **Posts**: Creation, comments, privacy, tagging, image/link attachments, social sharing via bottom sheet (WhatsApp, Telegram, Viber, Messages, Copy link).
     - **Classes**: Listings with filtering, LKR pricing, income potential (USD), industry tags, skill level, language, certification, and job openings tailored for the Sri Lankan market.
     - **Discussions**: Forum-like discussions with threaded conversations.
 - **User Interaction**:
