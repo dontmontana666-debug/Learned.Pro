@@ -87,6 +87,14 @@ The platform follows documented design guidelines with:
 - **Success Metrics**: Course detail pages show earning potential, job market, skill level, certification info
 - **Industry Groups**: Sidebar includes 6 industry-specific community groups (Tea Exporters, Gem Traders, Freelance Devs, Tourism, Digital Marketing, Academic)
 
+### December 20, 2024 - UX/Navigation Improvements
+- **Breadcrumb Navigation**: All detail pages now show breadcrumb trail (Home > Section > Item Title)
+- **Sidebar Active States**: Navigation items properly highlight when viewing detail pages (e.g., /members/user-1 keeps Members highlighted)
+- **Profile Dropdown Menu**: Bottom profile section is clickable with dropdown menu (My Profile, Messages, Settings, Logout)
+- **Own Profile Distinction**: "This is your profile" banner and Edit Profile/Settings buttons when viewing own profile
+- **Community Filter Active State**: Clear visual indicators (background, check icon, ring) for selected community
+- **Message Button**: Shows "coming soon" toast until messaging feature is implemented
+
 ## External Dependencies
 
 ### UI Libraries
