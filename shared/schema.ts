@@ -85,7 +85,7 @@ export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likes
 export type InsertPost = z.infer<typeof insertPostSchema>;
 export type Post = typeof posts.$inferSelect;
 
-// Courses table
+// Classes table
 export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   communityId: varchar("community_id").notNull(),
@@ -110,23 +110,23 @@ export const courses = pgTable("courses", {
   isLocked: boolean("is_locked").default(false),
 });
 
-export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, modulesCount: true, enrolledCount: true });
-export type InsertCourse = z.infer<typeof insertCourseSchema>;
-export type Course = typeof courses.$inferSelect;
+export const insertClassSchema = createInsertSchema(courses).omit({ id: true, modulesCount: true, enrolledCount: true });
+export type InsertClass = z.infer<typeof insertClassSchema>;
+export type Class = typeof courses.$inferSelect;
 
-// Course modules table
-export const courseModules = pgTable("course_modules", {
+// Class modules table
+export const classModules = pgTable("course_modules", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  courseId: varchar("course_id").notNull(),
+  classId: varchar("course_id").notNull(),
   title: text("title").notNull(),
   content: text("content").notNull(),
   order: integer("order").notNull(),
   duration: text("duration"),
 });
 
-export const insertCourseModuleSchema = createInsertSchema(courseModules).omit({ id: true });
-export type InsertCourseModule = z.infer<typeof insertCourseModuleSchema>;
-export type CourseModule = typeof courseModules.$inferSelect;
+export const insertClassModuleSchema = createInsertSchema(classModules).omit({ id: true });
+export type InsertClassModule = z.infer<typeof insertClassModuleSchema>;
+export type ClassModule = typeof classModules.$inferSelect;
 
 // Discussions table (forum threads)
 export const discussions = pgTable("discussions", {
@@ -173,11 +173,11 @@ export const insertLikeSchema = createInsertSchema(likes).omit({ id: true });
 export type InsertLike = z.infer<typeof insertLikeSchema>;
 export type Like = typeof likes.$inferSelect;
 
-// Course enrollments table
+// Class enrollments table
 export const enrollments = pgTable("enrollments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
-  courseId: varchar("course_id").notNull(),
+  classId: varchar("course_id").notNull(),
   progress: integer("progress").default(0),
   completedModules: text("completed_modules").array(),
   enrolledAt: text("enrolled_at").notNull(),
@@ -208,7 +208,7 @@ export const notifications = pgTable("notifications", {
   isRead: boolean("is_read").default(false),
   createdAt: text("created_at").notNull(),
   relatedPostId: varchar("related_post_id"),
-  relatedCourseId: varchar("related_course_id"),
+  relatedClassId: varchar("related_course_id"),
   relatedUserId: varchar("related_user_id"),
 });
 
@@ -314,7 +314,7 @@ export const memberLevels = pgTable("member_levels", {
   name: text("name").notNull(),
   pointsRequired: integer("points_required").notNull(),
   unlockReward: text("unlock_reward"),
-  unlockCourseId: varchar("unlock_course_id"),
+  unlockClassId: varchar("unlock_course_id"),
 });
 
 export const insertMemberLevelSchema = createInsertSchema(memberLevels).omit({ id: true });
@@ -340,7 +340,7 @@ export const activityLogs = pgTable("activity_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
   communityId: varchar("community_id").notNull(),
-  activityType: text("activity_type").notNull(), // post, comment, like, course_progress
+  activityType: text("activity_type").notNull(), // post, comment, like, class_progress
   activityDate: text("activity_date").notNull(),
   points: integer("points").default(1),
 });

@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPostSchema, insertDiscussionSchema, insertCourseSchema, insertCommunitySchema, insertCommunityEventSchema, insertMembershipSchema } from "@shared/schema";
+import { insertPostSchema, insertDiscussionSchema, insertClassSchema, insertCommunitySchema, insertCommunityEventSchema, insertMembershipSchema } from "@shared/schema";
 import OpenAI from "openai";
 
 const openai = new OpenAI({
@@ -194,28 +194,28 @@ export async function registerRoutes(
     }
   });
 
-  // Courses endpoints
+  // Classes endpoints
   app.get("/api/courses", async (req, res) => {
     try {
       const communityId = req.query.communityId as string | undefined;
       
-      let courses = await storage.getAllCourses();
+      let classes = await storage.getAllClasses();
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
       
       // If specific community selected, filter by that
       if (communityId) {
-        courses = courses.filter(course => course.communityId === communityId);
+        classes = classes.filter(classItem => classItem.communityId === communityId);
       }
-      // Otherwise show all courses for discovery
+      // Otherwise show all classes for discovery
       // The frontend will handle showing "Join Community" button for non-member communities
       
-      const coursesWithCreators = courses.map(course => ({
-        ...course,
-        creator: userMap.get(course.creatorId) || null,
+      const classesWithCreators = classes.map(classItem => ({
+        ...classItem,
+        creator: userMap.get(classItem.creatorId) || null,
       }));
       
-      res.json(coursesWithCreators);
+      res.json(classesWithCreators);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch courses" });
     }
@@ -223,7 +223,7 @@ export async function registerRoutes(
 
   app.post("/api/courses", async (req, res) => {
     try {
-      const validatedData = insertCourseSchema.parse(req.body);
+      const validatedData = insertClassSchema.parse(req.body);
       const userId = validatedData.creatorId;
       
       // Check if user is a member of the community
@@ -232,8 +232,8 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Access denied. You must be a community member." });
       }
       
-      const course = await storage.createCourse(validatedData);
-      res.status(201).json(course);
+      const classData = await storage.createClass(validatedData);
+      res.status(201).json(classData);
     } catch (error) {
       res.status(400).json({ error: "Invalid course data" });
     }
@@ -241,16 +241,16 @@ export async function registerRoutes(
 
   app.get("/api/courses/:id", async (req, res) => {
     try {
-      const course = await storage.getCourse(req.params.id);
-      if (!course) {
+      const classData = await storage.getClass(req.params.id);
+      if (!classData) {
         return res.status(404).json({ error: "Course not found" });
       }
       
       // Allow viewing course details for discovery
       // Enrollment will be gated by membership check on the enroll endpoint
-      const creator = await storage.getUser(course.creatorId);
-      const modules = await storage.getCourseModules(course.id);
-      res.json({ ...course, creator, modules });
+      const creator = await storage.getUser(classData.creatorId);
+      const modules = await storage.getClassModules(classData.id);
+      res.json({ ...classData, creator, modules });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch course" });
     }
@@ -338,7 +338,7 @@ export async function registerRoutes(
       
       let users = await storage.getAllUsers();
       const posts = await storage.getAllPosts();
-      const courses = await storage.getAllCourses();
+      const classes = await storage.getAllClasses();
       
       // If specific community selected, filter to members of that community
       if (communityId) {
@@ -355,11 +355,11 @@ export async function registerRoutes(
       
       const membersWithStats = users.map(user => {
         const userPosts = posts.filter(p => p.authorId === user.id);
-        const userCourses = courses.filter(c => c.creatorId === user.id);
+        const userClasses = classes.filter(c => c.creatorId === user.id);
         return {
           ...user,
           postsCount: userPosts.length,
-          coursesCount: userCourses.length,
+          coursesCount: userClasses.length,
         };
       });
       
@@ -476,9 +476,9 @@ export async function registerRoutes(
       }
       
       const posts = await storage.getAllPosts();
-      const courses = await storage.getAllCourses();
+      const classes = await storage.getAllClasses();
       const userPosts = posts.filter(p => p.authorId === user.id);
-      const userCourses = courses.filter(c => c.creatorId === user.id);
+      const userClasses = classes.filter(c => c.creatorId === user.id);
       
       // Get follower and following counts
       const followersCount = await storage.getFollowersCount(user.id);
@@ -487,11 +487,11 @@ export async function registerRoutes(
       res.json({
         ...user,
         postsCount: userPosts.length,
-        coursesCount: userCourses.length,
+        coursesCount: userClasses.length,
         followersCount,
         followingCount,
         recentPosts: userPosts.slice(0, 5),
-        createdCourses: userCourses,
+        createdCourses: userClasses,
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch member" });
@@ -783,7 +783,7 @@ export async function registerRoutes(
             name: level.name,
             pointsRequired: level.pointsRequired,
             unlockReward: level.unlockReward || null,
-            unlockCourseId: null,
+            unlockClassId: null,
           });
           createdLevels.push(createdLevel);
         }
@@ -828,39 +828,39 @@ export async function registerRoutes(
 
   app.post("/api/courses/:id/enroll", async (req, res) => {
     try {
-      const courseId = req.params.id;
+      const classId = req.params.id;
       const userId = req.body.userId || "user-1";
       
-      const course = await storage.getCourse(courseId);
-      if (!course) {
+      const classData = await storage.getClass(classId);
+      if (!classData) {
         return res.status(404).json({ error: "Course not found" });
       }
 
       // Check if user is a member of the community
-      const hasAccess = await checkCommunityAccess(userId, course.communityId);
+      const hasAccess = await checkCommunityAccess(userId, classData.communityId);
       if (!hasAccess) {
         return res.status(403).json({ error: "Access denied. You must be a community member." });
       }
 
-      const existingEnrollment = await storage.getEnrollment(userId, courseId);
+      const existingEnrollment = await storage.getEnrollment(userId, classId);
       if (existingEnrollment) {
         return res.status(400).json({ error: "Already enrolled in this course" });
       }
 
       const enrollment = await storage.createEnrollment({
         userId,
-        courseId,
+        classId,
         progress: 0,
         completedModules: [],
         enrolledAt: new Date().toISOString(),
       });
       
-      await storage.updateCourseEnrolledCount(courseId, 1);
+      await storage.updateClassEnrolledCount(classId, 1);
       
       res.status(201).json({ 
         enrolled: true, 
         enrollment,
-        enrolledCount: (course.enrolledCount || 0) + 1 
+        enrolledCount: (classData.enrolledCount || 0) + 1 
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to enroll in course" });
@@ -869,25 +869,25 @@ export async function registerRoutes(
 
   app.post("/api/courses/:id/unenroll", async (req, res) => {
     try {
-      const courseId = req.params.id;
+      const classId = req.params.id;
       const userId = req.body.userId || "user-1";
       
-      const course = await storage.getCourse(courseId);
-      if (!course) {
+      const classData = await storage.getClass(classId);
+      if (!classData) {
         return res.status(404).json({ error: "Course not found" });
       }
 
-      const existingEnrollment = await storage.getEnrollment(userId, courseId);
+      const existingEnrollment = await storage.getEnrollment(userId, classId);
       if (!existingEnrollment) {
         return res.status(400).json({ error: "Not enrolled in this course" });
       }
 
-      await storage.deleteEnrollment(userId, courseId);
-      await storage.updateCourseEnrolledCount(courseId, -1);
+      await storage.deleteEnrollment(userId, classId);
+      await storage.updateClassEnrolledCount(classId, -1);
       
       res.json({ 
         enrolled: false,
-        enrolledCount: Math.max(0, (course.enrolledCount || 0) - 1)
+        enrolledCount: Math.max(0, (classData.enrolledCount || 0) - 1)
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to unenroll from course" });
@@ -1099,7 +1099,7 @@ export async function registerRoutes(
       }
 
       // Get current category stats from the platform
-      const categoryStats = await storage.getCourseCategoryStats();
+      const categoryStats = await storage.getClassCategoryStats();
       const categoryCountMap = new Map(categoryStats.map(s => [s.category.toLowerCase(), s]));
       
       // Get all unique categories with their counts
@@ -1858,7 +1858,7 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
         name: req.body.name || `Level ${newLevelNumber}`,
         pointsRequired: req.body.pointsRequired ?? highestPoints + 500,
         unlockReward: req.body.unlockReward || null,
-        unlockCourseId: req.body.unlockCourseId || null,
+        unlockClassId: req.body.unlockClassId || null,
       });
       
       res.status(201).json(newLevel);
@@ -1882,7 +1882,7 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
         name: req.body.name,
         pointsRequired: req.body.pointsRequired,
         unlockReward: req.body.unlockReward,
-        unlockCourseId: req.body.unlockCourseId,
+        unlockClassId: req.body.unlockClassId,
       });
       
       if (!updated) {

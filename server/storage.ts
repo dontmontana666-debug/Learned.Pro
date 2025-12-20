@@ -2,8 +2,8 @@ import {
   type User, type InsertUser,
   type Community, type InsertCommunity,
   type Post, type InsertPost,
-  type Course, type InsertCourse,
-  type CourseModule, type InsertCourseModule,
+  type Class, type InsertClass,
+  type ClassModule, type InsertClassModule,
   type Discussion, type InsertDiscussion,
   type Comment, type InsertComment,
   type Membership, type InsertMembership,
@@ -47,16 +47,16 @@ export interface IStorage {
   updatePostLikes(id: string, increment: number): Promise<Post | undefined>;
   updatePostComments(id: string, increment: number): Promise<Post | undefined>;
   
-  // Courses
-  getCourse(id: string): Promise<Course | undefined>;
-  getCoursesByCommunity(communityId: string): Promise<Course[]>;
-  getAllCourses(): Promise<Course[]>;
-  createCourse(course: InsertCourse): Promise<Course>;
-  getCourseCategoryStats(): Promise<{ category: string; count: number }[]>;
+  // Classes
+  getClass(id: string): Promise<Class | undefined>;
+  getClassesByCommunity(communityId: string): Promise<Class[]>;
+  getAllClasses(): Promise<Class[]>;
+  createClass(classData: InsertClass): Promise<Class>;
+  getClassCategoryStats(): Promise<{ category: string; count: number }[]>;
   
-  // Course Modules
-  getCourseModules(courseId: string): Promise<CourseModule[]>;
-  createCourseModule(module: InsertCourseModule): Promise<CourseModule>;
+  // Class Modules
+  getClassModules(classId: string): Promise<ClassModule[]>;
+  createClassModule(module: InsertClassModule): Promise<ClassModule>;
   
   // Discussions
   getDiscussion(id: string): Promise<Discussion | undefined>;
@@ -82,11 +82,11 @@ export interface IStorage {
   deleteLike(userId: string, targetId: string): Promise<boolean>;
   
   // Enrollments
-  getEnrollment(userId: string, courseId: string): Promise<Enrollment | undefined>;
+  getEnrollment(userId: string, classId: string): Promise<Enrollment | undefined>;
   getUserEnrollments(userId: string): Promise<Enrollment[]>;
   createEnrollment(enrollment: InsertEnrollment): Promise<Enrollment>;
-  deleteEnrollment(userId: string, courseId: string): Promise<boolean>;
-  updateCourseEnrolledCount(courseId: string, increment: number): Promise<Course | undefined>;
+  deleteEnrollment(userId: string, classId: string): Promise<boolean>;
+  updateClassEnrolledCount(classId: string, increment: number): Promise<Class | undefined>;
   
   // Bookmarks
   getBookmark(userId: string, postId: string): Promise<Bookmark | undefined>;
@@ -119,7 +119,7 @@ export interface IStorage {
   // Stats
   getStats(): Promise<{
     totalMembers: number;
-    totalCourses: number;
+    totalClasses: number;
     totalPosts: number;
     activeToday: number;
   }>;
@@ -166,8 +166,8 @@ export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private communities: Map<string, Community>;
   private posts: Map<string, Post>;
-  private courses: Map<string, Course>;
-  private courseModules: Map<string, CourseModule>;
+  private classes: Map<string, Class>;
+  private classModules: Map<string, ClassModule>;
   private discussions: Map<string, Discussion>;
   private comments: Map<string, Comment>;
   private memberships: Map<string, Membership>;
@@ -192,8 +192,8 @@ export class MemStorage implements IStorage {
     this.users = new Map();
     this.communities = new Map();
     this.posts = new Map();
-    this.courses = new Map();
-    this.courseModules = new Map();
+    this.classes = new Map();
+    this.classModules = new Map();
     this.discussions = new Map();
     this.comments = new Map();
     this.memberships = new Map();
@@ -526,8 +526,8 @@ export class MemStorage implements IStorage {
     ];
     posts.forEach(p => this.posts.set(p.id, p));
 
-    // Seed courses - Sri Lankan market-specific courses
-    const courses: Course[] = [
+    // Seed classes - Sri Lankan market-specific classes
+    const classes: Class[] = [
       {
         id: "course-1",
         communityId: "community-1",
@@ -713,7 +713,7 @@ export class MemStorage implements IStorage {
         isLocked: false,
       },
     ];
-    courses.forEach(c => this.courses.set(c.id, c));
+    classes.forEach(c => this.classes.set(c.id, c));
 
     // Seed discussions
     const discussions: Discussion[] = [
@@ -813,7 +813,7 @@ export class MemStorage implements IStorage {
         isRead: false,
         createdAt: oneHourAgo,
         relatedPostId: "post-1",
-        relatedCourseId: null,
+        relatedClassId: null,
         relatedUserId: "user-2",
       },
       {
@@ -824,18 +824,18 @@ export class MemStorage implements IStorage {
         isRead: false,
         createdAt: threeHoursAgo,
         relatedPostId: "post-1",
-        relatedCourseId: null,
+        relatedClassId: null,
         relatedUserId: "user-3",
       },
       {
         id: "notif-3",
         userId: "user-1",
         type: "enrollment",
-        message: "New course enrollment in Web Dev Fundamentals",
+        message: "New class enrollment in Web Dev Fundamentals",
         isRead: true,
         createdAt: yesterday,
         relatedPostId: null,
-        relatedCourseId: "course-1",
+        relatedClassId: "course-1",
         relatedUserId: "user-4",
       },
       {
@@ -846,7 +846,7 @@ export class MemStorage implements IStorage {
         isRead: false,
         createdAt: now,
         relatedPostId: null,
-        relatedCourseId: null,
+        relatedClassId: null,
         relatedUserId: "user-4",
       },
       {
@@ -857,7 +857,7 @@ export class MemStorage implements IStorage {
         isRead: true,
         createdAt: twoDaysAgo,
         relatedPostId: null,
-        relatedCourseId: null,
+        relatedClassId: null,
         relatedUserId: "user-5",
       },
     ];
@@ -930,7 +930,7 @@ export class MemStorage implements IStorage {
           name: lvl.name,
           pointsRequired: lvl.points,
           unlockReward: lvl.level >= 5 ? `Exclusive ${lvl.name} badge` : null,
-          unlockCourseId: null,
+          unlockClassId: null,
         };
         this.memberLevels.set(memberLevel.id, memberLevel);
         levelId++;
@@ -1119,54 +1119,54 @@ export class MemStorage implements IStorage {
     return post;
   }
 
-  // Courses
-  async getCourse(id: string): Promise<Course | undefined> {
-    return this.courses.get(id);
+  // Classes
+  async getClass(id: string): Promise<Class | undefined> {
+    return this.classes.get(id);
   }
 
-  async getCoursesByCommunity(communityId: string): Promise<Course[]> {
-    return Array.from(this.courses.values()).filter(c => c.communityId === communityId);
+  async getClassesByCommunity(communityId: string): Promise<Class[]> {
+    return Array.from(this.classes.values()).filter(c => c.communityId === communityId);
   }
 
-  async getAllCourses(): Promise<Course[]> {
-    return Array.from(this.courses.values());
+  async getAllClasses(): Promise<Class[]> {
+    return Array.from(this.classes.values());
   }
 
-  async createCourse(insertCourse: InsertCourse): Promise<Course> {
+  async createClass(insertClass: InsertClass): Promise<Class> {
     const id = randomUUID();
-    const course: Course = {
+    const classData: Class = {
       id,
-      communityId: insertCourse.communityId,
-      creatorId: insertCourse.creatorId,
-      title: insertCourse.title,
-      description: insertCourse.description,
-      thumbnail: insertCourse.thumbnail ?? null,
-      category: insertCourse.category ?? null,
+      communityId: insertClass.communityId,
+      creatorId: insertClass.creatorId,
+      title: insertClass.title,
+      description: insertClass.description,
+      thumbnail: insertClass.thumbnail ?? null,
+      category: insertClass.category ?? null,
       modulesCount: 0,
       enrolledCount: 0,
-      price: insertCourse.price ?? null,
-      isFree: insertCourse.isFree ?? null,
-      priceLKR: insertCourse.priceLKR ?? null,
-      priceTier: insertCourse.priceTier ?? null,
-      incomeMin: insertCourse.incomeMin ?? null,
-      incomeMax: insertCourse.incomeMax ?? null,
-      skillLevel: insertCourse.skillLevel ?? null,
-      language: insertCourse.language ?? null,
-      certificationBody: insertCourse.certificationBody ?? null,
-      jobOpenings: insertCourse.jobOpenings ?? null,
-      requiredLevel: insertCourse.requiredLevel ?? null,
-      isLocked: insertCourse.isLocked ?? null,
+      price: insertClass.price ?? null,
+      isFree: insertClass.isFree ?? null,
+      priceLKR: insertClass.priceLKR ?? null,
+      priceTier: insertClass.priceTier ?? null,
+      incomeMin: insertClass.incomeMin ?? null,
+      incomeMax: insertClass.incomeMax ?? null,
+      skillLevel: insertClass.skillLevel ?? null,
+      language: insertClass.language ?? null,
+      certificationBody: insertClass.certificationBody ?? null,
+      jobOpenings: insertClass.jobOpenings ?? null,
+      requiredLevel: insertClass.requiredLevel ?? null,
+      isLocked: insertClass.isLocked ?? null,
     };
-    this.courses.set(id, course);
-    return course;
+    this.classes.set(id, classData);
+    return classData;
   }
 
-  async getCourseCategoryStats(): Promise<{ category: string; count: number }[]> {
-    const courses = Array.from(this.courses.values());
+  async getClassCategoryStats(): Promise<{ category: string; count: number }[]> {
+    const classes = Array.from(this.classes.values());
     const categoryCount = new Map<string, number>();
     
-    for (const course of courses) {
-      const category = course.category || "Uncategorized";
+    for (const classItem of classes) {
+      const category = classItem.category || "Uncategorized";
       categoryCount.set(category, (categoryCount.get(category) || 0) + 1);
     }
     
@@ -1175,24 +1175,24 @@ export class MemStorage implements IStorage {
       .sort((a, b) => b.count - a.count);
   }
 
-  // Course Modules
-  async getCourseModules(courseId: string): Promise<CourseModule[]> {
-    return Array.from(this.courseModules.values())
-      .filter(m => m.courseId === courseId)
+  // Class Modules
+  async getClassModules(classId: string): Promise<ClassModule[]> {
+    return Array.from(this.classModules.values())
+      .filter(m => m.classId === classId)
       .sort((a, b) => a.order - b.order);
   }
 
-  async createCourseModule(insertModule: InsertCourseModule): Promise<CourseModule> {
+  async createClassModule(insertModule: InsertClassModule): Promise<ClassModule> {
     const id = randomUUID();
-    const module: CourseModule = {
+    const module: ClassModule = {
       id,
-      courseId: insertModule.courseId,
+      classId: insertModule.classId,
       title: insertModule.title,
       content: insertModule.content,
       order: insertModule.order,
       duration: insertModule.duration ?? null,
     };
-    this.courseModules.set(id, module);
+    this.classModules.set(id, module);
     return module;
   }
 
@@ -1325,9 +1325,9 @@ export class MemStorage implements IStorage {
   }
 
   // Enrollments
-  async getEnrollment(userId: string, courseId: string): Promise<Enrollment | undefined> {
+  async getEnrollment(userId: string, classId: string): Promise<Enrollment | undefined> {
     return Array.from(this.enrollments.values()).find(
-      e => e.userId === userId && e.courseId === courseId
+      e => e.userId === userId && e.classId === classId
     );
   }
 
@@ -1340,7 +1340,7 @@ export class MemStorage implements IStorage {
     const enrollment: Enrollment = {
       id,
       userId: insertEnrollment.userId,
-      courseId: insertEnrollment.courseId,
+      classId: insertEnrollment.classId,
       progress: insertEnrollment.progress ?? null,
       completedModules: insertEnrollment.completedModules ?? null,
       enrolledAt: insertEnrollment.enrolledAt,
@@ -1349,9 +1349,9 @@ export class MemStorage implements IStorage {
     return enrollment;
   }
 
-  async deleteEnrollment(userId: string, courseId: string): Promise<boolean> {
+  async deleteEnrollment(userId: string, classId: string): Promise<boolean> {
     const enrollment = Array.from(this.enrollments.entries()).find(
-      ([_, e]) => e.userId === userId && e.courseId === courseId
+      ([_, e]) => e.userId === userId && e.classId === classId
     );
     if (enrollment) {
       this.enrollments.delete(enrollment[0]);
@@ -1360,11 +1360,11 @@ export class MemStorage implements IStorage {
     return false;
   }
 
-  async updateCourseEnrolledCount(courseId: string, increment: number): Promise<Course | undefined> {
-    const course = this.courses.get(courseId);
-    if (!course) return undefined;
-    course.enrolledCount = (course.enrolledCount || 0) + increment;
-    return course;
+  async updateClassEnrolledCount(classId: string, increment: number): Promise<Class | undefined> {
+    const classData = this.classes.get(classId);
+    if (!classData) return undefined;
+    classData.enrolledCount = (classData.enrolledCount || 0) + increment;
+    return classData;
   }
 
   // Bookmarks
@@ -1506,13 +1506,13 @@ export class MemStorage implements IStorage {
   // Stats
   async getStats(): Promise<{
     totalMembers: number;
-    totalCourses: number;
+    totalClasses: number;
     totalPosts: number;
     activeToday: number;
   }> {
     return {
       totalMembers: this.users.size,
-      totalCourses: this.courses.size,
+      totalClasses: this.classes.size,
       totalPosts: this.posts.size,
       activeToday: Math.floor(this.users.size * 0.6),
     };
@@ -1653,7 +1653,7 @@ export class MemStorage implements IStorage {
       name: insertLevel.name,
       pointsRequired: insertLevel.pointsRequired,
       unlockReward: insertLevel.unlockReward ?? null,
-      unlockCourseId: insertLevel.unlockCourseId ?? null,
+      unlockClassId: insertLevel.unlockClassId ?? null,
     };
     this.memberLevels.set(id, level);
     return level;
@@ -1668,7 +1668,7 @@ export class MemStorage implements IStorage {
       name: updates.name ?? level.name,
       pointsRequired: updates.pointsRequired ?? level.pointsRequired,
       unlockReward: updates.unlockReward !== undefined ? updates.unlockReward : level.unlockReward,
-      unlockCourseId: updates.unlockCourseId !== undefined ? updates.unlockCourseId : level.unlockCourseId,
+      unlockClassId: updates.unlockClassId !== undefined ? updates.unlockClassId : level.unlockClassId,
     };
     this.memberLevels.set(id, updated);
     return updated;
@@ -1696,7 +1696,7 @@ export class MemStorage implements IStorage {
         name: insertLevel.name,
         pointsRequired: insertLevel.pointsRequired,
         unlockReward: insertLevel.unlockReward ?? null,
-        unlockCourseId: insertLevel.unlockCourseId ?? null,
+        unlockClassId: insertLevel.unlockClassId ?? null,
       };
       this.memberLevels.set(id, level);
       newLevels.push(level);
