@@ -80,6 +80,15 @@ export const courses = pgTable("courses", {
   enrolledCount: integer("enrolled_count").default(0),
   price: integer("price").default(0),
   isFree: boolean("is_free").default(true),
+  priceLKR: integer("price_lkr"),
+  priceTier: text("price_tier").default("free"),
+  incomeMin: integer("income_min"),
+  incomeMax: integer("income_max"),
+  industryTag: text("industry_tag"),
+  skillLevel: text("skill_level").default("beginner"),
+  language: text("language").default("english"),
+  certificationBody: text("certification_body"),
+  jobOpenings: integer("job_openings"),
 });
 
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, modulesCount: true, enrolledCount: true });
