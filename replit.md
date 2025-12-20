@@ -95,6 +95,15 @@ The platform follows documented design guidelines with:
 - **Community Filter Active State**: Clear visual indicators (background, check icon, ring) for selected community
 - **Message Button**: Shows "coming soon" toast until messaging feature is implemented
 
+### December 20, 2024 - Industry Groups Feature
+- **Full Groups System**: Schema with `industryGroups` and `groupMemberships` tables
+- **10 Industry Groups**: Tea Exporters, Gem Traders, Freelance Developers, Tourism, Digital Marketers, Academic Learners, Coconut & Spice, Textile & Apparel, Fisheries, Construction
+- **Group Detail Pages**: /groups/:slug with header, description, verified badge, tabs (Feed/Members/Events)
+- **Verified vs Non-Verified**: Verified groups show "Apply to Join" button, regular groups show "Join Instantly"
+- **Groups Exploration**: /groups page with search, category filtering (Agriculture, Industry, IT, Tourism, etc.)
+- **Dynamic Sidebar**: Shows only joined groups with "Explore" link to discover more
+- **Join/Leave Workflow**: Full membership management with optimistic UI and toast notifications
+
 ## External Dependencies
 
 ### UI Libraries
@@ -153,3 +162,12 @@ The platform follows documented design guidelines with:
 
 ### Stats
 - `GET /api/stats` - Returns community statistics
+
+### Industry Groups
+- `GET /api/groups` - Returns all industry groups (10 groups)
+- `GET /api/groups/:slug` - Returns single group by slug
+- `GET /api/groups/:slug/membership` - Check if user is member of group
+- `GET /api/groups/:slug/posts` - Get posts for a group
+- `POST /api/groups/:slug/join` - Join a group
+- `POST /api/groups/:slug/leave` - Leave a group
+- `GET /api/group-memberships` - Get current user's group memberships
