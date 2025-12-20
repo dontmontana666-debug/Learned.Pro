@@ -77,3 +77,29 @@ Preferred communication style: Simple, everyday language.
 - **Tag Modal**: Friend list with checkboxes for multi-select
 - **Tag Preferences**: Settings > Privacy allows controlling who can tag you (Friends only, Anyone, Admins only)
 - **Schema Updates**: Added `taggedUserIds` array to posts, `tagPreference` to users
+
+### Community-Exclusive Features (Skool-style)
+- **Community Page**: Dedicated page at `/community/:id` with 6 tabs:
+  - **Community Tab**: Post feed with categories, pinned posts, welcome checklist, leaderboard sidebar
+  - **Classroom Tab**: Course grid with level-gating (courses locked until user reaches required level)
+  - **Calendar Tab**: Monthly event view with navigation, shows community events
+  - **Members Tab**: Member list with filters (All/Admins/Online), search functionality
+  - **Leaderboards Tab**: 9-level gamification system (Action Taker to GOAT, 0-6000 points)
+  - **About Tab**: Community video/image, description, invite button
+- **Gamification System**:
+  - 9 levels: Action Taker (1), Engaged (2), Contributor (3), Star (4), Influencer (5), Leader (6), Expert (7), Legend (8), GOAT (9)
+  - Points awarded for posts, comments, course completions, likes
+  - Level-gated content unlocks rewards
+- **Activity Tracking**:
+  - Activity logs track user contributions
+  - 90-day contribution heatmap on member profiles
+  - Recent activity feed with points earned
+- **Schema Additions**: `communityEvents`, `postCategories`, `memberLevels`, `memberPoints`, `activityLogs`, `checklistItems`
+- **API Endpoints**:
+  - GET /api/communities/:id/events - Community events
+  - GET /api/communities/:id/categories - Post categories
+  - GET /api/communities/:id/levels - Gamification levels
+  - GET /api/communities/:id/leaderboard - Member rankings by period
+  - GET /api/communities/:id/members/:userId/points - User points in community
+  - GET /api/communities/:id/checklist - Welcome checklist items
+  - GET /api/users/:id/activity - User activity logs
