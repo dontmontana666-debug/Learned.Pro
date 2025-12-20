@@ -496,5 +496,92 @@ export async function registerRoutes(
     }
   });
 
+  // Industry Groups endpoints
+  app.get("/api/groups", async (req, res) => {
+    try {
+      const groups = await storage.getIndustryGroups();
+      res.json(groups);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch groups" });
+    }
+  });
+
+  app.get("/api/groups/:slug", async (req, res) => {
+    try {
+      const group = await storage.getIndustryGroupBySlug(req.params.slug);
+      if (!group) {
+        return res.status(404).json({ message: "Group not found" });
+      }
+      res.json(group);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch group" });
+    }
+  });
+
+  app.get("/api/groups/:slug/membership", async (req, res) => {
+    try {
+      const group = await storage.getIndustryGroupBySlug(req.params.slug);
+      if (!group) {
+        return res.status(404).json({ message: "Group not found" });
+      }
+      const currentUserId = "user-1";
+      const isMember = await storage.isUserInGroup(currentUserId, group.id);
+      res.json({ isMember, status: isMember ? "active" : "none" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check membership" });
+    }
+  });
+
+  app.get("/api/groups/:slug/posts", async (req, res) => {
+    try {
+      const group = await storage.getIndustryGroupBySlug(req.params.slug);
+      if (!group) {
+        return res.status(404).json({ message: "Group not found" });
+      }
+      const posts = await storage.getGroupPosts(group.id);
+      res.json(posts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch group posts" });
+    }
+  });
+
+  app.post("/api/groups/:slug/join", async (req, res) => {
+    try {
+      const group = await storage.getIndustryGroupBySlug(req.params.slug);
+      if (!group) {
+        return res.status(404).json({ message: "Group not found" });
+      }
+      const { userId } = req.body;
+      const membership = await storage.joinGroup(userId || "user-1", group.id);
+      res.json(membership);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to join group" });
+    }
+  });
+
+  app.post("/api/groups/:slug/leave", async (req, res) => {
+    try {
+      const group = await storage.getIndustryGroupBySlug(req.params.slug);
+      if (!group) {
+        return res.status(404).json({ message: "Group not found" });
+      }
+      const { userId } = req.body;
+      await storage.leaveGroup(userId || "user-1", group.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to leave group" });
+    }
+  });
+
+  app.get("/api/group-memberships", async (req, res) => {
+    try {
+      const currentUserId = "user-1";
+      const memberships = await storage.getGroupMemberships(currentUserId);
+      res.json(memberships);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch group memberships" });
+    }
+  });
+
   return httpServer;
 }

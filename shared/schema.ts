@@ -208,3 +208,34 @@ export const connections = pgTable("connections", {
 export const insertConnectionSchema = createInsertSchema(connections).omit({ id: true });
 export type InsertConnection = z.infer<typeof insertConnectionSchema>;
 export type Connection = typeof connections.$inferSelect;
+
+// Industry Groups table
+export const industryGroups = pgTable("industry_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon").notNull(),
+  memberCount: integer("member_count").default(0),
+  isVerified: boolean("is_verified").default(false),
+  category: text("category").notNull(),
+  requirements: text("requirements"),
+  recentActivity: text("recent_activity"),
+});
+
+export const insertIndustryGroupSchema = createInsertSchema(industryGroups).omit({ id: true, memberCount: true });
+export type InsertIndustryGroup = z.infer<typeof insertIndustryGroupSchema>;
+export type IndustryGroup = typeof industryGroups.$inferSelect;
+
+// Group Memberships table (tracks which users are in which groups)
+export const groupMemberships = pgTable("group_memberships", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  groupId: varchar("group_id").notNull(),
+  joinedAt: text("joined_at").notNull(),
+  status: text("status").default("active"),
+});
+
+export const insertGroupMembershipSchema = createInsertSchema(groupMemberships).omit({ id: true });
+export type InsertGroupMembership = z.infer<typeof insertGroupMembershipSchema>;
+export type GroupMembership = typeof groupMemberships.$inferSelect;

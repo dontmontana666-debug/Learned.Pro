@@ -12,6 +12,8 @@ import {
   type Bookmark, type InsertBookmark,
   type Notification, type InsertNotification,
   type Connection, type InsertConnection,
+  type IndustryGroup, type InsertIndustryGroup,
+  type GroupMembership, type InsertGroupMembership,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -100,6 +102,15 @@ export interface IStorage {
     totalPosts: number;
     activeToday: number;
   }>;
+  
+  // Industry Groups
+  getIndustryGroups(): Promise<IndustryGroup[]>;
+  getIndustryGroupBySlug(slug: string): Promise<IndustryGroup | undefined>;
+  getGroupMemberships(userId: string): Promise<GroupMembership[]>;
+  joinGroup(userId: string, groupId: string): Promise<GroupMembership>;
+  leaveGroup(userId: string, groupId: string): Promise<void>;
+  isUserInGroup(userId: string, groupId: string): Promise<boolean>;
+  getGroupPosts(groupId: string): Promise<(Post & { author: User })[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -116,6 +127,8 @@ export class MemStorage implements IStorage {
   private bookmarks: Map<string, Bookmark>;
   private notifications: Map<string, Notification>;
   private connections: Map<string, Connection>;
+  private industryGroups: Map<string, IndustryGroup>;
+  private groupMemberships: Map<string, GroupMembership>;
 
   constructor() {
     this.users = new Map();
@@ -131,6 +144,8 @@ export class MemStorage implements IStorage {
     this.bookmarks = new Map();
     this.notifications = new Map();
     this.connections = new Map();
+    this.industryGroups = new Map();
+    this.groupMemberships = new Map();
     
     this.seedData();
   }
@@ -615,6 +630,138 @@ export class MemStorage implements IStorage {
       },
     ];
     notifications.forEach(n => this.notifications.set(n.id, n));
+
+    // Seed industry groups
+    const industryGroupsData: IndustryGroup[] = [
+      {
+        id: "tea-exporters",
+        slug: "tea-exporters",
+        name: "Tea Exporters Network",
+        description: "Connect with Ceylon tea exporters, share market insights, discuss quality standards, and find international buyers. Exclusive network for Sri Lanka Tea Board registered exporters.",
+        icon: "Leaf",
+        memberCount: 1247,
+        isVerified: true,
+        category: "agriculture",
+        requirements: "Sri Lanka Tea Board registration, Active export license",
+        recentActivity: "China market update: Demand up 15%",
+      },
+      {
+        id: "gem-traders",
+        slug: "gem-traders",
+        name: "Gem Traders Forum",
+        description: "Sri Lanka's premier network for gem and jewellery professionals. Share cutting techniques, discuss pricing, and connect with international buyers.",
+        icon: "Gem",
+        memberCount: 892,
+        isVerified: true,
+        category: "mining",
+        requirements: "Gem & Jewellery Authority license",
+        recentActivity: "New sapphire grading standards discussion",
+      },
+      {
+        id: "freelance-devs",
+        slug: "freelance-devs",
+        name: "Freelance Developers LK",
+        description: "Community for Sri Lankan developers earning in USD through freelance work. Share opportunities, discuss rates, and learn from experienced freelancers.",
+        icon: "Code",
+        memberCount: 2341,
+        isVerified: false,
+        category: "technology",
+        requirements: null,
+        recentActivity: "Best practices for Upwork proposals",
+      },
+      {
+        id: "tourism-pros",
+        slug: "tourism-pros",
+        name: "Tourism Professionals",
+        description: "Network for tour guides, hotel managers, and tourism business owners. Share travel trends, discuss regulations, and promote Sri Lankan tourism.",
+        icon: "Plane",
+        memberCount: 1089,
+        isVerified: true,
+        category: "services",
+        requirements: "SLTDA registration or tourism business license",
+        recentActivity: "Post-pandemic recovery strategies",
+      },
+      {
+        id: "digital-marketers",
+        slug: "digital-marketers",
+        name: "Digital Marketers",
+        description: "Sri Lankan digital marketing professionals sharing strategies, tools, and opportunities. From SEO to social media marketing.",
+        icon: "Megaphone",
+        memberCount: 756,
+        isVerified: false,
+        category: "technology",
+        requirements: null,
+        recentActivity: "Facebook ads algorithm changes 2024",
+      },
+      {
+        id: "academic-learners",
+        slug: "academic-learners",
+        name: "Academic Learners",
+        description: "Students and educators sharing study resources, exam tips, and academic opportunities in Sri Lanka and abroad.",
+        icon: "GraduationCap",
+        memberCount: 3412,
+        isVerified: false,
+        category: "education",
+        requirements: null,
+        recentActivity: "A/L exam preparation resources",
+      },
+      {
+        id: "coconut-exporters",
+        slug: "coconut-exporters",
+        name: "Coconut & Spice Exporters",
+        description: "Network for coconut products and spice exporters. Discuss organic certifications, international markets, and sustainable practices.",
+        icon: "TreePalm",
+        memberCount: 543,
+        isVerified: true,
+        category: "agriculture",
+        requirements: "Export Development Board registration",
+        recentActivity: "New organic certification requirements",
+      },
+      {
+        id: "textile-apparel",
+        slug: "textile-apparel",
+        name: "Textile & Apparel Manufacturers",
+        description: "Sri Lanka's garment and textile industry network. Share manufacturing best practices, find suppliers, and discuss export opportunities.",
+        icon: "Shirt",
+        memberCount: 1876,
+        isVerified: true,
+        category: "manufacturing",
+        requirements: "BOI registration or manufacturing license",
+        recentActivity: "Sustainable fashion trends 2024",
+      },
+      {
+        id: "fisheries-seafood",
+        slug: "fisheries-seafood",
+        name: "Fisheries & Seafood Professionals",
+        description: "Connect with fisheries operators, seafood exporters, and aquaculture professionals in Sri Lanka.",
+        icon: "Fish",
+        memberCount: 412,
+        isVerified: true,
+        category: "agriculture",
+        requirements: "Fisheries Ministry registration",
+        recentActivity: "EU export regulations update",
+      },
+      {
+        id: "construction-engineering",
+        slug: "construction-engineering",
+        name: "Construction & Engineering",
+        description: "Network for contractors, engineers, and construction professionals. Discuss projects, regulations, and industry trends.",
+        icon: "HardHat",
+        memberCount: 987,
+        isVerified: true,
+        category: "construction",
+        requirements: "ICTAD registration or professional license",
+        recentActivity: "New building codes implementation",
+      },
+    ];
+    industryGroupsData.forEach(g => this.industryGroups.set(g.id, g));
+
+    // Seed group memberships for user-1
+    const groupMembershipsData: GroupMembership[] = [
+      { id: "gm-1", userId: "user-1", groupId: "freelance-devs", joinedAt: now, status: "active" },
+      { id: "gm-2", userId: "user-1", groupId: "digital-marketers", joinedAt: now, status: "active" },
+    ];
+    groupMembershipsData.forEach(gm => this.groupMemberships.set(gm.id, gm));
   }
 
   // Users
@@ -959,6 +1106,72 @@ export class MemStorage implements IStorage {
       totalPosts: this.posts.size,
       activeToday: Math.floor(this.users.size * 0.6),
     };
+  }
+
+  // Industry Groups
+  async getIndustryGroups(): Promise<IndustryGroup[]> {
+    return Array.from(this.industryGroups.values());
+  }
+
+  async getIndustryGroupBySlug(slug: string): Promise<IndustryGroup | undefined> {
+    return Array.from(this.industryGroups.values()).find(g => g.slug === slug);
+  }
+
+  async getGroupMemberships(userId: string): Promise<GroupMembership[]> {
+    return Array.from(this.groupMemberships.values()).filter(gm => gm.userId === userId);
+  }
+
+  async joinGroup(userId: string, groupId: string): Promise<GroupMembership> {
+    const id = randomUUID();
+    const group = this.industryGroups.get(groupId);
+    const status = group?.isVerified ? "pending" : "active";
+    const membership: GroupMembership = {
+      id,
+      userId,
+      groupId,
+      joinedAt: new Date().toISOString(),
+      status,
+    };
+    this.groupMemberships.set(id, membership);
+    
+    if (group && status === "active") {
+      group.memberCount = (group.memberCount || 0) + 1;
+    }
+    
+    return membership;
+  }
+
+  async leaveGroup(userId: string, groupId: string): Promise<void> {
+    const membership = Array.from(this.groupMemberships.entries()).find(
+      ([_, gm]) => gm.userId === userId && gm.groupId === groupId
+    );
+    if (membership) {
+      this.groupMemberships.delete(membership[0]);
+      const group = this.industryGroups.get(groupId);
+      if (group && membership[1].status === "active") {
+        group.memberCount = Math.max(0, (group.memberCount || 0) - 1);
+      }
+    }
+  }
+
+  async isUserInGroup(userId: string, groupId: string): Promise<boolean> {
+    return Array.from(this.groupMemberships.values()).some(
+      gm => gm.userId === userId && gm.groupId === groupId
+    );
+  }
+
+  async getGroupPosts(groupId: string): Promise<(Post & { author: User })[]> {
+    const posts = Array.from(this.posts.values())
+      .filter(p => p.communityId === groupId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    
+    return posts.map(post => {
+      const author = this.users.get(post.authorId);
+      return {
+        ...post,
+        author: author!,
+      };
+    }).filter(p => p.author);
   }
 }
 

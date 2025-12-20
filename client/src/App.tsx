@@ -19,6 +19,8 @@ import CourseDetail from "@/pages/course-detail";
 import DiscussionDetail from "@/pages/discussion-detail";
 import MemberProfile from "@/pages/member-profile";
 import Settings from "@/pages/settings";
+import GroupPage from "@/pages/group-page";
+import GroupsExplore from "@/pages/groups-explore";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -33,6 +35,8 @@ function Router() {
       <Route path="/members" component={Members} />
       <Route path="/members/:id" component={MemberProfile} />
       <Route path="/settings" component={Settings} />
+      <Route path="/groups" component={GroupsExplore} />
+      <Route path="/groups/:slug" component={GroupPage} />
       <Route component={NotFound} />
     </Switch>
   );
