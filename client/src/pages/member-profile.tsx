@@ -24,6 +24,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { format, subDays, eachDayOfInterval, isSameDay } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { User, Post, Class, ActivityLog, MemberPoints, MemberLevel, Community, Membership } from "@shared/schema";
+import { ACTIVITY_DESCRIPTIONS } from "@shared/schema";
 
 interface MemberWithDetails extends User {
   postsCount: number;
@@ -492,16 +493,22 @@ export default function MemberProfile() {
             <h2 className="text-base font-semibold mb-3">Recent Activity</h2>
             <div className="space-y-3">
               {activityLogs.slice(0, 5).map((log) => (
-                <div key={log.id} className="flex items-center gap-3 text-sm" data-testid={`mobile-activity-item-${log.id}`}>
-                  <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
-                  <span className="flex-1">
-                    {log.activityType === "post_created" && "Created a post"}
-                    {log.activityType === "comment_added" && "Added a comment"}
-                    {log.activityType === "course_completed" && "Completed a class"}
-                    {log.activityType === "like_given" && "Liked a post"}
-                  </span>
+                <div key={log.id} className="flex flex-col gap-1 py-2 border-b border-border last:border-b-0" data-testid={`mobile-activity-item-${log.id}`}>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs font-medium">
+                      +{log.points || 0} pts
+                    </Badge>
+                    <span className="text-sm font-medium">
+                      {ACTIVITY_DESCRIPTIONS[log.activityType] || log.activityType}
+                    </span>
+                  </div>
+                  {log.details && (
+                    <p className="text-xs text-muted-foreground pl-0">
+                      {log.details}
+                    </p>
+                  )}
                   <span className="text-xs text-muted-foreground">
-                    +{log.points || 0} pts
+                    {formatTimeAgo(log.activityDate)}
                   </span>
                 </div>
               ))}
@@ -832,22 +839,27 @@ export default function MemberProfile() {
               <CardHeader>
                 <CardTitle className="text-lg">Recent Activity</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 {activityLogs.slice(0, 10).map((log) => (
-                  <div key={log.id} className="flex items-center gap-3 text-sm">
-                    <div className="w-2 h-2 rounded-full bg-primary" />
-                    <span className="flex-1">
-                      {log.activityType === "post_created" && "Created a post"}
-                      {log.activityType === "comment_added" && "Added a comment"}
-                      {log.activityType === "course_completed" && "Completed a class"}
-                      {log.activityType === "like_given" && "Liked a post"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
+                  <div key={log.id} className="flex items-start gap-3 py-2 border-b border-border last:border-b-0" data-testid={`activity-item-${log.id}`}>
+                    <Badge variant="secondary" className="text-xs font-medium shrink-0">
                       +{log.points || 0} pts
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatTimeAgo(log.activityDate)}
-                    </span>
+                    </Badge>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium text-sm">
+                          {ACTIVITY_DESCRIPTIONS[log.activityType] || log.activityType}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {formatTimeAgo(log.activityDate)}
+                        </span>
+                      </div>
+                      {log.details && (
+                        <p className="text-sm text-muted-foreground mt-1 truncate">
+                          {log.details}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 ))}
               </CardContent>

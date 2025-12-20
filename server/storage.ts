@@ -984,20 +984,34 @@ export class MemStorage implements IStorage {
     ];
     memberPointsData.forEach(mp => this.memberPointsMap.set(mp.id, mp));
 
-    // Seed activity logs for demo data (last 30 days)
-    const activityTypes = ["post", "comment", "like", "course_progress"];
+    // Seed activity logs for demo data (last 30 days) with detailed descriptions
+    const activityData = [
+      { type: "post_created", points: 5, details: "Introduction to React Hooks" },
+      { type: "comment_added", points: 2, details: "Replied on 'Best practices for TypeScript'" },
+      { type: "like_given", points: 1, details: "Liked 'Advanced JavaScript tips'" },
+      { type: "class_completed", points: 10, details: "Full Stack Development Basics" },
+      { type: "class_enrolled", points: 3, details: "Data Science with Python" },
+      { type: "post_created", points: 5, details: "My journey learning programming" },
+      { type: "comment_added", points: 2, details: "Helped with debugging tips" },
+      { type: "like_received", points: 1, details: "Your post was liked by Nimali" },
+      { type: "module_completed", points: 2, details: "Completed 'Variables and Types'" },
+      { type: "post_created", points: 5, details: "Tips for landing your first dev job" },
+    ];
     let activityId = 1;
     for (let daysAgo = 0; daysAgo < 30; daysAgo++) {
       const activityDate = new Date(Date.now() - daysAgo * 86400000).toISOString().split('T')[0];
-      const numActivities = Math.floor(Math.random() * 5) + 1;
+      const numActivities = Math.floor(Math.random() * 4) + 1;
       for (let i = 0; i < numActivities; i++) {
+        const actData = activityData[(activityId - 1) % activityData.length];
         const activity: ActivityLog = {
           id: `activity-${activityId}`,
           userId: `user-${(activityId % 6) + 1}`,
           communityId: activityId % 2 === 0 ? "community-1" : "community-2",
-          activityType: activityTypes[activityId % 4],
+          activityType: actData.type,
           activityDate,
-          points: activityTypes[activityId % 4] === "post" ? 10 : activityTypes[activityId % 4] === "comment" ? 5 : 1,
+          points: actData.points,
+          details: actData.details,
+          referenceId: null,
         };
         this.activityLogs.set(activity.id, activity);
         activityId++;
@@ -1822,6 +1836,8 @@ export class MemStorage implements IStorage {
       activityType: insertLog.activityType,
       activityDate: insertLog.activityDate,
       points: insertLog.points ?? null,
+      details: insertLog.details ?? null,
+      referenceId: insertLog.referenceId ?? null,
     };
     this.activityLogs.set(id, log);
     return log;

@@ -346,14 +346,74 @@ export const activityLogs = pgTable("activity_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
   communityId: varchar("community_id").notNull(),
-  activityType: text("activity_type").notNull(), // post, comment, like, class_progress
+  activityType: text("activity_type").notNull(), // post_created, comment_added, like_given, class_completed, class_enrolled, post_liked_by_others, streak_bonus
   activityDate: text("activity_date").notNull(),
   points: integer("points").default(1),
+  details: text("details"), // Additional context (e.g., post title, class name)
+  referenceId: varchar("reference_id"), // ID of the related entity (post, class, etc.)
 });
 
 export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({ id: true });
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
 export type ActivityLog = typeof activityLogs.$inferSelect;
+
+// Point values configuration
+export const POINT_VALUES = {
+  // Content creation (highest reward - encourages engagement)
+  post_created: 5,
+  comment_added: 2,
+  discussion_started: 5,
+  reply_added: 2,
+  
+  // Interactions (medium reward)
+  like_given: 1,
+  like_received: 1,
+  post_liked_by_others: 1,
+  
+  // Learning activities (high reward - encourages learning)
+  class_enrolled: 3,
+  class_completed: 10,
+  module_completed: 2,
+  
+  // Community engagement
+  member_referred: 10,
+  profile_completed: 5,
+  streak_bonus_7_days: 10,
+  streak_bonus_30_days: 25,
+  
+  // Milestone bonuses
+  first_post: 5,
+  first_comment: 3,
+  first_class: 5,
+} as const;
+
+export type ActivityType = keyof typeof POINT_VALUES;
+
+// Human-readable activity descriptions
+export const ACTIVITY_DESCRIPTIONS: Record<string, string> = {
+  post_created: "Created a post",
+  comment_added: "Added a comment",
+  discussion_started: "Started a discussion",
+  reply_added: "Replied to a discussion",
+  like_given: "Liked a post",
+  like_received: "Received a like",
+  post_liked_by_others: "Your post was liked",
+  class_enrolled: "Enrolled in a class",
+  class_completed: "Completed a class",
+  module_completed: "Completed a module",
+  member_referred: "Referred a new member",
+  profile_completed: "Completed your profile",
+  streak_bonus_7_days: "7-day activity streak",
+  streak_bonus_30_days: "30-day activity streak",
+  first_post: "Created your first post",
+  first_comment: "Added your first comment",
+  first_class: "Completed your first class",
+  // Legacy support
+  post: "Created a post",
+  comment: "Added a comment",
+  like: "Liked a post",
+  course_progress: "Made class progress",
+};
 
 // Welcome checklist items (community-specific onboarding)
 export const checklistItems = pgTable("checklist_items", {
