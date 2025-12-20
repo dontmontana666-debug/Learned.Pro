@@ -41,6 +41,8 @@ export const communities = pgTable("communities", {
   adminCount: integer("admin_count").default(1),
   onlineCount: integer("online_count").default(0),
   rank: integer("rank"),
+  guidelines: text("guidelines"), // Community rules and guidelines
+  setupComplete: boolean("setup_complete").default(false), // Whether setup wizard is completed
 });
 
 export const insertCommunitySchema = createInsertSchema(communities).omit({ id: true, memberCount: true });

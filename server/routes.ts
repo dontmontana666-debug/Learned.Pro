@@ -736,6 +736,96 @@ export async function registerRoutes(
     }
   });
 
+  // Community setup endpoint - creates community with levels and checklist items
+  app.post("/api/communities/setup", async (req, res) => {
+    try {
+      const { community: communityData, levels, checklistItems } = req.body;
+      
+      if (!communityData || !communityData.name || !communityData.description || !communityData.category) {
+        return res.status(400).json({ error: "Missing required community fields" });
+      }
+
+      // Validate pricing for paid communities
+      if (communityData.accessType === "paid") {
+        const monthlyPrice = typeof communityData.monthlyPrice === "number" ? communityData.monthlyPrice : null;
+        if (!monthlyPrice || monthlyPrice <= 0) {
+          return res.status(400).json({ error: "Paid communities must have a valid monthly price" });
+        }
+      }
+
+      // Safely convert pricing to numbers
+      const monthlyPrice = communityData.monthlyPrice ? Number(communityData.monthlyPrice) : null;
+      const yearlyPrice = communityData.yearlyPrice ? Number(communityData.yearlyPrice) : null;
+
+      // Create the community
+      const community = await storage.createCommunity({
+        name: communityData.name,
+        description: communityData.description,
+        coverImage: communityData.coverImage || null,
+        icon: communityData.icon || null,
+        category: communityData.category,
+        language: communityData.language || "english",
+        isPublic: communityData.isPublic ?? true,
+        creatorId: communityData.creatorId || "user-1",
+        aboutVideo: communityData.aboutVideo || null,
+        monthlyPrice: isNaN(monthlyPrice!) ? null : monthlyPrice,
+        yearlyPrice: isNaN(yearlyPrice!) ? null : yearlyPrice,
+        accessType: communityData.accessType || "free",
+        websiteUrl: communityData.websiteUrl || null,
+        guidelines: communityData.guidelines || null,
+        setupComplete: communityData.setupComplete ?? true,
+      });
+
+      // Create membership for creator as admin
+      await storage.createMembership({
+        userId: communityData.creatorId || "user-1",
+        communityId: community.id,
+        role: "admin",
+        joinedAt: new Date().toISOString(),
+      });
+
+      // Create gamification levels
+      const createdLevels = [];
+      if (levels && Array.isArray(levels)) {
+        for (const level of levels) {
+          const createdLevel = await storage.createMemberLevel({
+            communityId: community.id,
+            level: level.level,
+            name: level.name,
+            pointsRequired: level.pointsRequired,
+            unlockReward: level.unlockReward || null,
+            unlockCourseId: null,
+          });
+          createdLevels.push(createdLevel);
+        }
+      }
+
+      // Create welcome checklist items
+      const createdChecklist = [];
+      if (checklistItems && Array.isArray(checklistItems)) {
+        for (const item of checklistItems) {
+          const createdItem = await storage.createChecklistItem({
+            communityId: community.id,
+            title: item.title,
+            description: item.description || null,
+            actionUrl: null,
+            order: item.order || 0,
+          });
+          createdChecklist.push(createdItem);
+        }
+      }
+
+      res.status(201).json({
+        community,
+        levels: createdLevels,
+        checklistItems: createdChecklist,
+      });
+    } catch (error) {
+      console.error("Community setup error:", error);
+      res.status(400).json({ error: "Failed to create community" });
+    }
+  });
+
   // Enrollments endpoints
   app.get("/api/enrollments", async (req, res) => {
     try {

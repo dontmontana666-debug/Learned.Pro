@@ -157,6 +157,7 @@ export interface IStorage {
   
   // Checklist
   getChecklistItems(communityId: string): Promise<ChecklistItem[]>;
+  createChecklistItem(item: InsertChecklistItem): Promise<ChecklistItem>;
   getUserChecklistProgress(userId: string, communityId: string): Promise<ChecklistProgress[]>;
   createChecklistProgress(progress: InsertChecklistProgress): Promise<ChecklistProgress>;
 }
@@ -319,6 +320,8 @@ export class MemStorage implements IStorage {
         adminCount: 1,
         onlineCount: 0,
         rank: 1,
+        guidelines: null,
+        setupComplete: true,
       },
       {
         id: "community-2",
@@ -339,6 +342,8 @@ export class MemStorage implements IStorage {
         adminCount: 1,
         onlineCount: 0,
         rank: 2,
+        guidelines: null,
+        setupComplete: true,
       },
       {
         id: "community-3",
@@ -359,6 +364,8 @@ export class MemStorage implements IStorage {
         adminCount: 1,
         onlineCount: 0,
         rank: 3,
+        guidelines: null,
+        setupComplete: true,
       },
       {
         id: "community-4",
@@ -379,6 +386,8 @@ export class MemStorage implements IStorage {
         adminCount: 1,
         onlineCount: 0,
         rank: 4,
+        guidelines: null,
+        setupComplete: true,
       },
       {
         id: "community-5",
@@ -399,6 +408,8 @@ export class MemStorage implements IStorage {
         adminCount: 1,
         onlineCount: 0,
         rank: 5,
+        guidelines: null,
+        setupComplete: true,
       },
       {
         id: "community-6",
@@ -419,6 +430,8 @@ export class MemStorage implements IStorage {
         adminCount: 1,
         onlineCount: 0,
         rank: 6,
+        guidelines: null,
+        setupComplete: true,
       },
     ];
     communities.forEach(c => this.communities.set(c.id, c));
@@ -1032,6 +1045,8 @@ export class MemStorage implements IStorage {
       adminCount: insertCommunity.adminCount ?? null,
       onlineCount: insertCommunity.onlineCount ?? null,
       rank: insertCommunity.rank ?? null,
+      guidelines: insertCommunity.guidelines ?? null,
+      setupComplete: insertCommunity.setupComplete ?? false,
     };
     this.communities.set(id, community);
     return community;
@@ -1777,6 +1792,20 @@ export class MemStorage implements IStorage {
     return Array.from(this.checklistItems.values())
       .filter(ci => ci.communityId === communityId)
       .sort((a, b) => (a.order || 0) - (b.order || 0));
+  }
+
+  async createChecklistItem(insertItem: InsertChecklistItem): Promise<ChecklistItem> {
+    const id = randomUUID();
+    const item: ChecklistItem = {
+      id,
+      communityId: insertItem.communityId,
+      title: insertItem.title,
+      description: insertItem.description ?? null,
+      actionUrl: insertItem.actionUrl ?? null,
+      order: insertItem.order ?? 0,
+    };
+    this.checklistItems.set(id, item);
+    return item;
   }
 
   async getUserChecklistProgress(userId: string, communityId: string): Promise<ChecklistProgress[]> {
