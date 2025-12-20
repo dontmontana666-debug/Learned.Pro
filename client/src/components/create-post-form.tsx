@@ -7,7 +7,8 @@ import { Card, CardFooter, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
-import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X } from "lucide-react";
+import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X, AtSign } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import {
   Form,
   FormControl,
@@ -55,6 +56,7 @@ interface CreatePostFormProps {
     tags?: string[];
     privacyLevel?: PrivacyLevel;
     excludedUserIds?: string[];
+    taggedUserIds?: string[];
   }) => void;
   isLoading?: boolean;
 }
@@ -68,6 +70,8 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
   const [privacyLevel, setPrivacyLevel] = useState<PrivacyLevel>("public");
   const [excludedUserIds, setExcludedUserIds] = useState<string[]>([]);
   const [showExcludeModal, setShowExcludeModal] = useState(false);
+  const [taggedUserIds, setTaggedUserIds] = useState<string[]>([]);
+  const [showTagModal, setShowTagModal] = useState(false);
 
   const { data: connections } = useQuery<ConnectionWithUser[]>({
     queryKey: ["/api/connections"],
@@ -80,6 +84,8 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
   const friends = members?.filter(member => 
     Array.isArray(connections) && connections.some(conn => conn.followingId === member.id)
   ) || [];
+
+  const taggedMembers = members?.filter(member => taggedUserIds.includes(member.id)) || [];
 
   const form = useForm<PostFormValues>({
     resolver: zodResolver(postFormSchema),
@@ -95,11 +101,25 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
       content: data.content.trim(),
       privacyLevel,
       excludedUserIds: privacyLevel === "friends_except" ? excludedUserIds : undefined,
+      taggedUserIds: taggedUserIds.length > 0 ? taggedUserIds : undefined,
     });
     form.reset();
     setShowTitle(false);
     setPrivacyLevel("public");
     setExcludedUserIds([]);
+    setTaggedUserIds([]);
+  };
+
+  const toggleTagUser = (userId: string) => {
+    setTaggedUserIds(prev => 
+      prev.includes(userId) 
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
+  };
+
+  const removeTaggedUser = (userId: string) => {
+    setTaggedUserIds(prev => prev.filter(id => id !== userId));
   };
 
   const handlePrivacySelect = (value: PrivacyLevel) => {
@@ -209,6 +229,16 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
                 >
                   <Link2 className="h-4 w-4" />
                 </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={taggedUserIds.length > 0 ? "text-primary" : "text-muted-foreground"}
+                  onClick={() => setShowTagModal(true)}
+                  data-testid="button-tag-friends"
+                >
+                  <AtSign className="h-4 w-4" />
+                </Button>
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -259,6 +289,19 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
                     ({excludedUserIds.length} excluded)
                   </Button>
                 )}
+
+                {taggedUserIds.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-primary"
+                    onClick={() => setShowTagModal(true)}
+                    data-testid="button-edit-tagged"
+                  >
+                    ({taggedUserIds.length} tagged)
+                  </Button>
+                )}
               </div>
 
               <Button
@@ -271,6 +314,31 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
                 Post
               </Button>
             </CardFooter>
+
+            {taggedMembers.length > 0 && (
+              <div className="px-4 pb-3 flex flex-wrap gap-1.5" data-testid="tagged-users-list">
+                {taggedMembers.map(member => (
+                  <Badge
+                    key={member.id}
+                    variant="secondary"
+                    className="gap-1 pr-1"
+                  >
+                    <AtSign className="h-3 w-3" />
+                    {member.displayName}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-4 w-4 ml-1"
+                      onClick={() => removeTaggedUser(member.id)}
+                      data-testid={`remove-tagged-${member.id}`}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </Badge>
+                ))}
+              </div>
+            )}
           </form>
         </Form>
       </Card>
@@ -338,6 +406,74 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
               data-testid="button-confirm-excluded"
             >
               Done ({excludedUserIds.length} selected)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showTagModal} onOpenChange={setShowTagModal}>
+        <DialogContent className="sm:max-w-[400px]" data-testid="modal-tag-friends">
+          <DialogHeader>
+            <DialogTitle>Tag Friends</DialogTitle>
+            <DialogDescription>
+              Select friends to mention in this post. They will be notified.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[300px] pr-4">
+            {friends.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Users className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">You don't have any connections yet.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {friends.map((friend) => (
+                  <div
+                    key={friend.id}
+                    className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
+                    onClick={() => toggleTagUser(friend.id)}
+                    data-testid={`tag-friend-${friend.id}`}
+                  >
+                    <Checkbox
+                      checked={taggedUserIds.includes(friend.id)}
+                      onCheckedChange={() => toggleTagUser(friend.id)}
+                    />
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={friend.avatar || undefined} />
+                      <AvatarFallback className="text-xs">
+                        {friend.displayName?.substring(0, 2).toUpperCase() || "?"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">{friend.displayName}</p>
+                      <p className="text-xs text-muted-foreground truncate">@{friend.username}</p>
+                    </div>
+                    {taggedUserIds.includes(friend.id) && (
+                      <AtSign className="h-4 w-4 text-primary shrink-0" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setTaggedUserIds([]);
+                setShowTagModal(false);
+              }}
+              data-testid="button-clear-tagged"
+            >
+              Clear All
+            </Button>
+            <Button
+              onClick={() => setShowTagModal(false)}
+              data-testid="button-confirm-tagged"
+            >
+              Done ({taggedUserIds.length} tagged)
             </Button>
           </div>
         </DialogContent>

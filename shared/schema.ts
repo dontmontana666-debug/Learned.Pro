@@ -13,6 +13,7 @@ export const users = pgTable("users", {
   bio: text("bio"),
   avatar: text("avatar"),
   role: text("role").default("member"),
+  tagPreference: text("tag_preference").default("friends"), // friends, anyone, admin_only
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -63,6 +64,7 @@ export const posts = pgTable("posts", {
   createdAt: text("created_at").notNull(),
   privacyLevel: text("privacy_level").default("public"), // private, friends, public, friends_except
   excludedUserIds: text("excluded_user_ids").array(), // for friends_except option
+  taggedUserIds: text("tagged_user_ids").array(), // users tagged in the post with @mention
 });
 
 export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likesCount: true, commentsCount: true });

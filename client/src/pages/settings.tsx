@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,9 +7,18 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, User, Bell, Shield, Camera } from "lucide-react";
+import { ArrowLeft, User, Bell, Shield, Camera, AtSign, Users, Globe, ShieldCheck } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function Settings() {
+  const [tagPreference, setTagPreference] = useState("friends");
+  
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center gap-4 mb-6">
@@ -171,6 +181,41 @@ export default function Settings() {
               <p className="text-sm text-muted-foreground">Let other members message you directly</p>
             </div>
             <Switch defaultChecked data-testid="switch-direct-messages" />
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <AtSign className="h-4 w-4 text-muted-foreground" />
+                <Label>Who can tag you in posts</Label>
+              </div>
+              <p className="text-sm text-muted-foreground">Control who can @mention you in community posts</p>
+            </div>
+            <Select value={tagPreference} onValueChange={setTagPreference}>
+              <SelectTrigger className="w-[180px]" data-testid="select-tag-preference">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="friends" data-testid="tag-option-friends">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    <span>Friends only</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="anyone" data-testid="tag-option-anyone">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4" />
+                    <span>Anyone</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="admin_only" data-testid="tag-option-admin">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>Admins only</span>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>

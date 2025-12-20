@@ -67,6 +67,7 @@ export default function Home() {
       tags?: string[];
       privacyLevel?: string;
       excludedUserIds?: string[];
+      taggedUserIds?: string[];
     }) => {
       const postData = {
         ...data,
@@ -76,6 +77,7 @@ export default function Home() {
         createdAt: new Date().toISOString(),
         privacyLevel: data.privacyLevel || "public",
         excludedUserIds: data.excludedUserIds || [],
+        taggedUserIds: data.taggedUserIds || [],
       };
       const response = await apiRequest("POST", "/api/posts", postData);
       return response.json();
@@ -103,6 +105,7 @@ export default function Home() {
     tags?: string[];
     privacyLevel?: string;
     excludedUserIds?: string[];
+    taggedUserIds?: string[];
   }) => {
     createPostMutation.mutate(data);
   };

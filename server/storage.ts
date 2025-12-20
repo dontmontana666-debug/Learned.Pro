@@ -169,6 +169,7 @@ export class MemStorage implements IStorage {
         bio: "Full-stack developer & educator. Passionate about teaching web development.",
         avatar: null,
         role: "Admin",
+        tagPreference: "friends",
       },
       {
         id: "user-2",
@@ -179,6 +180,7 @@ export class MemStorage implements IStorage {
         bio: "Data scientist and ML enthusiast. Love sharing knowledge!",
         avatar: null,
         role: "Instructor",
+        tagPreference: "anyone",
       },
       {
         id: "user-3",
@@ -189,6 +191,7 @@ export class MemStorage implements IStorage {
         bio: "UI/UX designer turned developer. Creating beautiful interfaces.",
         avatar: null,
         role: "Moderator",
+        tagPreference: "friends",
       },
       {
         id: "user-4",
@@ -199,6 +202,7 @@ export class MemStorage implements IStorage {
         bio: "Mobile app developer. Building apps for Sri Lankan businesses.",
         avatar: null,
         role: "member",
+        tagPreference: "admin_only",
       },
       {
         id: "user-5",
@@ -209,6 +213,7 @@ export class MemStorage implements IStorage {
         bio: "English language instructor with 10+ years experience.",
         avatar: null,
         role: "Instructor",
+        tagPreference: "friends",
       },
       {
         id: "user-6",
@@ -219,6 +224,7 @@ export class MemStorage implements IStorage {
         bio: "Backend engineer specializing in Node.js and Python.",
         avatar: null,
         role: "member",
+        tagPreference: "anyone",
       },
     ];
     users.forEach(u => this.users.set(u.id, u));
@@ -276,6 +282,7 @@ export class MemStorage implements IStorage {
         createdAt: twoDaysAgo,
         privacyLevel: "public",
         excludedUserIds: [],
+        taggedUserIds: [],
       },
       {
         id: "post-2",
@@ -290,6 +297,7 @@ export class MemStorage implements IStorage {
         createdAt: yesterday,
         privacyLevel: "public",
         excludedUserIds: [],
+        taggedUserIds: ["user-1", "user-4"],
       },
       {
         id: "post-3",
@@ -304,6 +312,7 @@ export class MemStorage implements IStorage {
         createdAt: yesterday,
         privacyLevel: "friends",
         excludedUserIds: [],
+        taggedUserIds: [],
       },
       {
         id: "post-4",
@@ -318,6 +327,7 @@ export class MemStorage implements IStorage {
         createdAt: now,
         privacyLevel: "public",
         excludedUserIds: [],
+        taggedUserIds: ["user-1"],
       },
       {
         id: "post-5",
@@ -332,6 +342,7 @@ export class MemStorage implements IStorage {
         createdAt: now,
         privacyLevel: "friends_except",
         excludedUserIds: ["user-2"],
+        taggedUserIds: ["user-1", "user-3"],
       },
     ];
     posts.forEach(p => this.posts.set(p.id, p));
