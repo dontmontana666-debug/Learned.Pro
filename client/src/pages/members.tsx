@@ -13,6 +13,10 @@ interface MemberWithStats extends User {
   postsCount?: number;
 }
 
+interface ConnectionStatus {
+  [memberId: string]: boolean;
+}
+
 const roles = ["All", "Admin", "Instructor", "Moderator", "Member"];
 
 export default function Members() {
@@ -21,6 +25,10 @@ export default function Members() {
 
   const { data: members, isLoading } = useQuery<MemberWithStats[]>({
     queryKey: ["/api/members"],
+  });
+
+  const { data: connections } = useQuery<ConnectionStatus>({
+    queryKey: ["/api/connections"],
   });
 
   const filteredMembers = members?.filter((member) => {
@@ -91,6 +99,7 @@ export default function Members() {
               member={member}
               coursesCount={member.coursesCount}
               postsCount={member.postsCount}
+              isConnected={connections?.[member.id] ?? false}
             />
           ))}
         </div>

@@ -11,6 +11,7 @@ import {
   type Enrollment, type InsertEnrollment,
   type Bookmark, type InsertBookmark,
   type Notification, type InsertNotification,
+  type Connection, type InsertConnection,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -83,6 +84,15 @@ export interface IStorage {
   markAsRead(id: string): Promise<Notification | undefined>;
   markAllAsRead(userId: string): Promise<void>;
   
+  // Connections (follow system)
+  getConnection(followerId: string, followingId: string): Promise<Connection | undefined>;
+  createConnection(connection: InsertConnection): Promise<Connection>;
+  deleteConnection(followerId: string, followingId: string): Promise<boolean>;
+  getFollowers(userId: string): Promise<Connection[]>;
+  getFollowing(userId: string): Promise<Connection[]>;
+  getFollowersCount(userId: string): Promise<number>;
+  getFollowingCount(userId: string): Promise<number>;
+  
   // Stats
   getStats(): Promise<{
     totalMembers: number;
@@ -105,6 +115,7 @@ export class MemStorage implements IStorage {
   private enrollments: Map<string, Enrollment>;
   private bookmarks: Map<string, Bookmark>;
   private notifications: Map<string, Notification>;
+  private connections: Map<string, Connection>;
 
   constructor() {
     this.users = new Map();
@@ -119,6 +130,7 @@ export class MemStorage implements IStorage {
     this.enrollments = new Map();
     this.bookmarks = new Map();
     this.notifications = new Map();
+    this.connections = new Map();
     
     this.seedData();
   }
@@ -793,6 +805,47 @@ export class MemStorage implements IStorage {
         notification.isRead = true;
       }
     }
+  }
+
+  // Connections (follow system)
+  async getConnection(followerId: string, followingId: string): Promise<Connection | undefined> {
+    return Array.from(this.connections.values()).find(
+      c => c.followerId === followerId && c.followingId === followingId
+    );
+  }
+
+  async createConnection(insertConnection: InsertConnection): Promise<Connection> {
+    const id = randomUUID();
+    const connection: Connection = { ...insertConnection, id };
+    this.connections.set(id, connection);
+    return connection;
+  }
+
+  async deleteConnection(followerId: string, followingId: string): Promise<boolean> {
+    const connection = Array.from(this.connections.entries()).find(
+      ([_, c]) => c.followerId === followerId && c.followingId === followingId
+    );
+    if (connection) {
+      this.connections.delete(connection[0]);
+      return true;
+    }
+    return false;
+  }
+
+  async getFollowers(userId: string): Promise<Connection[]> {
+    return Array.from(this.connections.values()).filter(c => c.followingId === userId);
+  }
+
+  async getFollowing(userId: string): Promise<Connection[]> {
+    return Array.from(this.connections.values()).filter(c => c.followerId === userId);
+  }
+
+  async getFollowersCount(userId: string): Promise<number> {
+    return Array.from(this.connections.values()).filter(c => c.followingId === userId).length;
+  }
+
+  async getFollowingCount(userId: string): Promise<number> {
+    return Array.from(this.connections.values()).filter(c => c.followerId === userId).length;
   }
 
   // Stats

@@ -21,9 +21,17 @@ export async function registerRoutes(
   // Posts endpoints
   app.get("/api/posts", async (req, res) => {
     try {
-      const posts = await storage.getAllPosts();
+      let posts = await storage.getAllPosts();
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
+      
+      // Filter by tag if provided (case-insensitive)
+      const tag = req.query.tag as string | undefined;
+      if (tag) {
+        posts = posts.filter(post => 
+          post.tags?.some(t => t.toLowerCase().includes(tag.toLowerCase()))
+        );
+      }
       
       const postsWithAuthors = posts.map(post => ({
         ...post,
@@ -192,6 +200,23 @@ export async function registerRoutes(
     }
   });
 
+  // Get connection statuses for current user
+  app.get("/api/connections", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const following = await storage.getFollowing(userId);
+      
+      const connectionStatus: Record<string, boolean> = {};
+      for (const conn of following) {
+        connectionStatus[conn.followingId] = true;
+      }
+      
+      res.json(connectionStatus);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch connections" });
+    }
+  });
+
   app.get("/api/members/:id", async (req, res) => {
     try {
       const user = await storage.getUser(req.params.id);
@@ -204,15 +229,72 @@ export async function registerRoutes(
       const userPosts = posts.filter(p => p.authorId === user.id);
       const userCourses = courses.filter(c => c.creatorId === user.id);
       
+      // Get follower and following counts
+      const followersCount = await storage.getFollowersCount(user.id);
+      const followingCount = await storage.getFollowingCount(user.id);
+      
       res.json({
         ...user,
         postsCount: userPosts.length,
         coursesCount: userCourses.length,
+        followersCount,
+        followingCount,
         recentPosts: userPosts.slice(0, 5),
         createdCourses: userCourses,
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch member" });
+    }
+  });
+
+  // Follow a member
+  app.post("/api/members/:id/follow", async (req, res) => {
+    try {
+      const followingId = req.params.id;
+      const followerId = req.body.userId || "user-1";
+      
+      if (followerId === followingId) {
+        return res.status(400).json({ error: "Cannot follow yourself" });
+      }
+      
+      const targetUser = await storage.getUser(followingId);
+      if (!targetUser) {
+        return res.status(404).json({ error: "Member not found" });
+      }
+
+      const existingConnection = await storage.getConnection(followerId, followingId);
+      if (existingConnection) {
+        return res.status(400).json({ error: "Already following this member" });
+      }
+
+      await storage.createConnection({
+        followerId,
+        followingId,
+        createdAt: new Date().toISOString(),
+      });
+      
+      res.status(201).json({ following: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to follow member" });
+    }
+  });
+
+  // Unfollow a member
+  app.post("/api/members/:id/unfollow", async (req, res) => {
+    try {
+      const followingId = req.params.id;
+      const followerId = req.body.userId || "user-1";
+      
+      const existingConnection = await storage.getConnection(followerId, followingId);
+      if (!existingConnection) {
+        return res.status(400).json({ error: "Not following this member" });
+      }
+
+      await storage.deleteConnection(followerId, followingId);
+      
+      res.json({ following: false });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to unfollow member" });
     }
   });
 

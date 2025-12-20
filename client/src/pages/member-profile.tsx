@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,23 +6,94 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, BookOpen, MessageSquare, UserPlus, Mail, Calendar } from "lucide-react";
+import { ArrowLeft, BookOpen, MessageSquare, UserPlus, UserCheck, Mail, Calendar } from "lucide-react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { User, Post, Course } from "@shared/schema";
 
 interface MemberWithDetails extends User {
   postsCount: number;
   coursesCount: number;
+  followersCount: number;
+  followingCount: number;
   recentPosts: Post[];
   createdCourses: Course[];
 }
 
+interface ConnectionStatus {
+  [memberId: string]: boolean;
+}
+
 export default function MemberProfile() {
   const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const currentUserId = "user-1";
 
   const { data: member, isLoading, error } = useQuery<MemberWithDetails>({
     queryKey: ["/api/members", id],
     enabled: !!id,
   });
+
+  const { data: connections } = useQuery<ConnectionStatus>({
+    queryKey: ["/api/connections"],
+  });
+
+  const isConnected = id ? connections?.[id] ?? false : false;
+  const isCurrentUser = id === currentUserId;
+
+  const followMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/members/${id}/follow`, { userId: currentUserId });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/connections"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/members", id] });
+      toast({
+        title: "Connected",
+        description: `You are now following ${member?.displayName}`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to connect. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const unfollowMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/members/${id}/unfollow`, { userId: currentUserId });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/connections"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/members", id] });
+      toast({
+        title: "Disconnected",
+        description: `You unfollowed ${member?.displayName}`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to disconnect. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleConnectionToggle = () => {
+    if (isConnected) {
+      unfollowMutation.mutate();
+    } else {
+      followMutation.mutate();
+    }
+  };
+
+  const isConnectionLoading = followMutation.isPending || unfollowMutation.isPending;
 
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
@@ -130,6 +201,14 @@ export default function MemberProfile() {
 
               <div className="flex items-center justify-center sm:justify-start gap-6 mb-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1.5">
+                  <span className="font-semibold text-foreground" data-testid="text-followers-count">{member.followersCount || 0}</span>
+                  <span>Followers</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-semibold text-foreground" data-testid="text-following-count">{member.followingCount || 0}</span>
+                  <span>Following</span>
+                </div>
+                <div className="flex items-center gap-1.5">
                   <BookOpen className="h-4 w-4" />
                   <span>{member.coursesCount} courses</span>
                 </div>
@@ -140,10 +219,27 @@ export default function MemberProfile() {
               </div>
 
               <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
-                <Button className="gap-2" data-testid="button-connect">
-                  <UserPlus className="h-4 w-4" />
-                  Connect
-                </Button>
+                {!isCurrentUser && (
+                  <Button 
+                    variant={isConnected ? "secondary" : "default"}
+                    className="gap-2" 
+                    onClick={handleConnectionToggle}
+                    disabled={isConnectionLoading}
+                    data-testid="button-connect"
+                  >
+                    {isConnected ? (
+                      <>
+                        <UserCheck className="h-4 w-4" />
+                        Following
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-4 w-4" />
+                        Connect
+                      </>
+                    )}
+                  </Button>
+                )}
                 <Button variant="outline" className="gap-2" data-testid="button-message">
                   <Mail className="h-4 w-4" />
                   Message

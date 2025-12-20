@@ -1,10 +1,11 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation, useSearch } from "wouter";
 import { PostCard } from "@/components/post-card";
 import { CreatePostForm } from "@/components/create-post-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TrendingUp, Users, BookOpen, Award } from "lucide-react";
+import { TrendingUp, Users, BookOpen, Award, X } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Post, User } from "@shared/schema";
@@ -22,9 +23,19 @@ interface PostInteractions {
 
 export default function Home() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const searchString = useSearch();
+  const searchParams = new URLSearchParams(searchString);
+  const selectedTopic = searchParams.get("topic") || "";
   
   const { data: posts, isLoading } = useQuery<PostWithAuthor[]>({
-    queryKey: ["/api/posts"],
+    queryKey: ["/api/posts", selectedTopic],
+    queryFn: async () => {
+      const url = selectedTopic ? `/api/posts?tag=${encodeURIComponent(selectedTopic)}` : "/api/posts";
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch posts");
+      return response.json();
+    },
   });
 
   const { data: interactions } = useQuery<PostInteractions>({
@@ -74,12 +85,24 @@ export default function Home() {
   };
 
   const trendingTopics = [
-    { name: "Web Development", count: 124 },
-    { name: "Machine Learning", count: 89 },
-    { name: "English Speaking", count: 76 },
-    { name: "Mobile Apps", count: 54 },
-    { name: "Data Science", count: 42 },
+    { name: "Web Development", tag: "web-development", count: 124 },
+    { name: "Machine Learning", tag: "machine-learning", count: 89 },
+    { name: "English Speaking", tag: "english", count: 76 },
+    { name: "Mobile Apps", tag: "mobile", count: 54 },
+    { name: "Data Science", tag: "data-science", count: 42 },
   ];
+
+  const handleTopicClick = (tag: string) => {
+    if (selectedTopic === tag) {
+      setLocation("/");
+    } else {
+      setLocation(`/?topic=${encodeURIComponent(tag)}`);
+    }
+  };
+
+  const clearTopicFilter = () => {
+    setLocation("/");
+  };
 
   return (
     <div className="flex gap-6 max-w-7xl mx-auto">
@@ -173,26 +196,43 @@ export default function Home() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold">Trending Topics</CardTitle>
+            <CardTitle className="text-base font-semibold flex items-center justify-between">
+              <span>Trending Topics</span>
+              {selectedTopic && (
+                <button
+                  onClick={clearTopicFilter}
+                  className="text-xs text-muted-foreground flex items-center gap-1"
+                  data-testid="topic-clear"
+                >
+                  <X className="h-3 w-3" />
+                  Clear
+                </button>
+              )}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {trendingTopics.map((topic, index) => (
-              <div
-                key={topic.name}
-                className="flex items-center justify-between py-2 px-3 rounded-lg hover-elevate cursor-pointer"
-                data-testid={`trending-topic-${index}`}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-medium text-muted-foreground w-5">
-                    #{index + 1}
-                  </span>
-                  <span className="text-sm font-medium">{topic.name}</span>
+            {trendingTopics.map((topic) => {
+              const isActive = selectedTopic === topic.tag;
+              return (
+                <div
+                  key={topic.name}
+                  onClick={() => handleTopicClick(topic.tag)}
+                  className={`flex items-center justify-between py-2 px-3 rounded-lg hover-elevate cursor-pointer ${
+                    isActive ? "bg-primary/10 border border-primary/20" : ""
+                  }`}
+                  data-testid={`topic-${topic.tag}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={`text-sm font-medium ${isActive ? "text-primary" : ""}`}>
+                      {topic.name}
+                    </span>
+                  </div>
+                  <Badge variant={isActive ? "default" : "secondary"} className="text-xs">
+                    {topic.count}
+                  </Badge>
                 </div>
-                <Badge variant="secondary" className="text-xs">
-                  {topic.count}
-                </Badge>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
 
