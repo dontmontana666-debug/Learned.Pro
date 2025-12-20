@@ -151,6 +151,18 @@ Preferred communication style: Simple, everyday language.
   - "Subscribe" button for paid communities
   - Buttons open join modal without navigating away
 
+### Efficient Point System for Leveling Up
+- **Point Values Configuration** (shared/schema.ts):
+  - Content Creation: post_created (5 pts), comment_added (2 pts), discussion_started (5 pts), reply_added (2 pts)
+  - Interactions: like_given (1 pt), like_received (1 pt), post_liked_by_others (1 pt)
+  - Learning: class_enrolled (3 pts), class_completed (10 pts), module_completed (2 pts)
+  - Engagement: member_referred (10 pts), profile_completed (5 pts)
+  - Streaks: streak_bonus_7_days (10 pts), streak_bonus_30_days (25 pts)
+  - Milestones: first_post (5 pts), first_comment (3 pts), first_class (5 pts)
+- **Activity Logs Enhanced**: Include `details` field for context (e.g., post title, class name) and `referenceId` for linking to entities
+- **ACTIVITY_DESCRIPTIONS**: Human-readable activity type labels for consistent UI display
+- **Recent Activity Display**: Shows Badge with "+X pts", activity description, contextual details, and relative timestamp
+
 ### Mobile-First Members and Profile UI (Skool-style)
 - **Members List Mobile View**: List-based layout with horizontal member cards
   - Level badge overlay on avatar (bottom-right position)
