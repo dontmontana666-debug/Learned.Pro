@@ -163,40 +163,6 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {!isLoading && userCommunities.length === 0 && (
-                <p className="text-xs text-muted-foreground px-3 py-1.5">
-                  No communities yet
-                </p>
-              )}
-              {!isLoading && userCommunities.map((community) => {
-                const isSelected = selectedCommunityId === community.id;
-                const colorConfig = communityColors[community.id] || { 
-                  color: "bg-muted", 
-                  textColor: "text-foreground",
-                  shortName: community.name.substring(0, 2).toUpperCase()
-                };
-                return (
-                  <SidebarMenuItem key={community.id}>
-                    <SidebarMenuButton 
-                      className={`w-full justify-start gap-2 px-2 py-1.5 rounded-lg cursor-pointer ${
-                        isSelected ? "bg-primary/10 border border-primary/20" : ""
-                      }`}
-                      onClick={() => handleCommunityClick(community.id)}
-                      data-testid={`community-${community.id}`}
-                    >
-                      <div className={`flex h-6 w-6 items-center justify-center rounded-md ${colorConfig.color} ${colorConfig.textColor} text-xs font-bold ${
-                        isSelected ? "ring-2 ring-primary ring-offset-1 ring-offset-sidebar" : ""
-                      }`}>
-                        {colorConfig.shortName}
-                      </div>
-                      <span className="font-medium text-sm flex-1 truncate">{community.name}</span>
-                      {isSelected && (
-                        <Check className="h-3 w-3 text-primary flex-shrink-0" />
-                      )}
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
               <SidebarMenuItem>
                 <CreateCommunityModal fullWidth />
               </SidebarMenuItem>
@@ -212,24 +178,55 @@ export function AppSidebar() {
                   </Button>
                 </Link>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/classes/create" className="w-full">
-                  <Button 
-                    variant="outline"
-                    className="w-full gap-2 justify-start"
-                    data-testid="button-create-class-sidebar"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Create Class
-                  </Button>
-                </Link>
-              </SidebarMenuItem>
             </SidebarMenu>
+            
+            {/* My Communities Subsection */}
+            <div className="mt-3">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-2 mb-1">
+                My Communities
+              </p>
+              <SidebarMenu>
+                {!isLoading && userCommunities.length === 0 && (
+                  <p className="text-xs text-muted-foreground px-3 py-1.5">
+                    No communities yet
+                  </p>
+                )}
+                {!isLoading && userCommunities.map((community) => {
+                  const isSelected = selectedCommunityId === community.id;
+                  const colorConfig = communityColors[community.id] || { 
+                    color: "bg-muted", 
+                    textColor: "text-foreground",
+                    shortName: community.name.substring(0, 2).toUpperCase()
+                  };
+                  return (
+                    <SidebarMenuItem key={community.id}>
+                      <SidebarMenuButton 
+                        className={`w-full justify-start gap-2 px-2 py-1.5 rounded-lg cursor-pointer ${
+                          isSelected ? "bg-primary/10 border border-primary/20" : ""
+                        }`}
+                        onClick={() => handleCommunityClick(community.id)}
+                        data-testid={`community-${community.id}`}
+                      >
+                        <div className={`flex h-6 w-6 items-center justify-center rounded-md ${colorConfig.color} ${colorConfig.textColor} text-xs font-bold ${
+                          isSelected ? "ring-2 ring-primary ring-offset-1 ring-offset-sidebar" : ""
+                        }`}>
+                          {colorConfig.shortName}
+                        </div>
+                        <span className="font-medium text-sm flex-1 truncate">{community.name}</span>
+                        {isSelected && (
+                          <Check className="h-3 w-3 text-primary flex-shrink-0" />
+                        )}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </div>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Create Post Button */}
-        <div className="mt-3 px-1">
+        {/* Create Actions */}
+        <div className="mt-3 px-1 space-y-2">
           <Button 
             className="w-full gap-2 font-semibold" 
             onClick={handleCreatePost}
@@ -238,6 +235,16 @@ export function AppSidebar() {
             <Plus className="h-4 w-4" />
             Create Post
           </Button>
+          <Link href="/classes/create" className="w-full block">
+            <Button 
+              variant="outline"
+              className="w-full gap-2 justify-start"
+              data-testid="button-create-class-sidebar"
+            >
+              <Plus className="h-4 w-4" />
+              Create Class
+            </Button>
+          </Link>
         </div>
       </SidebarContent>
 
