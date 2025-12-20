@@ -62,9 +62,10 @@ interface CreatePostFormProps {
     taggedUserIds?: string[];
   }) => void;
   isLoading?: boolean;
+  communityId?: string;
 }
 
-export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
+export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostFormProps) {
   const [showTitle, setShowTitle] = useState(false);
   const [privacyLevel, setPrivacyLevel] = useState<PrivacyLevel>("public");
   const [excludedUserIds, setExcludedUserIds] = useState<string[]>([]);

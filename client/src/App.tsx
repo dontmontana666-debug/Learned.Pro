@@ -23,12 +23,15 @@ import MemberProfile from "@/pages/member-profile";
 import Settings from "@/pages/settings";
 import Messages from "@/pages/messages";
 import MessagesUser from "@/pages/messages-user";
+import CommunityPage from "@/pages/community";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/community/:id" component={CommunityPage} />
+      <Route path="/community" component={CommunityPage} />
       <Route path="/posts/:id" component={PostDetail} />
       <Route path="/courses" component={Courses} />
       <Route path="/courses/:id" component={CourseDetail} />

@@ -11,10 +11,11 @@ import { apiRequest } from "@/lib/queryClient";
 import type { Post, User } from "@shared/schema";
 
 interface PostCardProps {
-  post: Post;
-  author: User;
+  post: Post & { author?: User };
+  author?: User;
   isLiked?: boolean;
   isBookmarked?: boolean;
+  isPinned?: boolean;
 }
 
 interface LikeResponse {
@@ -28,7 +29,8 @@ interface BookmarkResponse {
 
 const CURRENT_USER_ID = "user-1";
 
-export function PostCard({ post, author, isLiked = false, isBookmarked = false }: PostCardProps) {
+export function PostCard({ post, author, isLiked = false, isBookmarked = false, isPinned = false }: PostCardProps) {
+  const displayAuthor = author || post.author;
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -159,26 +161,30 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false }
   return (
     <Card className="hover-elevate overflow-visible animate-fade-in" data-testid={`post-card-${post.id}`}>
       <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-3">
-        <Link href={`/members/${author.id}`} onClick={(e) => e.stopPropagation()}>
-          <Avatar className="h-10 w-10 cursor-pointer hover-elevate">
-            <AvatarImage src={author.avatar || undefined} />
-            <AvatarFallback className="bg-primary text-primary-foreground font-semibold text-sm">
-              {author.displayName.split(" ").map(n => n[0]).join("")}
-            </AvatarFallback>
-          </Avatar>
-        </Link>
+        {displayAuthor && (
+          <Link href={`/members/${displayAuthor.id}`} onClick={(e) => e.stopPropagation()}>
+            <Avatar className="h-10 w-10 cursor-pointer hover-elevate">
+              <AvatarImage src={displayAuthor.avatar || undefined} />
+              <AvatarFallback className="bg-primary text-primary-foreground font-semibold text-sm">
+                {displayAuthor.displayName?.split(" ").map(n => n[0]).join("") || "?"}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <Link href={`/members/${author.id}`} onClick={(e) => e.stopPropagation()}>
-              <h4 className="font-semibold text-sm cursor-pointer hover:underline" data-testid="text-author-name">{author.displayName}</h4>
-            </Link>
-            <span className="text-muted-foreground text-xs">@{author.username}</span>
+            {displayAuthor && (
+              <Link href={`/members/${displayAuthor.id}`} onClick={(e) => e.stopPropagation()}>
+                <h4 className="font-semibold text-sm cursor-pointer hover:underline" data-testid="text-author-name">{displayAuthor.displayName}</h4>
+              </Link>
+            )}
+            <span className="text-muted-foreground text-xs">@{displayAuthor?.username}</span>
             <span className="text-muted-foreground text-xs">·</span>
             <span className="text-muted-foreground text-xs">{formatTimeAgo(post.createdAt)}</span>
           </div>
-          {author.role && author.role !== "member" && (
+          {displayAuthor?.role && displayAuthor.role !== "member" && (
             <Badge variant="secondary" className="mt-1 text-xs">
-              {author.role}
+              {displayAuthor.role}
             </Badge>
           )}
         </div>

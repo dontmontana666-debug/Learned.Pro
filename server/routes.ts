@@ -1005,7 +1005,7 @@ export async function registerRoutes(
       ];
 
       // Combine existing and default categories
-      const allCategories = [...new Set([...existingCategories, ...defaultCategories])];
+      const allCategories = Array.from(new Set([...existingCategories, ...defaultCategories]));
       
       // Find matching categories from existing ones
       const matchingExisting = categoryStats
@@ -1183,7 +1183,7 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
       ];
 
       // Combine existing and default categories
-      const allCategories = [...new Set([...existingCategories, ...defaultCategories])];
+      const allCategories = Array.from(new Set([...existingCategories, ...defaultCategories]));
       
       // Find matching categories from existing ones
       const matchingExisting = categoryStats
