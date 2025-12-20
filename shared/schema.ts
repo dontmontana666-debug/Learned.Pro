@@ -58,7 +58,6 @@ export const posts = pgTable("posts", {
   content: text("content").notNull(),
   type: text("type").default("post"),
   tags: text("tags").array(),
-  industry: text("industry"),
   likesCount: integer("likes_count").default(0),
   commentsCount: integer("comments_count").default(0),
   createdAt: text("created_at").notNull(),
@@ -85,7 +84,6 @@ export const courses = pgTable("courses", {
   priceTier: text("price_tier").default("free"),
   incomeMin: integer("income_min"),
   incomeMax: integer("income_max"),
-  industryTag: text("industry_tag"),
   skillLevel: text("skill_level").default("beginner"),
   language: text("language").default("english"),
   certificationBody: text("certification_body"),
@@ -118,7 +116,6 @@ export const discussions = pgTable("discussions", {
   title: text("title").notNull(),
   content: text("content").notNull(),
   category: text("category"),
-  industry: text("industry"),
   repliesCount: integer("replies_count").default(0),
   lastActivityAt: text("last_activity_at").notNull(),
   createdAt: text("created_at").notNull(),
@@ -210,22 +207,6 @@ export const connections = pgTable("connections", {
 export const insertConnectionSchema = createInsertSchema(connections).omit({ id: true });
 export type InsertConnection = z.infer<typeof insertConnectionSchema>;
 export type Connection = typeof connections.$inferSelect;
-
-// Industry categories for content filtering
-export const INDUSTRIES = [
-  "Tea Export",
-  "Gems & Jewelry", 
-  "IT & Software",
-  "Tourism & Hospitality",
-  "Digital Marketing",
-  "Textile & Apparel",
-  "Fisheries & Aquaculture",
-  "Construction & Engineering",
-  "Coconut & Spice",
-  "Academic & Research",
-] as const;
-
-export type Industry = typeof INDUSTRIES[number];
 
 // Conversations table (for DMs)
 export const conversations = pgTable("conversations", {
