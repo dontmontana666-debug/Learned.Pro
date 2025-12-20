@@ -111,7 +111,7 @@ export default function Discussions() {
             variant={selectedIndustry === industry ? "default" : "secondary"}
             className="cursor-pointer whitespace-nowrap px-4 py-1.5"
             onClick={() => setSelectedIndustry(industry)}
-            data-testid={`industry-filter-${industry.toLowerCase().replace(/\s+&\s+/g, "-").replace(/\s+/g, "-")}`}
+            data-testid={`industry-filter-${industry.toLowerCase().replace(/\s+/g, "-").replace(/&/g, "and")}`}
           >
             {industry}
           </Badge>

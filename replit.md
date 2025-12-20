@@ -85,7 +85,6 @@ The platform follows documented design guidelines with:
 - **LKR Pricing Display**: All paid courses show prices in Sri Lankan Rupees format
 - **Industry Filtering**: Courses page filters by industry (Tea, Gems, IT, Tourism, etc.) and price tier (Free, Entry, Mid, Premium)
 - **Success Metrics**: Course detail pages show earning potential, job market, skill level, certification info
-- **Industry Groups**: Sidebar includes 6 industry-specific community groups (Tea Exporters, Gem Traders, Freelance Devs, Tourism, Digital Marketing, Academic)
 
 ### December 20, 2024 - UX/Navigation Improvements
 - **Breadcrumb Navigation**: All detail pages now show breadcrumb trail (Home > Section > Item Title)
@@ -109,14 +108,13 @@ The platform follows documented design guidelines with:
 - **Clickable Profile Pictures**: Author avatars and names throughout the platform (posts, courses, discussions, comments) now navigate to member profiles
 - **HTML Semantics Fix**: Used onClick with navigate() pattern instead of nested Links to avoid invalid nested anchor elements
 
-### December 20, 2024 - Industry Groups Feature
-- **Full Groups System**: Schema with `industryGroups` and `groupMemberships` tables
-- **10 Industry Groups**: Tea Exporters, Gem Traders, Freelance Developers, Tourism, Digital Marketers, Academic Learners, Coconut & Spice, Textile & Apparel, Fisheries, Construction
-- **Group Detail Pages**: /groups/:slug with header, description, verified badge, tabs (Feed/Members/Events)
-- **Verified vs Non-Verified**: Verified groups show "Apply to Join" button, regular groups show "Join Instantly"
-- **Groups Exploration**: /groups page with search, category filtering (Agriculture, Industry, IT, Tourism, etc.)
-- **Dynamic Sidebar**: Shows only joined groups with "Explore" link to discover more
-- **Join/Leave Workflow**: Full membership management with optimistic UI and toast notifications
+### December 20, 2024 - Industry Filtering (Simplified from Groups)
+- **Industry as Content Category**: Industries are now filter categories on content, not separate group entities
+- **10 Sri Lankan Industries**: Tea Export, Gems & Jewelry, IT & Software, Tourism & Hospitality, Digital Marketing, Textile & Apparel, Fisheries & Aquaculture, Construction & Engineering, Coconut & Spice, Academic & Research
+- **Posts & Discussions Industry Field**: Both posts and discussions have optional `industry` field for categorization
+- **Industry Filter UI**: Horizontal scrollable badge filters on Feed, Courses, and Discussions pages
+- **API Filtering**: Posts and discussions support `?industry=X` query parameter for filtering
+- **Consistent UX Pattern**: All three main content pages use same filter badge styling
 
 ## External Dependencies
 
@@ -138,7 +136,7 @@ The platform follows documented design guidelines with:
 ## API Endpoints
 
 ### Posts
-- `GET /api/posts` - Returns all posts with author data (supports ?tag= filter)
+- `GET /api/posts` - Returns all posts with author data (supports ?tag= and ?industry= filters)
 - `POST /api/posts` - Create a new post
 - `GET /api/posts/:id` - Get single post with author and comments
 - `POST /api/posts/:id/comments` - Create a new comment on a post
@@ -155,7 +153,7 @@ The platform follows documented design guidelines with:
 - `GET /api/enrollments` - Get current user's enrollments
 
 ### Discussions
-- `GET /api/discussions` - Returns all discussions with author data
+- `GET /api/discussions` - Returns all discussions with author data (supports ?industry= filter)
 - `POST /api/discussions` - Create a new discussion
 - `GET /api/discussions/:id` - Get single discussion with author and comments
 
@@ -177,15 +175,6 @@ The platform follows documented design guidelines with:
 
 ### Stats
 - `GET /api/stats` - Returns community statistics
-
-### Industry Groups
-- `GET /api/groups` - Returns all industry groups (10 groups)
-- `GET /api/groups/:slug` - Returns single group by slug
-- `GET /api/groups/:slug/membership` - Check if user is member of group
-- `GET /api/groups/:slug/posts` - Get posts for a group
-- `POST /api/groups/:slug/join` - Join a group
-- `POST /api/groups/:slug/leave` - Leave a group
-- `GET /api/group-memberships` - Get current user's group memberships
 
 ### Messaging
 - `GET /api/messages` - Get all conversations for current user with participants and last message
