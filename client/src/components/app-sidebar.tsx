@@ -1,4 +1,4 @@
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import {
   Sidebar,
   SidebarContent,
@@ -22,13 +22,21 @@ import {
   LogOut,
   GraduationCap,
   Plus,
+  LayoutGrid,
 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
   { title: "Courses", href: "/courses", icon: BookOpen },
   { title: "Discussions", href: "/discussions", icon: MessageSquare },
   { title: "Members", href: "/members", icon: Users },
+];
+
+const communities = [
+  { id: "community-1", name: "Web Development", shortName: "WD", color: "bg-brand-blue", textColor: "text-white" },
+  { id: "community-2", name: "Data Science SL", shortName: "DS", color: "bg-brand-teal", textColor: "text-white" },
+  { id: "community-3", name: "English Learning", shortName: "EL", color: "bg-brand-yellow", textColor: "text-foreground" },
 ];
 
 const currentUser = {
@@ -40,12 +48,58 @@ const currentUser = {
 };
 
 export function AppSidebar() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const searchString = useSearch();
+  const { toast } = useToast();
+
+  const searchParams = new URLSearchParams(searchString);
+  const activeCommunity = searchParams.get("community");
+
+  const handleCreatePost = () => {
+    if (location !== "/") {
+      setLocation("/");
+      setTimeout(() => {
+        scrollToAndFocusCreatePost();
+      }, 100);
+    } else {
+      scrollToAndFocusCreatePost();
+    }
+  };
+
+  const scrollToAndFocusCreatePost = () => {
+    const form = document.querySelector('[data-testid="create-post-form"]');
+    if (form) {
+      form.scrollIntoView({ behavior: "smooth", block: "center" });
+      const textarea = form.querySelector('[data-testid="input-post-content"]') as HTMLTextAreaElement;
+      if (textarea) {
+        setTimeout(() => textarea.focus(), 300);
+      }
+    }
+  };
+
+  const handleCommunityClick = (communityId: string | null) => {
+    if (communityId) {
+      setLocation(`/?community=${communityId}`);
+    } else {
+      setLocation("/");
+    }
+  };
+
+  const handleSettings = () => {
+    setLocation("/settings");
+  };
+
+  const handleLogout = () => {
+    toast({
+      title: "Logged out successfully",
+      description: "You have been signed out of your account.",
+    });
+  };
 
   return (
     <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="p-5">
-        <Link href="/" className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3" data-testid="link-home-logo">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
             <GraduationCap className="h-6 w-6 text-primary-foreground" />
           </div>
@@ -94,6 +148,7 @@ export function AppSidebar() {
           <Button 
             className="w-full gap-2 font-semibold" 
             size="lg"
+            onClick={handleCreatePost}
             data-testid="button-create-post"
           >
             <Plus className="h-4 w-4" />
@@ -108,29 +163,35 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton className="w-full justify-start gap-3 px-3 py-2.5 rounded-lg">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-blue text-white text-sm font-bold">
-                    WD
+                <SidebarMenuButton 
+                  className={`w-full justify-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer ${
+                    !activeCommunity && location === "/" ? "bg-sidebar-accent" : ""
+                  }`}
+                  onClick={() => handleCommunityClick(null)}
+                  data-testid="community-all"
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground text-sm font-bold">
+                    <LayoutGrid className="h-4 w-4" />
                   </div>
-                  <span className="font-medium text-sm">Web Development</span>
+                  <span className="font-medium text-sm">All Communities</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton className="w-full justify-start gap-3 px-3 py-2.5 rounded-lg">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-teal text-white text-sm font-bold">
-                    DS
-                  </div>
-                  <span className="font-medium text-sm">Data Science SL</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton className="w-full justify-start gap-3 px-3 py-2.5 rounded-lg">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-yellow text-foreground text-sm font-bold">
-                    EL
-                  </div>
-                  <span className="font-medium text-sm">English Learning</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {communities.map((community) => (
+                <SidebarMenuItem key={community.id}>
+                  <SidebarMenuButton 
+                    className={`w-full justify-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer ${
+                      activeCommunity === community.id ? "bg-sidebar-accent" : ""
+                    }`}
+                    onClick={() => handleCommunityClick(community.id)}
+                    data-testid={`community-${community.id}`}
+                  >
+                    <div className={`flex h-8 w-8 items-center justify-center rounded-md ${community.color} ${community.textColor} text-sm font-bold`}>
+                      {community.shortName}
+                    </div>
+                    <span className="font-medium text-sm">{community.name}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -149,10 +210,22 @@ export function AppSidebar() {
             <p className="text-xs text-muted-foreground truncate">{currentUser.role}</p>
           </div>
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-settings">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-8 w-8" 
+              onClick={handleSettings}
+              data-testid="button-settings"
+            >
               <Settings className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-logout">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-8 w-8" 
+              onClick={handleLogout}
+              data-testid="button-logout"
+            >
               <LogOut className="h-4 w-4" />
             </Button>
           </div>

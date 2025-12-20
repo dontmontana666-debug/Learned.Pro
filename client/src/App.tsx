@@ -18,6 +18,7 @@ import PostDetail from "@/pages/post-detail";
 import CourseDetail from "@/pages/course-detail";
 import DiscussionDetail from "@/pages/discussion-detail";
 import MemberProfile from "@/pages/member-profile";
+import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/discussions/:id" component={DiscussionDetail} />
       <Route path="/members" component={Members} />
       <Route path="/members/:id" component={MemberProfile} />
+      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );
