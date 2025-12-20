@@ -108,13 +108,15 @@ The platform follows documented design guidelines with:
 - **Clickable Profile Pictures**: Author avatars and names throughout the platform (posts, courses, discussions, comments) now navigate to member profiles
 - **HTML Semantics Fix**: Used onClick with navigate() pattern instead of nested Links to avoid invalid nested anchor elements
 
-### December 20, 2024 - Industry Filtering (Simplified from Groups)
-- **Industry as Content Category**: Industries are now filter categories on content, not separate group entities
-- **10 Sri Lankan Industries**: Tea Export, Gems & Jewelry, IT & Software, Tourism & Hospitality, Digital Marketing, Textile & Apparel, Fisheries & Aquaculture, Construction & Engineering, Coconut & Spice, Academic & Research
-- **Posts & Discussions Industry Field**: Both posts and discussions have optional `industry` field for categorization
-- **Industry Filter UI**: Horizontal scrollable badge filters on Feed, Courses, and Discussions pages
-- **API Filtering**: Posts and discussions support `?industry=X` query parameter for filtering
-- **Consistent UX Pattern**: All three main content pages use same filter badge styling
+### December 20, 2024 - Community Membership Access Control
+- **Backend Access Control**: All content (posts, courses, discussions) is now gated by community membership
+- **Helper Functions**: `checkCommunityAccess()`, `getUserCommunityIds()` for membership verification
+- **API Protection**: All GET/POST endpoints check user membership before allowing access
+- **Membership Endpoint**: New `/api/memberships` endpoint returns user's community memberships
+- **Frontend Conditional UI**: Create Post/Course/Discussion buttons only show when user has community memberships
+- **"Join a Community" Message**: Displays on home page when user has no memberships
+- **403 Forbidden**: Returns proper error for unauthorized access attempts
+- **Seeded Memberships**: Demo users have memberships across 3 communities with admin/member roles
 
 ## External Dependencies
 
