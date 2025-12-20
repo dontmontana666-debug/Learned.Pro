@@ -31,7 +31,9 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { User, Connection } from "@shared/schema";
+import type { User } from "@shared/schema";
+
+type ConnectionStatus = Record<string, boolean>;
 
 const postFormSchema = z.object({
   title: z.string().optional(),
@@ -61,10 +63,6 @@ interface CreatePostFormProps {
   isLoading?: boolean;
 }
 
-interface ConnectionWithUser extends Connection {
-  following?: User;
-}
-
 export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
   const [showTitle, setShowTitle] = useState(false);
   const [privacyLevel, setPrivacyLevel] = useState<PrivacyLevel>("public");
@@ -73,7 +71,7 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
   const [taggedUserIds, setTaggedUserIds] = useState<string[]>([]);
   const [showTagModal, setShowTagModal] = useState(false);
 
-  const { data: connections } = useQuery<ConnectionWithUser[]>({
+  const { data: connections } = useQuery<ConnectionStatus>({
     queryKey: ["/api/connections"],
   });
 
@@ -82,7 +80,7 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
   });
 
   const friends = members?.filter(member => 
-    Array.isArray(connections) && connections.some(conn => conn.followingId === member.id)
+    connections && connections[member.id]
   ) || [];
 
   const taggedMembers = members?.filter(member => taggedUserIds.includes(member.id)) || [];
