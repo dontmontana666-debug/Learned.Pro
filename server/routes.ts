@@ -1678,6 +1678,40 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
     }
   });
 
+  // User's Memberships (communities they belong to)
+  app.get("/api/users/:userId/memberships", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      const memberships = await storage.getUserMemberships(userId);
+      const communities = await storage.getAllCommunities();
+      const communityMap = new Map(communities.map(c => [c.id, c]));
+      
+      const membershipsWithCommunities = memberships.map(m => ({
+        ...m,
+        community: communityMap.get(m.communityId) || null,
+      }));
+      
+      res.json(membershipsWithCommunities);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user memberships" });
+    }
+  });
+
+  // Communities owned by user (where user is creator)
+  app.get("/api/users/:userId/owned-communities", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      const communities = await storage.getAllCommunities();
+      const ownedCommunities = communities.filter(c => c.creatorId === userId);
+      
+      res.json(ownedCommunities);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch owned communities" });
+    }
+  });
+
   // User Contributions per Community
   app.get("/api/users/:userId/contributions", async (req, res) => {
     try {

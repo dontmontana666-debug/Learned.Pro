@@ -15,13 +15,15 @@ import {
   BreadcrumbSeparator, 
   BreadcrumbPage 
 } from "@/components/ui/breadcrumb";
-import { ArrowLeft, BookOpen, MessageSquare, UserPlus, UserCheck, Mail, Calendar, Home, Edit, Settings, User as UserIcon, Trophy, Activity } from "lucide-react";
+import { ArrowLeft, BookOpen, MessageSquare, UserPlus, UserCheck, Mail, Calendar, Home, Edit, Settings, User as UserIcon, Trophy, Activity, Info, Link as LinkIcon, Circle } from "lucide-react";
+import { SiInstagram } from "react-icons/si";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, subDays, eachDayOfInterval, isSameDay } from "date-fns";
-import type { User, Post, Class, ActivityLog, MemberPoints, MemberLevel } from "@shared/schema";
+import { useIsMobile } from "@/hooks/use-mobile";
+import type { User, Post, Class, ActivityLog, MemberPoints, MemberLevel, Community, Membership } from "@shared/schema";
 
 interface MemberWithDetails extends User {
   postsCount: number;
@@ -43,6 +45,7 @@ export default function MemberProfile() {
   const { selectedCommunity } = useCommunity();
   const currentUserId = "user-1";
   const communityId = selectedCommunity?.id || "community-1";
+  const isMobile = useIsMobile();
 
   const { data: member, isLoading, error } = useQuery<MemberWithDetails>({
     queryKey: ["/api/members", id],
@@ -78,6 +81,24 @@ export default function MemberProfile() {
       return res.json();
     },
     enabled: !!communityId,
+  });
+
+  const { data: userMemberships = [] } = useQuery<(Membership & { community: Community })[]>({
+    queryKey: ["/api/users", id, "memberships"],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}/memberships`);
+      return res.json();
+    },
+    enabled: !!id,
+  });
+
+  const { data: ownedCommunities = [] } = useQuery<Community[]>({
+    queryKey: ["/api/users", id, "owned-communities"],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}/owned-communities`);
+      return res.json();
+    },
+    enabled: !!id,
   });
 
   const isConnected = id ? connections?.[id] ?? false : false;
@@ -139,6 +160,7 @@ export default function MemberProfile() {
 
   const currentLevel = levels.find(l => l.level === (memberPoints?.level || 1));
   const nextLevel = levels.find(l => l.level === (memberPoints?.level || 1) + 1);
+  const pointsToNextLevel = nextLevel ? nextLevel.pointsRequired - (memberPoints?.points || 0) : 0;
   const progressToNextLevel = nextLevel && memberPoints 
     ? Math.min(100, (((memberPoints.points || 0) - (currentLevel?.pointsRequired || 0)) / (nextLevel.pointsRequired - (currentLevel?.pointsRequired || 0))) * 100)
     : 100;
@@ -181,7 +203,31 @@ export default function MemberProfile() {
     return date.toLocaleDateString();
   };
 
+  const formatJoinDate = (dateString?: string) => {
+    if (!dateString) return "Member";
+    const date = new Date(dateString);
+    return `Joined ${format(date, "MMM yyyy")}`;
+  };
+
   if (isLoading) {
+    if (isMobile) {
+      return (
+        <div className="px-4 py-6">
+          <div className="flex flex-col items-center">
+            <Skeleton className="h-24 w-24 rounded-full mb-4" />
+            <Skeleton className="h-5 w-32 mb-2" />
+            <Skeleton className="h-4 w-24 mb-2" />
+            <Skeleton className="h-6 w-40 mb-2" />
+            <Skeleton className="h-4 w-28 mb-4" />
+            <Skeleton className="h-16 w-full mb-4" />
+            <div className="flex gap-2 w-full">
+              <Skeleton className="h-10 flex-1" />
+              <Skeleton className="h-10 flex-1" />
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
@@ -225,6 +271,332 @@ export default function MemberProfile() {
             </Link>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <div className="px-4 py-6" data-testid="mobile-member-profile">
+        {isCurrentUser && (
+          <div className="flex items-center gap-2 mb-4 p-3 rounded-lg bg-primary/10 text-primary border border-primary/20" data-testid="own-profile-indicator-mobile">
+            <UserIcon className="h-4 w-4" />
+            <span className="text-sm font-medium">This is your profile</span>
+          </div>
+        )}
+
+        <div className="flex flex-col items-center text-center" data-testid="mobile-header-section">
+          <div className="relative mb-3">
+            <Avatar className="h-24 w-24" data-testid="mobile-avatar">
+              <AvatarImage src={member.avatar || undefined} />
+              <AvatarFallback className="bg-primary text-primary-foreground text-3xl font-bold">
+                {member.displayName.split(" ").map(n => n[0]).join("")}
+              </AvatarFallback>
+            </Avatar>
+            <div 
+              className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground text-xs font-bold rounded-full h-7 w-7 flex items-center justify-center border-2 border-background"
+              data-testid="mobile-level-badge"
+            >
+              {memberPoints?.level || 1}
+            </div>
+          </div>
+
+          <p className="text-sm font-semibold text-primary mb-1" data-testid="mobile-level-text">
+            Level {memberPoints?.level || 1} - {currentLevel?.name || "Action Taker"}
+          </p>
+          
+          {nextLevel && (
+            <div className="flex items-center gap-1 text-xs text-muted-foreground mb-3" data-testid="mobile-points-to-level">
+              <span>{pointsToNextLevel} points to level up</span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs">Earn points by contributing to the community</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          )}
+
+          <h1 className="text-xl font-heading font-bold mb-1" data-testid="mobile-member-name">
+            {member.displayName}
+          </h1>
+          
+          <p className="text-sm text-muted-foreground mb-2" data-testid="mobile-username">
+            @{member.username}
+          </p>
+
+          {member.bio && (
+            <p className="text-sm text-muted-foreground mb-4 max-w-xs" data-testid="mobile-member-bio">
+              {member.bio}
+            </p>
+          )}
+        </div>
+
+        <div className="flex gap-2 mb-6" data-testid="mobile-action-buttons">
+          {isCurrentUser ? (
+            <>
+              <Link href="/settings" className="flex-1">
+                <Button variant="outline" className="w-full gap-2" data-testid="mobile-button-edit-profile">
+                  <Edit className="h-4 w-4" />
+                  EDIT PROFILE
+                </Button>
+              </Link>
+              <Link href="/settings" className="flex-1">
+                <Button variant="outline" className="w-full gap-2" data-testid="mobile-button-settings">
+                  <Settings className="h-4 w-4" />
+                  SETTINGS
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Button 
+                variant="outline"
+                className="flex-1 gap-2" 
+                onClick={handleConnectionToggle}
+                disabled={isConnectionLoading}
+                data-testid="mobile-button-follow"
+              >
+                {isConnected ? (
+                  <>
+                    <UserCheck className="h-4 w-4" />
+                    FOLLOWING
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="h-4 w-4" />
+                    FOLLOW
+                  </>
+                )}
+              </Button>
+              <Button 
+                variant="outline" 
+                className="flex-1 gap-2" 
+                onClick={handleMessageClick}
+                data-testid="mobile-button-chat"
+              >
+                <MessageSquare className="h-4 w-4" />
+                CHAT
+              </Button>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground mb-6" data-testid="mobile-status-section">
+          <div className="flex items-center gap-1.5" data-testid="mobile-online-status">
+            <Circle className="h-2.5 w-2.5 fill-green-500 text-green-500" />
+            <span>Online</span>
+          </div>
+          <div className="flex items-center gap-1.5" data-testid="mobile-join-date">
+            <Calendar className="h-4 w-4" />
+            <span>{formatJoinDate(member.createdAt || undefined)}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 mb-6 text-center" data-testid="mobile-stats-grid">
+          <div data-testid="mobile-stat-contributions">
+            <p className="text-lg font-bold text-foreground">{memberPoints?.contributions || 0}</p>
+            <p className="text-xs text-muted-foreground">Contributions</p>
+          </div>
+          <div data-testid="mobile-stat-followers">
+            <p className="text-lg font-bold text-foreground">{member.followersCount || 0}</p>
+            <p className="text-xs text-muted-foreground">Followers</p>
+          </div>
+          <div data-testid="mobile-stat-following">
+            <p className="text-lg font-bold text-foreground">{member.followingCount || 0}</p>
+            <p className="text-xs text-muted-foreground">Following</p>
+          </div>
+        </div>
+
+        {(member.websiteUrl || member.instagramUrl) && (
+          <div className="flex items-center justify-center gap-4 mb-6" data-testid="mobile-social-links">
+            {member.websiteUrl && (
+              <a 
+                href={member.websiteUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="p-2 rounded-full bg-muted"
+                data-testid="mobile-link-website"
+              >
+                <LinkIcon className="h-5 w-5 text-muted-foreground" />
+              </a>
+            )}
+            {member.instagramUrl && (
+              <a 
+                href={member.instagramUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="p-2 rounded-full bg-muted"
+                data-testid="mobile-link-instagram"
+              >
+                <SiInstagram className="h-5 w-5 text-muted-foreground" />
+              </a>
+            )}
+          </div>
+        )}
+
+        <div className="mb-6" data-testid="mobile-activity-section">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-base font-semibold">Activity</h2>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button className="text-xs text-muted-foreground flex items-center gap-1" data-testid="mobile-activity-tooltip">
+                  What is this?
+                  <Info className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <p className="text-xs">This heatmap shows daily contribution activity. Darker squares mean more contributions that day.</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          
+          <div className="flex flex-wrap gap-1" data-testid="mobile-contribution-heatmap">
+            {last90Days.map((day, idx) => {
+              const count = getActivityForDay(day);
+              return (
+                <Tooltip key={idx}>
+                  <TooltipTrigger>
+                    <div
+                      className={`w-3 h-3 rounded-sm ${getActivityColor(count)} cursor-default`}
+                      data-testid={`mobile-activity-day-${idx}`}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p className="text-xs">
+                      {format(day, "MMM d, yyyy")}: {count} contribution{count !== 1 ? "s" : ""}
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
+          </div>
+          
+          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground" data-testid="mobile-activity-legend">
+            <span>Less</span>
+            <div className="flex gap-0.5">
+              <div className="w-3 h-3 rounded-sm bg-muted" />
+              <div className="w-3 h-3 rounded-sm bg-primary/30" />
+              <div className="w-3 h-3 rounded-sm bg-primary/50" />
+              <div className="w-3 h-3 rounded-sm bg-primary/70" />
+              <div className="w-3 h-3 rounded-sm bg-primary" />
+            </div>
+            <span>More</span>
+          </div>
+        </div>
+
+        {activityLogs.length > 0 && (
+          <div className="mb-6" data-testid="mobile-recent-activity">
+            <h2 className="text-base font-semibold mb-3">Recent Activity</h2>
+            <div className="space-y-3">
+              {activityLogs.slice(0, 5).map((log) => (
+                <div key={log.id} className="flex items-center gap-3 text-sm" data-testid={`mobile-activity-item-${log.id}`}>
+                  <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
+                  <span className="flex-1">
+                    {log.activityType === "post_created" && "Created a post"}
+                    {log.activityType === "comment_added" && "Added a comment"}
+                    {log.activityType === "course_completed" && "Completed a class"}
+                    {log.activityType === "like_given" && "Liked a post"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    +{log.points || 0} pts
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {ownedCommunities.length > 0 && (
+          <div className="mb-6" data-testid="mobile-owned-communities">
+            <h2 className="text-base font-semibold mb-3">Owned by {member.displayName.split(" ")[0]}</h2>
+            <div className="space-y-4">
+              {ownedCommunities.map((community) => (
+                <div key={community.id} className="border-b border-border pb-4 last:border-b-0" data-testid={`owned-community-${community.id}`}>
+                  <div className="flex items-start gap-3 mb-2">
+                    <Avatar className="h-10 w-10 rounded-md">
+                      {community.icon ? (
+                        <AvatarImage src={community.icon} className="rounded-md" />
+                      ) : (
+                        <AvatarFallback className="rounded-md bg-primary text-primary-foreground font-bold">
+                          {community.name.substring(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium text-sm">{community.name}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {(community.memberCount || 0).toLocaleString()} members
+                        {community.accessType === "paid" && community.monthlyPrice
+                          ? ` - Rs.${community.monthlyPrice}/m`
+                          : " - Free"}
+                      </p>
+                    </div>
+                  </div>
+                  {community.description && (
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{community.description}</p>
+                  )}
+                  <Link href={`/community/${community.id}`}>
+                    <Button variant="outline" className="w-full" data-testid={`button-view-community-${community.id}`}>
+                      VIEW
+                    </Button>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {userMemberships.length > 0 && (
+          <div className="mb-6" data-testid="mobile-memberships">
+            <h2 className="text-base font-semibold mb-3">
+              Memberships ({userMemberships.filter(m => 
+                selectedCommunity && m.communityId === selectedCommunity.id
+              ).length > 0 ? `${userMemberships.filter(m => 
+                selectedCommunity && m.communityId === selectedCommunity.id
+              ).length} in common` : userMemberships.length})
+            </h2>
+            <div className="space-y-3">
+              {userMemberships.map((membership) => (
+                <Link key={membership.id} href={`/community/${membership.communityId}`}>
+                  <div className="flex items-center gap-3 hover-elevate cursor-pointer p-2 -mx-2 rounded-md" data-testid={`membership-${membership.id}`}>
+                    <Avatar className="h-9 w-9 rounded-md">
+                      {membership.community?.icon ? (
+                        <AvatarImage src={membership.community.icon} className="rounded-md" />
+                      ) : (
+                        <AvatarFallback className="rounded-md bg-primary text-primary-foreground text-xs font-bold">
+                          {membership.community?.name?.substring(0, 2).toUpperCase() || "?"}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium text-sm truncate">{membership.community?.name || "Unknown"}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {((membership.community?.memberCount) || 0).toLocaleString()} members
+                        {membership.community?.accessType === "paid" && membership.community?.monthlyPrice
+                          ? ` - Rs.${membership.community.monthlyPrice}/m`
+                          : " - Free"}
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mb-6 border-t border-border pt-4" data-testid="mobile-community-contributions">
+          <p className="text-sm text-muted-foreground mb-2">
+            {activityLogs.filter(log => log.communityId === communityId).length} contributions to {selectedCommunity?.name || "this community"}
+          </p>
+          {activityLogs.filter(log => log.communityId === communityId).length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {member.displayName} hasn't contributed to {selectedCommunity?.name || "this community"} yet.
+            </p>
+          )}
+        </div>
       </div>
     );
   }

@@ -15,6 +15,10 @@ export const users = pgTable("users", {
   role: text("role").default("member"),
   tagPreference: text("tag_preference").default("friends"), // friends, anyone, admin_only
   isPrivate: boolean("is_private").default(false), // if true, connections require approval
+  location: text("location"), // user's location (city, country)
+  createdAt: text("created_at"), // when user joined the platform
+  websiteUrl: text("website_url"), // personal website
+  instagramUrl: text("instagram_url"), // social media links
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
