@@ -475,8 +475,8 @@ export default function PostDetail() {
               Share this post with others by copying the link below.
             </p>
             <div className="flex items-center gap-2">
-              <div className="flex-1 p-3 bg-muted rounded-md text-sm font-mono overflow-hidden">
-                <span className="block truncate">{window.location.origin}/posts/{id}</span>
+              <div className="flex-1 p-3 bg-muted rounded-md text-sm font-mono overflow-hidden flex items-center">
+                <span className="truncate">{window.location.origin}/posts/{id}</span>
               </div>
               <Button onClick={copyPermalink} variant={copied ? "default" : "outline"} className="shrink-0 gap-2" data-testid="button-copy-link">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
