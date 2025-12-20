@@ -56,10 +56,17 @@ interface CreateCourseModalProps {
   communityId?: string;
 }
 
+interface CategorySuggestion {
+  label: string;
+  category: string;
+  count: number;
+  isMixed: boolean;
+}
+
 export function CreateCourseModal({ children, communityId }: CreateCourseModalProps) {
   const [open, setOpen] = useState(false);
   const [categoryInput, setCategoryInput] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<CategorySuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -98,16 +105,15 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
       try {
         const response = await apiRequest("POST", "/api/suggest-categories", {
           query: categoryInput,
-          existingCategories: defaultCategories,
         });
         const data = await response.json();
         setSuggestions(data.suggestions || []);
         setShowSuggestions(true);
         setSelectedIndex(-1);
       } catch {
-        const filtered = defaultCategories.filter(cat =>
-          cat.toLowerCase().includes(categoryInput.toLowerCase())
-        );
+        const filtered = defaultCategories
+          .filter(cat => cat.toLowerCase().includes(categoryInput.toLowerCase()))
+          .map(cat => ({ label: cat, category: cat, count: 0, isMixed: false }));
         setSuggestions(filtered);
         setShowSuggestions(filtered.length > 0);
       } finally {
@@ -155,9 +161,9 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
     }
   };
 
-  const selectCategory = (category: string) => {
-    setCategoryInput(category);
-    form.setValue("category", category);
+  const selectCategory = (suggestion: CategorySuggestion) => {
+    setCategoryInput(suggestion.category);
+    form.setValue("category", suggestion.category);
     setShowSuggestions(false);
     setSelectedIndex(-1);
   };
@@ -312,7 +318,7 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                         >
                           {suggestions.map((suggestion, index) => (
                             <button
-                              key={suggestion}
+                              key={suggestion.category}
                               type="button"
                               className={`w-full px-3 py-2 text-left text-sm hover-elevate ${
                                 index === selectedIndex ? "bg-accent" : ""
@@ -320,7 +326,17 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                               onClick={() => selectCategory(suggestion)}
                               data-testid={`suggestion-category-${index}`}
                             >
-                              {suggestion}
+                              <span className="flex items-center justify-between gap-2">
+                                <span className={suggestion.isMixed ? "text-primary" : ""}>
+                                  {suggestion.category}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  {suggestion.isMixed 
+                                    ? `${suggestion.count} combined`
+                                    : `${suggestion.count} course${suggestion.count !== 1 ? 's' : ''}`
+                                  }
+                                </span>
+                              </span>
                             </button>
                           ))}
                         </div>
