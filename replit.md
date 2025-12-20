@@ -150,3 +150,22 @@ Preferred communication style: Simple, everyday language.
   - "Request to Join" button for invite-only communities
   - "Subscribe" button for paid communities
   - Buttons open join modal without navigating away
+
+### Course Discovery and Enrollment Flow
+- **Navigation Structure**:
+  - "My Courses" (/my-courses): Default courses view showing enrolled courses
+  - "Explore Courses" (/courses): Browse all available courses for discovery
+  - "Create Course" (/courses/create): Course creation with community selection
+- **Enrollment Gating**:
+  - Course cards show "Join Community" button for courses from non-member communities
+  - Course cards show "Enroll" button for courses from user's communities
+  - Course detail page shows "Join Community First" prompt with JoinCommunityModal
+  - API allows viewing all courses, enrollment gated by membership check on POST /api/courses/:id/enroll
+- **Course Creation Permissions**:
+  - Create Course page shows admin communities with "Admin" badge
+  - Member-only communities shown but disabled with explanation
+  - Only admins can create courses in their communities
+- **API Updates**:
+  - GET /api/courses: Returns all courses for discovery (removed membership filter)
+  - GET /api/courses/:id: Returns course details for discovery (removed membership filter)
+  - POST /api/courses/:id/enroll: Validates community membership before enrollment
