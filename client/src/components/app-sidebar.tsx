@@ -27,50 +27,16 @@ import {
   BookOpen,
   MessageSquare,
   Users,
-  Settings,
-  LogOut,
   GraduationCap,
   Plus,
   LayoutGrid,
-  Leaf,
-  Gem,
-  Code,
-  Plane,
-  Megaphone,
   User,
   Mail,
   Settings as SettingsIcon,
   LogOut as LogOutIcon,
   Check,
-  ArrowRight,
-  TreePalm,
-  Shirt,
-  Fish,
-  HardHat,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-
-interface IndustryGroup {
-  id: string;
-  slug: string;
-  name: string;
-  icon: string;
-  memberCount: number;
-  isVerified: boolean;
-}
-
-interface GroupMembership {
-  id: string;
-  userId: string;
-  groupId: string;
-  joinedAt: string;
-  status: string;
-}
-
-const iconMap: Record<string, any> = {
-  Leaf, Gem, Code, Plane, Megaphone, GraduationCap, TreePalm, Shirt, Fish, HardHat
-};
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
@@ -100,20 +66,6 @@ export function AppSidebar() {
 
   const searchParams = new URLSearchParams(searchString);
   const activeCommunity = searchParams.get("community");
-
-  // Fetch all industry groups
-  const { data: allGroups } = useQuery<IndustryGroup[]>({
-    queryKey: ["/api/groups"],
-  });
-
-  // Fetch user's group memberships
-  const { data: memberships } = useQuery<GroupMembership[]>({
-    queryKey: ["/api/group-memberships"],
-  });
-
-  // Get groups the user has joined
-  const joinedGroupIds = new Set(memberships?.map(m => m.groupId) || []);
-  const joinedGroups = allGroups?.filter(g => joinedGroupIds.has(g.id)) || [];
 
   const handleCreatePost = () => {
     if (location !== "/") {
@@ -270,61 +222,6 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <CreateCommunityModal />
               </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup className="mt-6">
-          <div className="flex items-center justify-between mb-2">
-            <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0">
-              My Industry Groups
-            </SidebarGroupLabel>
-            <Link href="/groups">
-              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs gap-1" data-testid="link-explore-groups">
-                Explore
-                <ArrowRight className="h-3 w-3" />
-              </Button>
-            </Link>
-          </div>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {joinedGroups.length > 0 ? (
-                joinedGroups.map((group) => {
-                  const IconComponent = iconMap[group.icon] || Users;
-                  const isActive = location === `/groups/${group.slug}`;
-                  return (
-                    <SidebarMenuItem key={group.id}>
-                      <SidebarMenuButton 
-                        asChild
-                        className={isActive ? "bg-primary/10 border border-primary/20" : ""}
-                      >
-                        <Link 
-                          href={`/groups/${group.slug}`}
-                          data-testid={`group-${group.slug}`}
-                        >
-                          <IconComponent className="h-5 w-5" />
-                          <span className="font-medium text-sm flex-1">{group.name}</span>
-                          {group.isVerified && (
-                            <Badge variant="outline" className="text-xs px-1">V</Badge>
-                          )}
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })
-              ) : (
-                <SidebarMenuItem>
-                  <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-                    <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p>No groups joined yet</p>
-                    <Link href="/groups">
-                      <Button variant="outline" size="sm" className="mt-2" data-testid="button-browse-groups">
-                        Browse Groups
-                      </Button>
-                    </Link>
-                  </div>
-                </SidebarMenuItem>
-              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
