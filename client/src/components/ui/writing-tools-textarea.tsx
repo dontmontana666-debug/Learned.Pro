@@ -101,7 +101,7 @@ export function WritingToolsTextarea({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={cn("pr-10", className)}
+        className={cn("pr-10 custom-scrollbar", className)}
         disabled={disabled || isLoading}
         rows={rows}
         data-testid={testId}
