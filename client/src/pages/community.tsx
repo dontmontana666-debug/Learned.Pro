@@ -55,86 +55,103 @@ export default function CommunityPage() {
     enabled: !!communityId,
   });
 
+  const isMember = memberships?.some(m => m.communityId === communityId);
+
   const { data: posts = [] } = useQuery<PostWithAuthor[]>({
     queryKey: ["/api/posts", communityId],
     queryFn: async () => {
       const res = await fetch(`/api/posts?communityId=${communityId}`);
+      if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: courses = [] } = useQuery<Course[]>({
     queryKey: ["/api/courses", communityId],
     queryFn: async () => {
       const res = await fetch(`/api/courses?communityId=${communityId}`);
+      if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: events = [] } = useQuery<CommunityEvent[]>({
     queryKey: ["/api/communities", communityId, "events"],
     queryFn: async () => {
       const res = await fetch(`/api/communities/${communityId}/events`);
+      if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: categories = [] } = useQuery<PostCategory[]>({
     queryKey: ["/api/communities", communityId, "categories"],
     queryFn: async () => {
       const res = await fetch(`/api/communities/${communityId}/categories`);
+      if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: levels = [] } = useQuery<MemberLevel[]>({
     queryKey: ["/api/communities", communityId, "levels"],
     queryFn: async () => {
       const res = await fetch(`/api/communities/${communityId}/levels`);
+      if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: leaderboard = [] } = useQuery<LeaderboardEntry[]>({
     queryKey: ["/api/communities", communityId, "leaderboard", leaderboardPeriod],
     queryFn: async () => {
       const res = await fetch(`/api/communities/${communityId}/leaderboard?period=${leaderboardPeriod}`);
+      if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: myPoints } = useQuery<MemberPoints>({
     queryKey: ["/api/communities", communityId, "members", "user-1", "points"],
     queryFn: async () => {
       const res = await fetch(`/api/communities/${communityId}/members/user-1/points`);
+      if (!res.ok) return undefined;
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: checklist = [] } = useQuery<ChecklistItem[]>({
     queryKey: ["/api/communities", communityId, "checklist"],
     queryFn: async () => {
       const res = await fetch(`/api/communities/${communityId}/checklist`);
+      if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!communityId,
+    enabled: !!communityId && isMember,
   });
 
   const { data: users = [] } = useQuery<User[]>({
     queryKey: ["/api/users"],
   });
 
-  const pinnedPosts = posts.filter(p => p.isPinned);
-  const regularPosts = posts.filter(p => !p.isPinned);
+  const displayCommunity = community || selectedCommunity;
 
-  const upcomingEvent = events.find(e => new Date(e.eventDate) >= new Date());
+  // Guard: ensure arrays are always valid before operations
+  const safePosts = Array.isArray(posts) ? posts : [];
+  const safeEvents = Array.isArray(events) ? events : [];
+  const safeLevels = Array.isArray(levels) ? levels : [];
+
+  const pinnedPosts = safePosts.filter(p => p.isPinned);
+  const regularPosts = safePosts.filter(p => !p.isPinned);
+
+  const upcomingEvent = safeEvents.find(e => new Date(e.eventDate) >= new Date());
 
   const calendarDays = eachDayOfInterval({
     start: startOfMonth(currentMonth),
@@ -142,19 +159,61 @@ export default function CommunityPage() {
   });
 
   const getEventsForDay = (day: Date) => {
-    return events.filter(e => isSameDay(new Date(e.eventDate), day));
+    return safeEvents.filter(e => isSameDay(new Date(e.eventDate), day));
   };
 
-  const currentLevel = levels.find(l => l.level === (myPoints?.level || 1));
-  const nextLevel = levels.find(l => l.level === (myPoints?.level || 1) + 1);
+  const currentLevel = safeLevels.find(l => l.level === (myPoints?.level || 1));
+  const nextLevel = safeLevels.find(l => l.level === (myPoints?.level || 1) + 1);
   const pointsToNextLevel = nextLevel ? nextLevel.pointsRequired - (myPoints?.points || 0) : 0;
-
-  const displayCommunity = community || selectedCommunity;
 
   if (!displayCommunity) {
     return (
       <div className="flex items-center justify-center h-64">
         <Skeleton className="h-8 w-48" />
+      </div>
+    );
+  }
+
+  if (!isMember) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div className="flex items-center gap-4">
+          <Avatar className="h-16 w-16">
+            <AvatarImage src={displayCommunity.icon || undefined} />
+            <AvatarFallback className="bg-primary/10 text-primary text-2xl font-semibold">
+              {displayCommunity.name.charAt(0)}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <h1 className="text-2xl font-bold" data-testid="text-community-name">{displayCommunity.name}</h1>
+            <p className="text-muted-foreground">{displayCommunity.category}</p>
+          </div>
+        </div>
+        
+        <Card>
+          <CardContent className="py-8 text-center space-y-4">
+            <Users className="h-12 w-12 mx-auto text-muted-foreground" />
+            <div>
+              <h2 className="text-xl font-semibold mb-2">Join this community</h2>
+              <p className="text-muted-foreground mb-4">
+                {displayCommunity.description}
+              </p>
+              <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground mb-6">
+                <span>{displayCommunity.memberCount?.toLocaleString() || 0} members</span>
+                <span>{displayCommunity.language || "English"}</span>
+              </div>
+              {displayCommunity.monthlyPrice ? (
+                <Button size="lg" data-testid="button-join-community">
+                  Join for LKR {displayCommunity.monthlyPrice.toLocaleString()}/month
+                </Button>
+              ) : (
+                <Button size="lg" data-testid="button-join-community">
+                  Join Community (Free)
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
