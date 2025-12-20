@@ -156,10 +156,10 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* My Communities Section - Always visible after navigation */}
+        {/* Communities Section */}
         <SidebarGroup className="mt-3">
           <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
-            My Communities
+            Communities
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -197,17 +197,6 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                 );
               })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* Communities Section */}
-        <SidebarGroup className="mt-3">
-          <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
-            Communities
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
               <SidebarMenuItem>
                 <CreateCommunityModal fullWidth />
               </SidebarMenuItem>
@@ -220,6 +209,18 @@ export function AppSidebar() {
                   >
                     <Compass className="h-4 w-4" />
                     Discover Communities
+                  </Button>
+                </Link>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <Link href="/classes/create" className="w-full">
+                  <Button 
+                    variant="outline"
+                    className="w-full gap-2 justify-start"
+                    data-testid="button-create-class-sidebar"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Create Class
                   </Button>
                 </Link>
               </SidebarMenuItem>
@@ -238,41 +239,6 @@ export function AppSidebar() {
             Create Post
           </Button>
         </div>
-
-        {/* Classes Section */}
-        <SidebarGroup className="mt-3">
-          <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
-            Classes
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <Link href="/classes/create" className="w-full">
-                  <Button 
-                    variant="outline"
-                    className="w-full gap-2 justify-start"
-                    data-testid="button-create-class-sidebar"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Create Class
-                  </Button>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/explore-classes" className="w-full">
-                  <Button 
-                    variant="outline" 
-                    className="w-full gap-2 justify-start"
-                    data-testid="button-explore-classes"
-                  >
-                    <Compass className="h-4 w-4" />
-                    Explore Classes
-                  </Button>
-                </Link>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter className="p-4 border-t border-sidebar-border">

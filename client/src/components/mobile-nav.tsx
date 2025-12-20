@@ -3,7 +3,7 @@ import { Home, BookOpen, MessageSquare, Users, Plus, Mail } from "lucide-react";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
-  { title: "Classes", href: "/explore-classes", icon: BookOpen },
+  { title: "My Classes", href: "/my-classes", icon: BookOpen },
   { title: "Post", href: "#", icon: Plus, isAction: true },
   { title: "Messages", href: "/messages", icon: Mail },
   { title: "Members", href: "/members", icon: Users },

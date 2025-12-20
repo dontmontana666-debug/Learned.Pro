@@ -3,9 +3,10 @@ import { ClassCard } from "@/components/class-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Plus, Compass } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { BookOpen, Users } from "lucide-react";
 import { Link } from "wouter";
-import type { Class, User, Enrollment } from "@shared/schema";
+import type { Class, User, Enrollment, Community } from "@shared/schema";
 
 interface ClassWithCreator extends Class {
   creator: User;
@@ -20,8 +21,30 @@ export default function MyClasses() {
     queryKey: ["/api/classes"],
   });
 
-  const enrolledClassIds = new Set(enrollments?.map(e => e.classId) || []);
-  const enrolledClasses = allClasses?.filter(classItem => enrolledClassIds.has(classItem.id)) || [];
+  const { data: communities } = useQuery<Community[]>({
+    queryKey: ["/api/communities"],
+  });
+
+  const enrollmentMap = new Map(enrollments?.map(e => [e.classId, e]) || []);
+  const enrolledClasses = allClasses?.filter(classItem => enrollmentMap.has(classItem.id)) || [];
+
+  const classesByCommunity = enrolledClasses.reduce((acc, classItem) => {
+    const communityId = classItem.communityId;
+    if (!acc[communityId]) {
+      acc[communityId] = [];
+    }
+    acc[communityId].push(classItem);
+    return acc;
+  }, {} as Record<string, ClassWithCreator[]>);
+
+  const getCommunityName = (communityId: string) => {
+    return communities?.find(c => c.id === communityId)?.name || "Unknown Community";
+  };
+
+  const getEnrollmentProgress = (classId: string) => {
+    const enrollment = enrollmentMap.get(classId);
+    return enrollment?.progress ?? 0;
+  };
 
   const isLoading = isLoadingEnrollments || isLoadingClasses;
 
@@ -31,16 +54,8 @@ export default function MyClasses() {
         <div>
           <h1 className="font-heading text-2xl font-bold mb-1">My Classes</h1>
           <p className="text-muted-foreground">
-            Classes you're enrolled in
+            Track your learning progress across all your enrolled classes
           </p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/explore-classes">
-            <Button variant="outline" className="gap-2" data-testid="button-explore-classes">
-              <Compass className="h-4 w-4" />
-              Explore Classes
-            </Button>
-          </Link>
         </div>
       </div>
 
@@ -67,25 +82,42 @@ export default function MyClasses() {
             </div>
             <h2 className="text-xl font-semibold mb-2">No classes yet</h2>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              You haven't enrolled in any classes yet. Explore classes to find ones that interest you and start learning!
+              You haven't enrolled in any classes yet. Join a community and explore the Classroom tab to find classes that interest you!
             </p>
-            <Link href="/explore-classes">
-              <Button className="gap-2" data-testid="button-browse-classes">
-                <Compass className="h-4 w-4" />
-                Explore Classes
+            <Link href="/discover">
+              <Button className="gap-2" data-testid="button-discover-communities">
+                <Users className="h-4 w-4" />
+                Discover Communities
               </Button>
             </Link>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {enrolledClasses.map((classItem) => (
-            <ClassCard
-              key={classItem.id}
-              classData={classItem}
-              creator={classItem.creator}
-              isEnrolled={true}
-            />
+        <div className="space-y-8">
+          {Object.entries(classesByCommunity).map(([communityId, classes]) => (
+            <div key={communityId}>
+              <div className="flex items-center gap-2 mb-4">
+                <Link href={`/community/${communityId}`}>
+                  <h2 className="font-heading text-lg font-semibold hover:text-primary transition-colors cursor-pointer" data-testid={`community-heading-${communityId}`}>
+                    {getCommunityName(communityId)}
+                  </h2>
+                </Link>
+                <Badge variant="secondary" className="text-xs">
+                  {classes.length} {classes.length === 1 ? 'class' : 'classes'}
+                </Badge>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {classes.map((classItem) => (
+                  <ClassCard
+                    key={classItem.id}
+                    classData={classItem}
+                    creator={classItem.creator}
+                    progress={getEnrollmentProgress(classItem.id)}
+                    isEnrolled={true}
+                  />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}

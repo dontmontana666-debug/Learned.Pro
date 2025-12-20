@@ -359,7 +359,7 @@ export async function registerRoutes(
         return {
           ...user,
           postsCount: userPosts.length,
-          coursesCount: userClasses.length,
+          classesCount: userClasses.length,
         };
       });
       
@@ -487,11 +487,11 @@ export async function registerRoutes(
       res.json({
         ...user,
         postsCount: userPosts.length,
-        coursesCount: userClasses.length,
+        classesCount: userClasses.length,
         followersCount,
         followingCount,
         recentPosts: userPosts.slice(0, 5),
-        createdCourses: userClasses,
+        createdClasses: userClasses,
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch member" });
