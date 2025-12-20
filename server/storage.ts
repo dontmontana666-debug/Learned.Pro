@@ -44,6 +44,7 @@ export interface IStorage {
   getCoursesByCommunity(communityId: string): Promise<Course[]>;
   getAllCourses(): Promise<Course[]>;
   createCourse(course: InsertCourse): Promise<Course>;
+  getCourseCategoryStats(): Promise<{ category: string; count: number }[]>;
   
   // Course Modules
   getCourseModules(courseId: string): Promise<CourseModule[]>;
@@ -798,6 +799,20 @@ export class MemStorage implements IStorage {
     const course: Course = { ...insertCourse, id, modulesCount: 0, enrolledCount: 0 };
     this.courses.set(id, course);
     return course;
+  }
+
+  async getCourseCategoryStats(): Promise<{ category: string; count: number }[]> {
+    const courses = Array.from(this.courses.values());
+    const categoryCount = new Map<string, number>();
+    
+    for (const course of courses) {
+      const category = course.category;
+      categoryCount.set(category, (categoryCount.get(category) || 0) + 1);
+    }
+    
+    return Array.from(categoryCount.entries())
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count);
   }
 
   // Course Modules
