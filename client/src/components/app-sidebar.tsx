@@ -167,6 +167,18 @@ export function AppSidebar() {
                 <CreateCommunityModal fullWidth />
               </SidebarMenuItem>
               <SidebarMenuItem>
+                <Link href="/classes/create" className="w-full">
+                  <Button 
+                    variant="outline"
+                    className="w-full gap-2 justify-start"
+                    data-testid="button-create-class-sidebar"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Create Class
+                  </Button>
+                </Link>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
                 <Link href="/discover" className="w-full">
                   <Button 
                     variant="outline" 
@@ -225,8 +237,8 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Create Actions */}
-        <div className="mt-3 px-1 space-y-2">
+        {/* Create Post Button */}
+        <div className="mt-3 px-1">
           <Button 
             className="w-full gap-2 font-semibold" 
             onClick={handleCreatePost}
@@ -235,16 +247,6 @@ export function AppSidebar() {
             <Plus className="h-4 w-4" />
             Create Post
           </Button>
-          <Link href="/classes/create" className="w-full block">
-            <Button 
-              variant="outline"
-              className="w-full gap-2 justify-start"
-              data-testid="button-create-class-sidebar"
-            >
-              <Plus className="h-4 w-4" />
-              Create Class
-            </Button>
-          </Link>
         </div>
       </SidebarContent>
 
