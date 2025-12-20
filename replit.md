@@ -127,6 +127,15 @@ The platform follows documented design guidelines with:
 - **API Endpoint**: POST `/api/suggest-categories` with query and existingCategories parameters
 - **Debounced Search**: 300ms debounce prevents excessive API calls while typing
 
+### December 20, 2024 - Global Community Switching ("TV Channel" Mode)
+- **CommunityContext**: Global context provider with localStorage persistence for selected community
+- **Sidebar Community Selector**: Clicking a community in sidebar switches the "channel" globally across all pages
+- **Content Filtering**: Feed, Courses, Discussions, and Members pages all filter by selected community
+- **"All Communities" Option**: Shows content from all user's memberships (stores "all" in localStorage)
+- **Dynamic Page Titles**: Headers update to show "{CommunityName} Feed/Courses/etc." when community selected
+- **API Query Params**: All GET endpoints accept optional ?communityId= for server-side filtering
+- **Verified Behavior**: Selecting a community filters all pages; clicking "All Communities" shows everything
+
 ## External Dependencies
 
 ### UI Libraries
@@ -147,7 +156,7 @@ The platform follows documented design guidelines with:
 ## API Endpoints
 
 ### Posts
-- `GET /api/posts` - Returns all posts with author data (supports ?tag= and ?industry= filters)
+- `GET /api/posts` - Returns all posts with author data (supports ?tag= and ?communityId= filters)
 - `POST /api/posts` - Create a new post
 - `GET /api/posts/:id` - Get single post with author and comments
 - `POST /api/posts/:id/comments` - Create a new comment on a post
@@ -156,7 +165,7 @@ The platform follows documented design guidelines with:
 - `POST /api/posts/:id/bookmark` - Toggle bookmark on a post
 
 ### Courses
-- `GET /api/courses` - Returns all courses with creator data
+- `GET /api/courses` - Returns all courses with creator data (supports ?communityId= filter)
 - `POST /api/courses` - Create a new course
 - `GET /api/courses/:id` - Get single course with creator and modules
 - `POST /api/courses/:id/enroll` - Enroll in a course
@@ -164,12 +173,12 @@ The platform follows documented design guidelines with:
 - `GET /api/enrollments` - Get current user's enrollments
 
 ### Discussions
-- `GET /api/discussions` - Returns all discussions with author data (supports ?industry= filter)
+- `GET /api/discussions` - Returns all discussions with author data (supports ?communityId= filter)
 - `POST /api/discussions` - Create a new discussion
 - `GET /api/discussions/:id` - Get single discussion with author and comments
 
 ### Members
-- `GET /api/members` - Returns all members with activity stats
+- `GET /api/members` - Returns all members with activity stats (supports ?communityId= filter)
 - `GET /api/members/:id` - Get single member with posts, courses, follower counts
 - `POST /api/members/:id/follow` - Follow a member
 - `POST /api/members/:id/unfollow` - Unfollow a member
