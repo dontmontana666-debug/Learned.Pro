@@ -15,6 +15,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CreateCommunityModal } from "@/components/create-community-modal";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Home,
   BookOpen,
   MessageSquare,
@@ -29,6 +36,11 @@ import {
   Code,
   Plane,
   Megaphone,
+  User,
+  Mail,
+  Settings as SettingsIcon,
+  LogOut as LogOutIcon,
+  Check,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -137,7 +149,7 @@ export function AppSidebar() {
             <SidebarMenu>
               {navItems.map((item) => {
                 const isActive = location === item.href || 
-                  (item.href !== "/" && location.startsWith(item.href));
+                  (item.href !== "/" && location.startsWith(item.href + "/"));
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
@@ -181,33 +193,48 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton 
                   className={`w-full justify-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer ${
-                    !activeCommunity && location === "/" ? "bg-sidebar-accent" : ""
+                    !activeCommunity && location === "/" ? "bg-primary/10 border border-primary/20" : ""
                   }`}
                   onClick={() => handleCommunityClick(null)}
                   data-testid="community-all"
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground text-sm font-bold">
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-md text-sm font-bold ${
+                    !activeCommunity && location === "/" 
+                      ? "bg-primary text-primary-foreground" 
+                      : "bg-muted text-muted-foreground"
+                  }`}>
                     <LayoutGrid className="h-4 w-4" />
                   </div>
-                  <span className="font-medium text-sm">All Communities</span>
+                  <span className="font-medium text-sm flex-1">All Communities</span>
+                  {!activeCommunity && location === "/" && (
+                    <Check className="h-4 w-4 text-primary" />
+                  )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {communities.map((community) => (
-                <SidebarMenuItem key={community.id}>
-                  <SidebarMenuButton 
-                    className={`w-full justify-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer ${
-                      activeCommunity === community.id ? "bg-sidebar-accent" : ""
-                    }`}
-                    onClick={() => handleCommunityClick(community.id)}
-                    data-testid={`community-${community.id}`}
-                  >
-                    <div className={`flex h-8 w-8 items-center justify-center rounded-md ${community.color} ${community.textColor} text-sm font-bold`}>
-                      {community.shortName}
-                    </div>
-                    <span className="font-medium text-sm">{community.name}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {communities.map((community) => {
+                const isSelected = activeCommunity === community.id;
+                return (
+                  <SidebarMenuItem key={community.id}>
+                    <SidebarMenuButton 
+                      className={`w-full justify-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer ${
+                        isSelected ? "bg-primary/10 border border-primary/20" : ""
+                      }`}
+                      onClick={() => handleCommunityClick(community.id)}
+                      data-testid={`community-${community.id}`}
+                    >
+                      <div className={`flex h-8 w-8 items-center justify-center rounded-md ${community.color} ${community.textColor} text-sm font-bold ${
+                        isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-sidebar" : ""
+                      }`}>
+                        {community.shortName}
+                      </div>
+                      <span className="font-medium text-sm flex-1">{community.name}</span>
+                      {isSelected && (
+                        <Check className="h-4 w-4 text-primary" />
+                      )}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
               <SidebarMenuItem>
                 <CreateCommunityModal />
               </SidebarMenuItem>
@@ -241,38 +268,41 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-4 border-t border-sidebar-border">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={currentUser.avatar || undefined} />
-            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-              {currentUser.displayName.split(" ").map(n => n[0]).join("")}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm truncate">{currentUser.displayName}</p>
-            <p className="text-xs text-muted-foreground truncate">{currentUser.role}</p>
-          </div>
-          <div className="flex gap-1">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-8 w-8" 
-              onClick={handleSettings}
-              data-testid="button-settings"
-            >
-              <Settings className="h-4 w-4" />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-8 w-8" 
-              onClick={handleLogout}
-              data-testid="button-logout"
-            >
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <div className="flex items-center gap-3 cursor-pointer hover-elevate rounded-lg p-2 -m-2" data-testid="user-menu-trigger">
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={currentUser.avatar || undefined} />
+                <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                  {currentUser.displayName.split(" ").map(n => n[0]).join("")}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm truncate">{currentUser.displayName}</p>
+                <p className="text-xs text-muted-foreground truncate">{currentUser.role}</p>
+              </div>
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuItem onClick={() => setLocation(`/members/${currentUser.id}`)} data-testid="menu-my-profile">
+              <User className="mr-2 h-4 w-4" />
+              My Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => toast({ title: "Messages", description: "Messaging feature coming soon!" })} data-testid="menu-messages">
+              <Mail className="mr-2 h-4 w-4" />
+              Messages
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSettings} data-testid="menu-settings">
+              <SettingsIcon className="mr-2 h-4 w-4" />
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} data-testid="menu-logout">
+              <LogOutIcon className="mr-2 h-4 w-4" />
+              Logout
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarFooter>
     </Sidebar>
   );

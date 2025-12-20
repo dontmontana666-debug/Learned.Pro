@@ -6,7 +6,15 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, BookOpen, MessageSquare, UserPlus, UserCheck, Mail, Calendar } from "lucide-react";
+import { 
+  Breadcrumb, 
+  BreadcrumbList, 
+  BreadcrumbItem, 
+  BreadcrumbLink, 
+  BreadcrumbSeparator, 
+  BreadcrumbPage 
+} from "@/components/ui/breadcrumb";
+import { ArrowLeft, BookOpen, MessageSquare, UserPlus, UserCheck, Mail, Calendar, Home, Edit, Settings, User as UserIcon } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { User, Post, Course } from "@shared/schema";
@@ -95,6 +103,13 @@ export default function MemberProfile() {
 
   const isConnectionLoading = followMutation.isPending || unfollowMutation.isPending;
 
+  const handleMessageClick = () => {
+    toast({
+      title: "Message",
+      description: `Messaging ${member?.displayName} - feature coming soon!`,
+    });
+  };
+
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -160,7 +175,29 @@ export default function MemberProfile() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex flex-col gap-2 mb-6" data-testid="breadcrumb-navigation">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link href="/" className="flex items-center gap-1">
+                  <Home className="h-3.5 w-3.5" />
+                  <span>Home</span>
+                </Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link href="/members">Members</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{isCurrentUser ? "My Profile" : member.displayName}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
         <Link href="/members">
           <Button variant="ghost" className="gap-2" data-testid="button-back">
             <ArrowLeft className="h-4 w-4" />
@@ -168,6 +205,13 @@ export default function MemberProfile() {
           </Button>
         </Link>
       </div>
+
+      {isCurrentUser && (
+        <div className="flex items-center gap-2 mb-4 p-3 rounded-lg bg-primary/10 text-primary border border-primary/20" data-testid="own-profile-indicator">
+          <UserIcon className="h-4 w-4" />
+          <span className="text-sm font-medium">This is your profile. Others see it like this.</span>
+        </div>
+      )}
 
       <Card className="mb-6" data-testid={`member-profile-${member.id}`}>
         <CardContent className="pt-6">
@@ -219,31 +263,53 @@ export default function MemberProfile() {
               </div>
 
               <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
-                {!isCurrentUser && (
-                  <Button 
-                    variant={isConnected ? "secondary" : "default"}
-                    className="gap-2" 
-                    onClick={handleConnectionToggle}
-                    disabled={isConnectionLoading}
-                    data-testid="button-connect"
-                  >
-                    {isConnected ? (
-                      <>
-                        <UserCheck className="h-4 w-4" />
-                        Following
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="h-4 w-4" />
-                        Connect
-                      </>
-                    )}
-                  </Button>
+                {isCurrentUser ? (
+                  <>
+                    <Link href="/settings">
+                      <Button className="gap-2" data-testid="button-edit-profile">
+                        <Edit className="h-4 w-4" />
+                        Edit Profile
+                      </Button>
+                    </Link>
+                    <Link href="/settings">
+                      <Button variant="outline" className="gap-2" data-testid="button-settings">
+                        <Settings className="h-4 w-4" />
+                        Settings
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Button 
+                      variant={isConnected ? "secondary" : "default"}
+                      className="gap-2" 
+                      onClick={handleConnectionToggle}
+                      disabled={isConnectionLoading}
+                      data-testid="button-connect"
+                    >
+                      {isConnected ? (
+                        <>
+                          <UserCheck className="h-4 w-4" />
+                          Following
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="h-4 w-4" />
+                          Connect
+                        </>
+                      )}
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="gap-2" 
+                      onClick={handleMessageClick}
+                      data-testid="button-message"
+                    >
+                      <Mail className="h-4 w-4" />
+                      Message
+                    </Button>
+                  </>
                 )}
-                <Button variant="outline" className="gap-2" data-testid="button-message">
-                  <Mail className="h-4 w-4" />
-                  Message
-                </Button>
               </div>
             </div>
           </div>
