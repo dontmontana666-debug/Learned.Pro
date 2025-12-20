@@ -8,7 +8,16 @@ import { Button } from "@/components/ui/button";
 import { Heart, MessageCircle, Share2, Bookmark, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import type { Post, User } from "@shared/schema";
+
+const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.ogg', '.avi', '.mkv', '.m4v'];
+
+function isVideoUrl(url: string): boolean {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  return VIDEO_EXTENSIONS.some(ext => lowerUrl.includes(ext));
+}
 
 interface PostCardProps {
   post: Post & { author?: User };
@@ -210,13 +219,21 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
           </p>
           
           {post.imageUrl && (
-            <div className="mt-3 rounded-md overflow-hidden border border-border">
-              <img 
-                src={post.imageUrl} 
-                alt="Post attachment" 
-                className="max-h-80 w-full object-cover"
-                data-testid="img-post-attachment"
-              />
+            <div className="mt-3 rounded-md overflow-hidden border border-border" onClick={(e) => e.stopPropagation()}>
+              {isVideoUrl(post.imageUrl) ? (
+                <VideoPlayer 
+                  src={post.imageUrl} 
+                  className="max-h-80"
+                  data-testid="video-post-attachment"
+                />
+              ) : (
+                <img 
+                  src={post.imageUrl} 
+                  alt="Post attachment" 
+                  className="max-h-80 w-full object-cover"
+                  data-testid="img-post-attachment"
+                />
+              )}
             </div>
           )}
           

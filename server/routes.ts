@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertPostSchema, insertDiscussionSchema, insertClassSchema, insertCommunitySchema, insertCommunityEventSchema, insertMembershipSchema } from "@shared/schema";
 import OpenAI from "openai";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -31,6 +32,9 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  
+  // Register object storage routes for file uploads
+  registerObjectStorageRoutes(app);
   
   // Stats endpoint
   app.get("/api/stats", async (req, res) => {

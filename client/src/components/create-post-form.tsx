@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AISuggestInput } from "@/components/ui/ai-suggest-input";
 import { WritingToolsTextarea } from "@/components/ui/writing-tools-textarea";
-import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X, AtSign, ExternalLink } from "lucide-react";
+import { FileUpload } from "@/components/FileUpload";
+import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X, AtSign, ExternalLink, Film } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Form,
@@ -76,10 +77,11 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
   const [taggedUserIds, setTaggedUserIds] = useState<string[]>([]);
   const [showTagModal, setShowTagModal] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
-  const [showImageInput, setShowImageInput] = useState(false);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [showMediaUpload, setShowMediaUpload] = useState(false);
+  const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
   const [linkUrl, setLinkUrl] = useState("");
   const [showLinkInput, setShowLinkInput] = useState(false);
-  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const { data: connections } = useQuery<ConnectionStatus>({
     queryKey: ["/api/connections"],
@@ -110,7 +112,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
       privacyLevel,
       excludedUserIds: privacyLevel === "friends_except" ? excludedUserIds : undefined,
       taggedUserIds: taggedUserIds.length > 0 ? taggedUserIds : undefined,
-      imageUrl: imageUrl.trim() || undefined,
+      imageUrl: imageUrl.trim() || videoUrl.trim() || undefined,
       linkUrl: linkUrl.trim() || undefined,
     });
     form.reset();
@@ -119,9 +121,30 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
     setExcludedUserIds([]);
     setTaggedUserIds([]);
     setImageUrl("");
-    setShowImageInput(false);
+    setVideoUrl("");
+    setShowMediaUpload(false);
+    setMediaType(null);
     setLinkUrl("");
     setShowLinkInput(false);
+  };
+  
+  const handleMediaUpload = (objectPath: string, fileName: string, fileType: string) => {
+    const publicUrl = objectPath.startsWith("/") ? objectPath : `/${objectPath}`;
+    if (fileType.startsWith("image/")) {
+      setImageUrl(publicUrl);
+      setMediaType("image");
+    } else if (fileType.startsWith("video/")) {
+      setVideoUrl(publicUrl);
+      setMediaType("video");
+    }
+    setShowMediaUpload(false);
+  };
+  
+  const handleRemoveMedia = () => {
+    setImageUrl("");
+    setVideoUrl("");
+    setMediaType(null);
+    setShowMediaUpload(false);
   };
 
   const toggleTagUser = (userId: string) => {
@@ -209,29 +232,14 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   )}
                 />
 
-                {showImageInput && (
-                  <div className="flex items-center gap-2 mt-3 p-2 rounded-md bg-muted/50">
-                    <Image className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <Input
-                      type="url"
-                      placeholder="Paste image URL..."
-                      value={imageUrl}
-                      onChange={(e) => setImageUrl(e.target.value)}
-                      className="flex-1 h-8 text-sm"
-                      data-testid="input-image-url"
+                {showMediaUpload && (
+                  <div className="mt-3">
+                    <FileUpload
+                      accept="image/*,video/*"
+                      onUploadComplete={handleMediaUpload}
+                      onRemove={handleRemoveMedia}
+                      label="Upload image or video"
                     />
-                    {imageUrl && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => { setImageUrl(""); setShowImageInput(false); }}
-                        data-testid="button-remove-image"
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
-                    )}
                   </div>
                 )}
 
@@ -261,7 +269,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   </div>
                 )}
 
-                {imageUrl && !showImageInput && (
+                {imageUrl && !showMediaUpload && mediaType === "image" && (
                   <div className="mt-3 relative rounded-md overflow-hidden border border-border">
                     <img 
                       src={imageUrl} 
@@ -274,8 +282,29 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                       variant="secondary"
                       size="sm"
                       className="absolute top-2 right-2"
-                      onClick={() => { setImageUrl(""); }}
+                      onClick={handleRemoveMedia}
                       data-testid="button-remove-image-preview"
+                    >
+                      <X className="h-3 w-3 mr-1" />
+                      Remove
+                    </Button>
+                  </div>
+                )}
+                
+                {videoUrl && !showMediaUpload && mediaType === "video" && (
+                  <div className="mt-3 relative rounded-md overflow-hidden border border-border">
+                    <video
+                      src={videoUrl}
+                      controls
+                      className="max-h-48 w-full"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={handleRemoveMedia}
+                      data-testid="button-remove-video-preview"
                     >
                       <X className="h-3 w-3 mr-1" />
                       Remove
@@ -325,11 +354,11 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className={imageUrl || showImageInput ? "text-primary" : "text-muted-foreground"}
-                  onClick={() => setShowImageInput(!showImageInput)}
-                  data-testid="button-add-image"
+                  className={imageUrl || videoUrl || showMediaUpload ? "text-primary" : "text-muted-foreground"}
+                  onClick={() => setShowMediaUpload(!showMediaUpload)}
+                  data-testid="button-add-media"
                 >
-                  <Image className="h-4 w-4" />
+                  {videoUrl ? <Film className="h-4 w-4" /> : <Image className="h-4 w-4" />}
                 </Button>
                 <Button
                   type="button"
