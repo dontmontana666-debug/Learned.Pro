@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -127,18 +127,15 @@ export function AISuggestInput({
           disabled={disabled}
           data-testid={testId}
         />
-        {isLoading ? (
+        {isLoading && (
           <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-        ) : value.length >= 3 ? (
-          <Sparkles className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-primary opacity-50" />
-        ) : null}
+        )}
       </div>
       
       {showSuggestions && suggestions.length > 0 && (
         <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-auto">
-          <div className="px-2 py-1.5 text-xs text-muted-foreground flex items-center gap-1.5 border-b">
-            <Sparkles className="h-3 w-3" />
-            AI Suggestions
+          <div className="px-2 py-1.5 text-xs text-muted-foreground border-b">
+            Suggestions
           </div>
           {suggestions.map((suggestion, index) => (
             <button
@@ -278,18 +275,12 @@ export function AISuggestTextarea({
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           </div>
         )}
-        {!isLoading && value.length >= 10 && (
-          <div className="absolute right-2.5 top-2.5">
-            <Sparkles className="h-4 w-4 text-primary opacity-50" />
-          </div>
-        )}
       </div>
       
       {showSuggestions && suggestions.length > 0 && (
         <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-80 overflow-auto">
-          <div className="px-2 py-1.5 text-xs text-muted-foreground flex items-center gap-1.5 border-b">
-            <Sparkles className="h-3 w-3" />
-            AI Suggestions (Alt+Arrow to navigate, Alt+Enter to select)
+          <div className="px-2 py-1.5 text-xs text-muted-foreground border-b">
+            Suggestions (Alt+Arrow to navigate, Alt+Enter to select)
           </div>
           {suggestions.map((suggestion, index) => (
             <button
