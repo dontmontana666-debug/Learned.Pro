@@ -27,7 +27,6 @@ import {
   BookOpen,
   MessageSquare,
   Users,
-  GraduationCap,
   Plus,
   LayoutGrid,
   User,
@@ -36,6 +35,7 @@ import {
   LogOut as LogOutIcon,
   Check,
 } from "lucide-react";
+import learnedLogo from "@assets/IMG_4415_1766214261810.png";
 import { useToast } from "@/hooks/use-toast";
 
 const navItems = [
@@ -112,15 +112,11 @@ export function AppSidebar() {
     <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="p-5">
         <Link href="/" className="flex items-center gap-3" data-testid="link-home-logo">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-            <GraduationCap className="h-6 w-6 text-primary-foreground" />
-          </div>
-          <div>
-            <h1 className="font-heading text-lg font-bold text-foreground">
-              LearnLK
-            </h1>
-            <p className="text-xs text-muted-foreground">Community Learning</p>
-          </div>
+          <img 
+            src={learnedLogo} 
+            alt="Learned" 
+            className="h-8 w-auto"
+          />
         </Link>
       </SidebarHeader>
 

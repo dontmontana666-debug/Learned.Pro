@@ -1,8 +1,8 @@
-# LearnLK - Community Learning Platform
+# Learned - Community Learning Platform
 
 ## Overview
 
-LearnLK is a community learning platform designed for Sri Lanka, enabling users to create and join educational communities, share courses, engage in discussions, and connect with other learners. The platform follows a Skool/Circle-inspired design with a focus on community engagement and learning-focused content presentation.
+Learned is a community learning platform designed for Sri Lanka, enabling users to create and join educational communities, share courses, engage in discussions, and connect with other learners. The platform follows a Skool/Circle-inspired design with a focus on community engagement and learning-focused content presentation.
 
 ## User Preferences
 

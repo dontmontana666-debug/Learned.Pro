@@ -80,7 +80,7 @@ export default {
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
-        // Custom colors for LearnLK platform
+        // Custom colors for Learned platform
         brand: {
           orange: "hsl(var(--brand-orange) / <alpha-value>)",
           blue: "hsl(var(--brand-blue) / <alpha-value>)",
