@@ -25,11 +25,11 @@ export async function registerRoutes(
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
       
-      // Filter by tag if provided (case-insensitive)
+      // Filter by tag if provided (case-insensitive exact match)
       const tag = req.query.tag as string | undefined;
       if (tag) {
         posts = posts.filter(post => 
-          post.tags?.some(t => t.toLowerCase().includes(tag.toLowerCase()))
+          post.tags?.some(t => t.toLowerCase() === tag.toLowerCase())
         );
       }
       

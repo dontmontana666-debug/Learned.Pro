@@ -68,6 +68,16 @@ The platform follows documented design guidelines with:
 - Dark/light theme toggle with system preference support
 - Responsive design with sidebar (desktop) and bottom navigation (mobile)
 
+### December 20, 2024 - Feature Completion
+- **Detail Pages**: Added routes for posts (/posts/:id), courses (/courses/:id), discussions (/discussions/:id), and member profiles (/members/:id)
+- **Post Interactions**: Like, bookmark, share with optimistic UI updates and toast notifications
+- **Course Enrollment**: Enroll/unenroll functionality with enrollment tracking and optimistic UI
+- **Notifications System**: Dropdown with bell icon, unread badge, mark as read functionality, seeded notifications
+- **Sidebar Improvements**: Create Post scrolls to form, community switching filters feed, Settings page, logout toast
+- **Creation Modals**: Create Course, Create Discussion, Create Community dialogs with form validation
+- **Trending Topics**: Clickable topic badges filter posts by exact tag match, supports URL query params
+- **Member Connect**: Follow/unfollow system with follower/following counts on profile pages
+
 ## External Dependencies
 
 ### UI Libraries
@@ -86,10 +96,43 @@ The platform follows documented design guidelines with:
 - `npm run build`: Build for production
 
 ## API Endpoints
-- `GET /api/posts` - Returns all posts with author data
+
+### Posts
+- `GET /api/posts` - Returns all posts with author data (supports ?tag= filter)
 - `POST /api/posts` - Create a new post
+- `GET /api/posts/:id` - Get single post with author
+- `GET /api/posts/interactions` - Get like/bookmark states for current user
+- `POST /api/posts/:id/like` - Toggle like on a post
+- `POST /api/posts/:id/bookmark` - Toggle bookmark on a post
+
+### Courses
 - `GET /api/courses` - Returns all courses with creator data
+- `POST /api/courses` - Create a new course
+- `GET /api/courses/:id` - Get single course with creator and modules
+- `POST /api/courses/:id/enroll` - Enroll in a course
+- `POST /api/courses/:id/unenroll` - Unenroll from a course
+- `GET /api/enrollments` - Get current user's enrollments
+
+### Discussions
 - `GET /api/discussions` - Returns all discussions with author data
+- `POST /api/discussions` - Create a new discussion
+- `GET /api/discussions/:id` - Get single discussion with author and comments
+
+### Members
 - `GET /api/members` - Returns all members with activity stats
+- `GET /api/members/:id` - Get single member with posts, courses, follower counts
+- `POST /api/members/:id/follow` - Follow a member
+- `POST /api/members/:id/unfollow` - Unfollow a member
+- `GET /api/connections` - Get current user's connection states
+
+### Communities
 - `GET /api/communities` - Returns all communities
+- `POST /api/communities` - Create a new community
+
+### Notifications
+- `GET /api/notifications` - Get current user's notifications
+- `PATCH /api/notifications/:id/read` - Mark notification as read
+- `POST /api/notifications/read-all` - Mark all notifications as read
+
+### Stats
 - `GET /api/stats` - Returns community statistics
