@@ -1,6 +1,5 @@
 import { Link, useLocation, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import learnedLogo from "@assets/EE23110E-B24B-4D05-BF40-00B37366079E_1766210489212.png";
 import {
   Sidebar,
   SidebarContent,
@@ -28,6 +27,7 @@ import {
   BookOpen,
   MessageSquare,
   Users,
+  GraduationCap,
   Plus,
   LayoutGrid,
   User,
@@ -112,11 +112,15 @@ export function AppSidebar() {
     <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="p-5">
         <Link href="/" className="flex items-center gap-3" data-testid="link-home-logo">
-          <img 
-            src={learnedLogo} 
-            alt="Learned" 
-            className="h-12 w-auto"
-          />
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
+            <GraduationCap className="h-6 w-6 text-primary-foreground" />
+          </div>
+          <div>
+            <h1 className="font-heading text-lg font-bold text-foreground">
+              LearnLK
+            </h1>
+            <p className="text-xs text-muted-foreground">Community Learning</p>
+          </div>
         </Link>
       </SidebarHeader>
 
