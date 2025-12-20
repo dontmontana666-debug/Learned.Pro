@@ -78,6 +78,15 @@ The platform follows documented design guidelines with:
 - **Trending Topics**: Clickable topic badges filter posts by exact tag match, supports URL query params
 - **Member Connect**: Follow/unfollow system with follower/following counts on profile pages
 
+### December 20, 2024 - Sri Lankan Market Features
+- **Course Schema Extended**: Added LKR pricing, income potential (USD), industry tags, skill level, language, certification body, job openings
+- **Industry-Specific Courses**: 8 courses aligned with research (Tea, Gems, IT, Tourism, Digital Marketing, Academic)
+- **Income Potential Badges**: Course cards show "$X-Y/mo" earning potential with green badge
+- **LKR Pricing Display**: All paid courses show prices in Sri Lankan Rupees format
+- **Industry Filtering**: Courses page filters by industry (Tea, Gems, IT, Tourism, etc.) and price tier (Free, Entry, Mid, Premium)
+- **Success Metrics**: Course detail pages show earning potential, job market, skill level, certification info
+- **Industry Groups**: Sidebar includes 6 industry-specific community groups (Tea Exporters, Gem Traders, Freelance Devs, Tourism, Digital Marketing, Academic)
+
 ## External Dependencies
 
 ### UI Libraries
