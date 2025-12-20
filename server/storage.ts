@@ -154,6 +154,7 @@ export interface IStorage {
   // Checklist
   getChecklistItems(communityId: string): Promise<ChecklistItem[]>;
   getUserChecklistProgress(userId: string, communityId: string): Promise<ChecklistProgress[]>;
+  createChecklistProgress(progress: InsertChecklistProgress): Promise<ChecklistProgress>;
 }
 
 export class MemStorage implements IStorage {
@@ -1645,6 +1646,18 @@ export class MemStorage implements IStorage {
     
     return Array.from(this.checklistProgressMap.values())
       .filter(cp => cp.userId === userId && communityChecklistIds.includes(cp.checklistItemId));
+  }
+
+  async createChecklistProgress(insertProgress: InsertChecklistProgress): Promise<ChecklistProgress> {
+    const id = randomUUID();
+    const progress: ChecklistProgress = {
+      id,
+      userId: insertProgress.userId,
+      checklistItemId: insertProgress.checklistItemId,
+      completedAt: insertProgress.completedAt,
+    };
+    this.checklistProgressMap.set(id, progress);
+    return progress;
   }
 }
 

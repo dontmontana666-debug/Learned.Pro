@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPostSchema, insertDiscussionSchema, insertCourseSchema, insertCommunitySchema } from "@shared/schema";
+import { insertPostSchema, insertDiscussionSchema, insertCourseSchema, insertCommunitySchema, insertCommunityEventSchema } from "@shared/schema";
 import OpenAI from "openai";
 
 const openai = new OpenAI({
@@ -1403,6 +1403,257 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
     } catch (error) {
       console.error("Text suggestion error:", error);
       res.json({ suggestions: [] });
+    }
+  });
+
+  // ============================================
+  // Community-Exclusive Entity Routes
+  // ============================================
+
+  // Community Events (Calendar)
+  app.get("/api/communities/:communityId/events", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const hasAccess = await checkCommunityAccess(userId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const events = await storage.getCommunityEvents(communityId);
+      res.json(events);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch community events" });
+    }
+  });
+
+  app.post("/api/communities/:communityId/events", async (req, res) => {
+    try {
+      const userId = (req.body.createdBy as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const isAdmin = await isCommunityAdmin(userId, communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can create events." });
+      }
+      
+      const validatedData = insertCommunityEventSchema.parse({
+        ...req.body,
+        communityId,
+        createdAt: new Date().toISOString(),
+      });
+      
+      const event = await storage.createCommunityEvent(validatedData);
+      res.status(201).json(event);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid event data" });
+    }
+  });
+
+  // Post Categories
+  app.get("/api/communities/:communityId/categories", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const hasAccess = await checkCommunityAccess(userId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const categories = await storage.getPostCategories(communityId);
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch post categories" });
+    }
+  });
+
+  // Member Levels
+  app.get("/api/communities/:communityId/levels", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const hasAccess = await checkCommunityAccess(userId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const levels = await storage.getMemberLevels(communityId);
+      res.json(levels);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch member levels" });
+    }
+  });
+
+  // Member Points
+  app.get("/api/communities/:communityId/members/:userId/points", async (req, res) => {
+    try {
+      const requestingUserId = (req.query.requestingUserId as string) || "user-1";
+      const { communityId, userId } = req.params;
+      
+      const hasAccess = await checkCommunityAccess(requestingUserId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const points = await storage.getMemberPoints(userId, communityId);
+      if (!points) {
+        return res.json({ userId, communityId, points: 0, level: 1, contributions: 0 });
+      }
+      res.json(points);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch member points" });
+    }
+  });
+
+  // Leaderboard
+  app.get("/api/communities/:communityId/leaderboard", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId } = req.params;
+      const period = (req.query.period as '7-day' | '30-day' | 'all-time') || 'all-time';
+      
+      const hasAccess = await checkCommunityAccess(userId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const leaderboard = await storage.getLeaderboard(communityId, period);
+      
+      const users = await storage.getAllUsers();
+      const userMap = new Map(users.map(u => [u.id, u]));
+      
+      const leaderboardWithUsers = leaderboard.map((entry, index) => ({
+        rank: index + 1,
+        ...entry,
+        user: userMap.get(entry.userId) || null,
+      }));
+      
+      res.json(leaderboardWithUsers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // Activity Logs (for heatmap)
+  app.get("/api/users/:userId/activity", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const communityId = req.query.communityId as string | undefined;
+      
+      if (communityId) {
+        const logs = await storage.getActivityLogs(userId, communityId);
+        res.json(logs);
+      } else {
+        const userMemberships = await storage.getUserMemberships(userId);
+        const allLogs = await Promise.all(
+          userMemberships.map(m => storage.getActivityLogs(userId, m.communityId))
+        );
+        res.json(allLogs.flat());
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch activity logs" });
+    }
+  });
+
+  // User Contributions per Community
+  app.get("/api/users/:userId/contributions", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      const userMemberships = await storage.getUserMemberships(userId);
+      const communities = await storage.getAllCommunities();
+      const communityMap = new Map(communities.map(c => [c.id, c]));
+      
+      const contributions = await Promise.all(
+        userMemberships.map(async (m) => {
+          const points = await storage.getMemberPoints(userId, m.communityId);
+          return {
+            communityId: m.communityId,
+            communityName: communityMap.get(m.communityId)?.name || "Unknown",
+            contributions: points?.contributions || 0,
+            points: points?.points || 0,
+            level: points?.level || 1,
+          };
+        })
+      );
+      
+      res.json(contributions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user contributions" });
+    }
+  });
+
+  // Checklist Items
+  app.get("/api/communities/:communityId/checklist", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const hasAccess = await checkCommunityAccess(userId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const items = await storage.getChecklistItems(communityId);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch checklist items" });
+    }
+  });
+
+  // User's Checklist Progress
+  app.get("/api/communities/:communityId/checklist/progress", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const hasAccess = await checkCommunityAccess(userId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const progress = await storage.getUserChecklistProgress(userId, communityId);
+      res.json(progress);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch checklist progress" });
+    }
+  });
+
+  // Mark Checklist Item Complete
+  app.post("/api/communities/:communityId/checklist/:itemId/complete", async (req, res) => {
+    try {
+      const userId = (req.body.userId as string) || "user-1";
+      const { communityId, itemId } = req.params;
+      
+      const hasAccess = await checkCommunityAccess(userId, communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+      
+      const items = await storage.getChecklistItems(communityId);
+      const item = items.find(i => i.id === itemId);
+      if (!item) {
+        return res.status(404).json({ error: "Checklist item not found" });
+      }
+      
+      const existingProgress = await storage.getUserChecklistProgress(userId, communityId);
+      const alreadyCompleted = existingProgress.some(p => p.checklistItemId === itemId);
+      if (alreadyCompleted) {
+        return res.status(400).json({ error: "Item already completed" });
+      }
+      
+      const progress = await storage.createChecklistProgress({
+        userId,
+        checklistItemId: itemId,
+        completedAt: new Date().toISOString(),
+      });
+      
+      res.status(201).json(progress);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to complete checklist item" });
     }
   });
 
