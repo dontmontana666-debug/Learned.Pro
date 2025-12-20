@@ -10,6 +10,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { MobileNav } from "@/components/mobile-nav";
 import { NotificationsDropdown } from "@/components/notifications-dropdown";
 import { MessagesBar } from "@/components/messages-bar";
+import { CommunityProvider } from "@/contexts/community-context";
 
 import Home from "@/pages/home";
 import Courses from "@/pages/courses";
@@ -85,7 +86,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light" storageKey="learnlk-theme">
         <TooltipProvider>
-          <AppLayout />
+          <CommunityProvider>
+            <AppLayout />
+          </CommunityProvider>
           <Toaster />
         </TooltipProvider>
       </ThemeProvider>

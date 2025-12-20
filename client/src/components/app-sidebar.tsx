@@ -1,5 +1,4 @@
-import { Link, useLocation, useSearch } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { Link, useLocation } from "wouter";
 import {
   Sidebar,
   SidebarContent,
@@ -37,6 +36,7 @@ import {
 } from "lucide-react";
 import learnedLogo from "@assets/IMG_4415_1766214261810.png";
 import { useToast } from "@/hooks/use-toast";
+import { useCommunity } from "@/contexts/community-context";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
@@ -45,11 +45,11 @@ const navItems = [
   { title: "Members", href: "/members", icon: Users },
 ];
 
-const communities = [
-  { id: "community-1", name: "Web Development", shortName: "WD", color: "bg-brand-blue", textColor: "text-white" },
-  { id: "community-2", name: "Data Science SL", shortName: "DS", color: "bg-brand-teal", textColor: "text-white" },
-  { id: "community-3", name: "English Learning", shortName: "EL", color: "bg-brand-yellow", textColor: "text-foreground" },
-];
+const communityColors: Record<string, { color: string; textColor: string; shortName: string }> = {
+  "community-1": { color: "bg-brand-blue", textColor: "text-white", shortName: "WD" },
+  "community-2": { color: "bg-brand-teal", textColor: "text-white", shortName: "DS" },
+  "community-3": { color: "bg-brand-yellow", textColor: "text-foreground", shortName: "EL" },
+};
 
 const currentUser = {
   id: "user-1",
@@ -61,11 +61,14 @@ const currentUser = {
 
 export function AppSidebar() {
   const [location, setLocation] = useLocation();
-  const searchString = useSearch();
   const { toast } = useToast();
-
-  const searchParams = new URLSearchParams(searchString);
-  const activeCommunity = searchParams.get("community");
+  const { 
+    selectedCommunityId, 
+    setSelectedCommunityId, 
+    memberships, 
+    communities,
+    isLoading 
+  } = useCommunity();
 
   const handleCreatePost = () => {
     if (location !== "/") {
@@ -90,11 +93,7 @@ export function AppSidebar() {
   };
 
   const handleCommunityClick = (communityId: string | null) => {
-    if (communityId) {
-      setLocation(`/?community=${communityId}`);
-    } else {
-      setLocation("/");
-    }
+    setSelectedCommunityId(communityId);
   };
 
   const handleSettings = () => {
@@ -107,6 +106,9 @@ export function AppSidebar() {
       description: "You have been signed out of your account.",
     });
   };
+
+  const userCommunityIds = memberships.map(m => m.communityId);
+  const userCommunities = communities.filter(c => userCommunityIds.includes(c.id));
 
   return (
     <Sidebar className="border-r border-sidebar-border">
@@ -173,26 +175,31 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton 
                   className={`w-full justify-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer ${
-                    !activeCommunity && location === "/" ? "bg-primary/10 border border-primary/20" : ""
+                    !selectedCommunityId ? "bg-primary/10 border border-primary/20" : ""
                   }`}
                   onClick={() => handleCommunityClick(null)}
                   data-testid="community-all"
                 >
                   <div className={`flex h-8 w-8 items-center justify-center rounded-md text-sm font-bold ${
-                    !activeCommunity && location === "/" 
+                    !selectedCommunityId 
                       ? "bg-primary text-primary-foreground" 
                       : "bg-muted text-muted-foreground"
                   }`}>
                     <LayoutGrid className="h-4 w-4" />
                   </div>
                   <span className="font-medium text-sm flex-1">All Communities</span>
-                  {!activeCommunity && location === "/" && (
+                  {!selectedCommunityId && (
                     <Check className="h-4 w-4 text-primary" />
                   )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {communities.map((community) => {
-                const isSelected = activeCommunity === community.id;
+              {!isLoading && userCommunities.map((community) => {
+                const isSelected = selectedCommunityId === community.id;
+                const colorConfig = communityColors[community.id] || { 
+                  color: "bg-muted", 
+                  textColor: "text-foreground",
+                  shortName: community.name.substring(0, 2).toUpperCase()
+                };
                 return (
                   <SidebarMenuItem key={community.id}>
                     <SidebarMenuButton 
@@ -202,10 +209,10 @@ export function AppSidebar() {
                       onClick={() => handleCommunityClick(community.id)}
                       data-testid={`community-${community.id}`}
                     >
-                      <div className={`flex h-8 w-8 items-center justify-center rounded-md ${community.color} ${community.textColor} text-sm font-bold ${
+                      <div className={`flex h-8 w-8 items-center justify-center rounded-md ${colorConfig.color} ${colorConfig.textColor} text-sm font-bold ${
                         isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-sidebar" : ""
                       }`}>
-                        {community.shortName}
+                        {colorConfig.shortName}
                       </div>
                       <span className="font-medium text-sm flex-1">{community.name}</span>
                       {isSelected && (
