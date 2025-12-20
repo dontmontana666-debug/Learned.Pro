@@ -68,6 +68,8 @@ export interface IStorage {
   getEnrollment(userId: string, courseId: string): Promise<Enrollment | undefined>;
   getUserEnrollments(userId: string): Promise<Enrollment[]>;
   createEnrollment(enrollment: InsertEnrollment): Promise<Enrollment>;
+  deleteEnrollment(userId: string, courseId: string): Promise<boolean>;
+  updateCourseEnrolledCount(courseId: string, increment: number): Promise<Course | undefined>;
   
   // Bookmarks
   getBookmark(userId: string, postId: string): Promise<Bookmark | undefined>;
@@ -652,6 +654,24 @@ export class MemStorage implements IStorage {
     const enrollment: Enrollment = { ...insertEnrollment, id };
     this.enrollments.set(id, enrollment);
     return enrollment;
+  }
+
+  async deleteEnrollment(userId: string, courseId: string): Promise<boolean> {
+    const enrollment = Array.from(this.enrollments.entries()).find(
+      ([_, e]) => e.userId === userId && e.courseId === courseId
+    );
+    if (enrollment) {
+      this.enrollments.delete(enrollment[0]);
+      return true;
+    }
+    return false;
+  }
+
+  async updateCourseEnrolledCount(courseId: string, increment: number): Promise<Course | undefined> {
+    const course = this.courses.get(courseId);
+    if (!course) return undefined;
+    course.enrolledCount = (course.enrolledCount || 0) + increment;
+    return course;
   }
 
   // Bookmarks

@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Search, Plus, BookOpen, Filter } from "lucide-react";
 import { useState } from "react";
-import type { Course, User } from "@shared/schema";
+import type { Course, User, Enrollment } from "@shared/schema";
 
 interface CourseWithCreator extends Course {
   creator: User;
@@ -30,6 +30,14 @@ export default function Courses() {
   const { data: courses, isLoading } = useQuery<CourseWithCreator[]>({
     queryKey: ["/api/courses"],
   });
+
+  const { data: enrollments } = useQuery<Enrollment[]>({
+    queryKey: ["/api/enrollments"],
+  });
+
+  const enrollmentMap = new Map(
+    enrollments?.map(e => [e.courseId, e]) || []
+  );
 
   const filteredCourses = courses?.filter((course) => {
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -103,13 +111,18 @@ export default function Courses() {
         </div>
       ) : filteredCourses && filteredCourses.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredCourses.map((course) => (
-            <CourseCard
-              key={course.id}
-              course={course}
-              creator={course.creator}
-            />
-          ))}
+          {filteredCourses.map((course) => {
+            const enrollment = enrollmentMap.get(course.id);
+            return (
+              <CourseCard
+                key={course.id}
+                course={course}
+                creator={course.creator}
+                isEnrolled={!!enrollment}
+                progress={enrollment?.progress || 0}
+              />
+            );
+          })}
         </div>
       ) : (
         <Card className="text-center py-16" data-testid="empty-state-courses">

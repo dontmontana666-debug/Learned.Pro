@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { Link } from "wouter";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, BookOpen } from "lucide-react";
+import { Users, BookOpen, Check, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import type { Course, User } from "@shared/schema";
 
 interface CourseCardProps {
@@ -14,7 +18,100 @@ interface CourseCardProps {
   isEnrolled?: boolean;
 }
 
-export function CourseCard({ course, creator, progress, isEnrolled }: CourseCardProps) {
+interface EnrollResponse {
+  enrolled: boolean;
+  enrolledCount: number;
+}
+
+const CURRENT_USER_ID = "user-1";
+
+export function CourseCard({ course, creator, progress, isEnrolled = false }: CourseCardProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const [optimisticEnrolled, setOptimisticEnrolled] = useState(isEnrolled);
+  const [optimisticCount, setOptimisticCount] = useState(course.enrolledCount || 0);
+
+  const enrollMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/courses/${course.id}/enroll`, { userId: CURRENT_USER_ID });
+      return response.json() as Promise<EnrollResponse>;
+    },
+    onMutate: async () => {
+      setOptimisticEnrolled(true);
+      setOptimisticCount(prev => prev + 1);
+      return { wasEnrolled: optimisticEnrolled, previousCount: optimisticCount };
+    },
+    onSuccess: (data) => {
+      setOptimisticEnrolled(data.enrolled);
+      setOptimisticCount(data.enrolledCount);
+      toast({
+        title: "Enrolled successfully",
+        description: `You are now enrolled in "${course.title}"`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+    },
+    onError: (_, __, context) => {
+      if (context) {
+        setOptimisticEnrolled(context.wasEnrolled);
+        setOptimisticCount(context.previousCount);
+      }
+      toast({
+        title: "Error",
+        description: "Failed to enroll. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const unenrollMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/courses/${course.id}/unenroll`, { userId: CURRENT_USER_ID });
+      return response.json() as Promise<EnrollResponse>;
+    },
+    onMutate: async () => {
+      setOptimisticEnrolled(false);
+      setOptimisticCount(prev => Math.max(0, prev - 1));
+      return { wasEnrolled: optimisticEnrolled, previousCount: optimisticCount };
+    },
+    onSuccess: (data) => {
+      setOptimisticEnrolled(data.enrolled);
+      setOptimisticCount(data.enrolledCount);
+      toast({
+        title: "Unenrolled",
+        description: `You have left "${course.title}"`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+    },
+    onError: (_, __, context) => {
+      if (context) {
+        setOptimisticEnrolled(context.wasEnrolled);
+        setOptimisticCount(context.previousCount);
+      }
+      toast({
+        title: "Error",
+        description: "Failed to unenroll. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEnrollClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (enrollMutation.isPending || unenrollMutation.isPending) return;
+    
+    if (optimisticEnrolled) {
+      unenrollMutation.mutate();
+    } else {
+      enrollMutation.mutate();
+    }
+  };
+
+  const isPending = enrollMutation.isPending || unenrollMutation.isPending;
+
   return (
     <Card className="hover-elevate overflow-visible group animate-fade-in" data-testid={`course-card-${course.id}`}>
       <Link href={`/courses/${course.id}`}>
@@ -64,7 +161,7 @@ export function CourseCard({ course, creator, progress, isEnrolled }: CourseCard
             <span className="text-sm text-muted-foreground truncate">{creator.displayName}</span>
           </div>
 
-          {isEnrolled && progress !== undefined && (
+          {optimisticEnrolled && progress !== undefined && (
             <div className="mt-4">
               <div className="flex items-center justify-between text-xs mb-1.5">
                 <span className="text-muted-foreground">Progress</span>
@@ -84,18 +181,27 @@ export function CourseCard({ course, creator, progress, isEnrolled }: CourseCard
           </span>
           <span className="flex items-center gap-1">
             <Users className="h-3.5 w-3.5" />
-            {course.enrolledCount || 0}
+            {optimisticCount}
           </span>
         </div>
-        <Link href={`/courses/${course.id}`}>
-          <Button 
-            size="sm" 
-            variant={isEnrolled ? "secondary" : "default"}
-            data-testid="button-enroll"
-          >
-            {isEnrolled ? "Continue" : "Enroll"}
-          </Button>
-        </Link>
+        <Button 
+          size="sm" 
+          variant={optimisticEnrolled ? "secondary" : "default"}
+          onClick={handleEnrollClick}
+          disabled={isPending}
+          data-testid="button-enroll"
+        >
+          {isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : optimisticEnrolled ? (
+            <>
+              <Check className="h-4 w-4 mr-1" />
+              Enrolled
+            </>
+          ) : (
+            "Enroll"
+          )}
+        </Button>
       </CardFooter>
     </Card>
   );

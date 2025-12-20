@@ -238,6 +238,79 @@ export async function registerRoutes(
     }
   });
 
+  // Enrollments endpoints
+  app.get("/api/enrollments", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const enrollments = await storage.getUserEnrollments(userId);
+      res.json(enrollments);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch enrollments" });
+    }
+  });
+
+  app.post("/api/courses/:id/enroll", async (req, res) => {
+    try {
+      const courseId = req.params.id;
+      const userId = req.body.userId || "user-1";
+      
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+
+      const existingEnrollment = await storage.getEnrollment(userId, courseId);
+      if (existingEnrollment) {
+        return res.status(400).json({ error: "Already enrolled in this course" });
+      }
+
+      const enrollment = await storage.createEnrollment({
+        userId,
+        courseId,
+        progress: 0,
+        completedModules: [],
+        enrolledAt: new Date().toISOString(),
+      });
+      
+      await storage.updateCourseEnrolledCount(courseId, 1);
+      
+      res.status(201).json({ 
+        enrolled: true, 
+        enrollment,
+        enrolledCount: (course.enrolledCount || 0) + 1 
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to enroll in course" });
+    }
+  });
+
+  app.post("/api/courses/:id/unenroll", async (req, res) => {
+    try {
+      const courseId = req.params.id;
+      const userId = req.body.userId || "user-1";
+      
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+
+      const existingEnrollment = await storage.getEnrollment(userId, courseId);
+      if (!existingEnrollment) {
+        return res.status(400).json({ error: "Not enrolled in this course" });
+      }
+
+      await storage.deleteEnrollment(userId, courseId);
+      await storage.updateCourseEnrolledCount(courseId, -1);
+      
+      res.json({ 
+        enrolled: false,
+        enrolledCount: Math.max(0, (course.enrolledCount || 0) - 1)
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to unenroll from course" });
+    }
+  });
+
   // Like toggle endpoint
   app.post("/api/posts/:id/like", async (req, res) => {
     try {

@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,21 +7,121 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock } from "lucide-react";
-import type { Course, User, CourseModule } from "@shared/schema";
+import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import type { Course, User, CourseModule, Enrollment } from "@shared/schema";
 
 interface CourseWithDetails extends Course {
   creator: User;
   modules: CourseModule[];
 }
 
+interface EnrollResponse {
+  enrolled: boolean;
+  enrolledCount: number;
+}
+
+const CURRENT_USER_ID = "user-1";
+
 export default function CourseDetail() {
   const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: course, isLoading, error } = useQuery<CourseWithDetails>({
     queryKey: ["/api/courses", id],
     enabled: !!id,
   });
+
+  const { data: enrollments } = useQuery<Enrollment[]>({
+    queryKey: ["/api/enrollments"],
+  });
+
+  const enrollment = enrollments?.find(e => e.courseId === id);
+  const [optimisticEnrolled, setOptimisticEnrolled] = useState<boolean | null>(null);
+  const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
+
+  const isEnrolled = optimisticEnrolled !== null ? optimisticEnrolled : !!enrollment;
+  const enrolledCount = optimisticCount !== null ? optimisticCount : (course?.enrolledCount || 0);
+
+  const enrollMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/courses/${id}/enroll`, { userId: CURRENT_USER_ID });
+      return response.json() as Promise<EnrollResponse>;
+    },
+    onMutate: async () => {
+      setOptimisticEnrolled(true);
+      setOptimisticCount((course?.enrolledCount || 0) + 1);
+      return { wasEnrolled: isEnrolled, previousCount: enrolledCount };
+    },
+    onSuccess: (data) => {
+      setOptimisticEnrolled(data.enrolled);
+      setOptimisticCount(data.enrolledCount);
+      toast({
+        title: "Enrolled successfully",
+        description: `You are now enrolled in "${course?.title}"`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+    },
+    onError: (_, __, context) => {
+      if (context) {
+        setOptimisticEnrolled(context.wasEnrolled);
+        setOptimisticCount(context.previousCount);
+      }
+      toast({
+        title: "Error",
+        description: "Failed to enroll. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const unenrollMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/courses/${id}/unenroll`, { userId: CURRENT_USER_ID });
+      return response.json() as Promise<EnrollResponse>;
+    },
+    onMutate: async () => {
+      setOptimisticEnrolled(false);
+      setOptimisticCount(Math.max(0, (course?.enrolledCount || 0) - 1));
+      return { wasEnrolled: isEnrolled, previousCount: enrolledCount };
+    },
+    onSuccess: (data) => {
+      setOptimisticEnrolled(data.enrolled);
+      setOptimisticCount(data.enrolledCount);
+      toast({
+        title: "Unenrolled",
+        description: `You have left "${course?.title}"`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+    },
+    onError: (_, __, context) => {
+      if (context) {
+        setOptimisticEnrolled(context.wasEnrolled);
+        setOptimisticCount(context.previousCount);
+      }
+      toast({
+        title: "Error",
+        description: "Failed to unenroll. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEnrollClick = () => {
+    if (enrollMutation.isPending || unenrollMutation.isPending) return;
+    
+    if (isEnrolled) {
+      unenrollMutation.mutate();
+    } else {
+      enrollMutation.mutate();
+    }
+  };
+
+  const isPending = enrollMutation.isPending || unenrollMutation.isPending;
 
   if (isLoading) {
     return (
@@ -118,9 +219,21 @@ export default function CourseDetail() {
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4" />
-              <span>{course.enrolledCount || 0} enrolled</span>
+              <span>{enrolledCount} enrolled</span>
             </div>
           </div>
+
+          {isEnrolled && enrollment && (enrollment.progress ?? 0) > 0 && (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium">Your Progress</span>
+                  <span className="text-sm font-bold text-brand-teal">{enrollment.progress ?? 0}%</span>
+                </div>
+                <Progress value={enrollment.progress ?? 0} className="h-2 bg-muted [&>div]:bg-brand-teal" />
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
@@ -147,8 +260,10 @@ export default function CourseDetail() {
                           </p>
                         )}
                       </div>
-                      {index === 0 ? (
+                      {isEnrolled && index === 0 ? (
                         <Play className="h-4 w-4 text-primary" />
+                      ) : isEnrolled ? (
+                        <Lock className="h-4 w-4 text-muted-foreground" />
                       ) : (
                         <Lock className="h-4 w-4 text-muted-foreground" />
                       )}
@@ -178,10 +293,41 @@ export default function CourseDetail() {
                 )}
               </div>
 
-              <Button className="w-full gap-2 mb-4" size="lg" data-testid="button-enroll">
-                <Play className="h-4 w-4" />
-                {course.isFree ? "Start Learning" : "Enroll Now"}
+              <Button 
+                className="w-full gap-2 mb-4" 
+                size="lg" 
+                variant={isEnrolled ? "secondary" : "default"}
+                onClick={handleEnrollClick}
+                disabled={isPending}
+                data-testid="button-enroll"
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isEnrolled ? (
+                  <>
+                    <Play className="h-4 w-4" />
+                    Continue Learning
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4" />
+                    {course.isFree ? "Start Learning" : "Enroll Now"}
+                  </>
+                )}
               </Button>
+
+              {isEnrolled && (
+                <Button 
+                  variant="ghost" 
+                  className="w-full text-muted-foreground mb-4" 
+                  size="sm"
+                  onClick={handleEnrollClick}
+                  disabled={isPending}
+                  data-testid="button-unenroll"
+                >
+                  Unenroll from course
+                </Button>
+              )}
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center gap-2">
