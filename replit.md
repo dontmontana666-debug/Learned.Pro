@@ -93,7 +93,14 @@ The platform follows documented design guidelines with:
 - **Profile Dropdown Menu**: Bottom profile section is clickable with dropdown menu (My Profile, Messages, Settings, Logout)
 - **Own Profile Distinction**: "This is your profile" banner and Edit Profile/Settings buttons when viewing own profile
 - **Community Filter Active State**: Clear visual indicators (background, check icon, ring) for selected community
-- **Message Button**: Shows "coming soon" toast until messaging feature is implemented
+
+### December 20, 2024 - Comments and Messaging
+- **Post Comments**: Full commenting system on posts with display, submission, and author info
+- **Share Modal**: Copy permalink to clipboard with dialog and toast notification
+- **Direct Messaging**: Complete DM system with conversations, participants, and message history
+- **Messages Inbox**: /messages page with conversation list and message thread display
+- **Direct Message Page**: /messages/:userId for specific user conversations
+- **Navigation Integration**: Sidebar "Messages" dropdown and member "Message" button link to messaging pages
 
 ### December 20, 2024 - Industry Groups Feature
 - **Full Groups System**: Schema with `industryGroups` and `groupMemberships` tables
@@ -126,7 +133,8 @@ The platform follows documented design guidelines with:
 ### Posts
 - `GET /api/posts` - Returns all posts with author data (supports ?tag= filter)
 - `POST /api/posts` - Create a new post
-- `GET /api/posts/:id` - Get single post with author
+- `GET /api/posts/:id` - Get single post with author and comments
+- `POST /api/posts/:id/comments` - Create a new comment on a post
 - `GET /api/posts/interactions` - Get like/bookmark states for current user
 - `POST /api/posts/:id/like` - Toggle like on a post
 - `POST /api/posts/:id/bookmark` - Toggle bookmark on a post
@@ -171,3 +179,8 @@ The platform follows documented design guidelines with:
 - `POST /api/groups/:slug/join` - Join a group
 - `POST /api/groups/:slug/leave` - Leave a group
 - `GET /api/group-memberships` - Get current user's group memberships
+
+### Messaging
+- `GET /api/messages` - Get all conversations for current user with participants and last message
+- `GET /api/messages/:userId` - Get or create conversation with specific user and messages
+- `POST /api/messages/:conversationId` - Send a message to a conversation
