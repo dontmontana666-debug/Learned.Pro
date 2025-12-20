@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2, TrendingUp, Briefcase, GraduationCap, Globe, Award } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Course, User, CourseModule, Enrollment } from "@shared/schema";
@@ -223,6 +223,66 @@ export default function CourseDetail() {
             </div>
           </div>
 
+          {(course.incomeMin || course.incomeMax || course.jobOpenings || course.skillLevel || course.language || course.certificationBody) && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-6" data-testid="success-metrics">
+              {(course.incomeMin || course.incomeMax) && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4 pb-4">
+                    <TrendingUp className="h-5 w-5 text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground mb-1">Earning Potential</p>
+                    <p className="font-semibold text-sm" data-testid="text-earning-potential">
+                      ${course.incomeMin?.toLocaleString() || "0"} - ${course.incomeMax?.toLocaleString() || "0"}/mo
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+              {course.jobOpenings && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4 pb-4">
+                    <Briefcase className="h-5 w-5 text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground mb-1">Job Market</p>
+                    <p className="font-semibold text-sm" data-testid="text-job-openings">
+                      {course.jobOpenings.toLocaleString()} openings in Sri Lanka
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+              {course.skillLevel && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4 pb-4">
+                    <GraduationCap className="h-5 w-5 text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground mb-1">Skill Level</p>
+                    <p className="font-semibold text-sm capitalize" data-testid="text-skill-level">
+                      {course.skillLevel}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+              {course.language && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4 pb-4">
+                    <Globe className="h-5 w-5 text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground mb-1">Language</p>
+                    <p className="font-semibold text-sm capitalize" data-testid="text-language">
+                      {course.language}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+              {course.certificationBody && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4 pb-4">
+                    <Award className="h-5 w-5 text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground mb-1">Certification</p>
+                    <p className="font-semibold text-sm" data-testid="text-certification">
+                      {course.certificationBody}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+
           {isEnrolled && enrollment && (enrollment.progress ?? 0) > 0 && (
             <Card>
               <CardContent className="pt-6">
@@ -288,7 +348,7 @@ export default function CourseDetail() {
                   <div className="text-2xl font-bold text-brand-teal">Free</div>
                 ) : (
                   <div className="text-2xl font-bold">
-                    Rs. {course.price?.toLocaleString()}
+                    Rs. {(course.priceLKR || course.price)?.toLocaleString()}
                   </div>
                 )}
               </div>

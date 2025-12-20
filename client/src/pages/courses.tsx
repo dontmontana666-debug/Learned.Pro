@@ -15,18 +15,29 @@ interface CourseWithCreator extends Course {
 }
 
 const categories = [
-  "All",
-  "Web Development",
-  "Mobile Development", 
-  "Data Science",
-  "Design",
-  "Business",
-  "Language",
+  { id: "all", label: "All Courses" },
+  { id: "tea", label: "Tea Industry" },
+  { id: "gems", label: "Gems & Jewelry" },
+  { id: "it-software", label: "IT & Software" },
+  { id: "digital-marketing", label: "Digital Marketing" },
+  { id: "tourism", label: "Tourism & Hospitality" },
+  { id: "agriculture", label: "Agriculture" },
+  { id: "language", label: "Languages" },
+  { id: "academic", label: "Academic" },
+];
+
+const priceTiers = [
+  { id: "all", label: "All" },
+  { id: "free", label: "Free" },
+  { id: "entry", label: "Entry" },
+  { id: "mid", label: "Mid" },
+  { id: "premium", label: "Premium" },
 ];
 
 export default function Courses() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedTier, setSelectedTier] = useState("all");
 
   const { data: courses, isLoading } = useQuery<CourseWithCreator[]>({
     queryKey: ["/api/courses"],
@@ -43,8 +54,9 @@ export default function Courses() {
   const filteredCourses = courses?.filter((course) => {
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       course.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === "All" || course.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    const matchesCategory = selectedCategory === "all" || course.industryTag === selectedCategory;
+    const matchesTier = selectedTier === "all" || course.priceTier === selectedTier;
+    return matchesSearch && matchesCategory && matchesTier;
   });
 
   return (
@@ -53,7 +65,7 @@ export default function Courses() {
         <div>
           <h1 className="font-heading text-2xl font-bold mb-1">Courses</h1>
           <p className="text-muted-foreground">
-            Explore educational content from our community
+            Build skills that generate income - from traditional industries to tech
           </p>
         </div>
         <CreateCourseModal>
@@ -81,16 +93,30 @@ export default function Courses() {
         </Button>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-4 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
+      <div className="flex gap-2 overflow-x-auto pb-4 mb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
         {categories.map((category) => (
           <Badge
-            key={category}
-            variant={selectedCategory === category ? "default" : "secondary"}
+            key={category.id}
+            variant={selectedCategory === category.id ? "default" : "secondary"}
             className="cursor-pointer whitespace-nowrap px-4 py-1.5"
-            onClick={() => setSelectedCategory(category)}
-            data-testid={`category-${category.toLowerCase().replace(" ", "-")}`}
+            onClick={() => setSelectedCategory(category.id)}
+            data-testid={`category-${category.id}`}
           >
-            {category}
+            {category.label}
+          </Badge>
+        ))}
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-4 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
+        {priceTiers.map((tier) => (
+          <Badge
+            key={tier.id}
+            variant={selectedTier === tier.id ? "default" : "secondary"}
+            className="cursor-pointer whitespace-nowrap px-4 py-1.5"
+            onClick={() => setSelectedTier(tier.id)}
+            data-testid={`tier-${tier.id}`}
+          >
+            {tier.label}
           </Badge>
         ))}
       </div>
@@ -136,7 +162,7 @@ export default function Courses() {
               </div>
               <h3 className="font-heading font-semibold text-xl" data-testid="text-no-courses">No courses found</h3>
               <p className="text-muted-foreground text-sm max-w-md">
-                {searchQuery || selectedCategory !== "All"
+                {searchQuery || selectedCategory !== "all" || selectedTier !== "all"
                   ? "Try adjusting your search or filters to find what you're looking for."
                   : "Be the first to create a course and share your knowledge with the community!"}
               </p>

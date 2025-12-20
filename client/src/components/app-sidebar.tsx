@@ -24,7 +24,13 @@ import {
   GraduationCap,
   Plus,
   LayoutGrid,
+  Leaf,
+  Gem,
+  Code,
+  Plane,
+  Megaphone,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
 const navItems = [
@@ -38,6 +44,15 @@ const communities = [
   { id: "community-1", name: "Web Development", shortName: "WD", color: "bg-brand-blue", textColor: "text-white" },
   { id: "community-2", name: "Data Science SL", shortName: "DS", color: "bg-brand-teal", textColor: "text-white" },
   { id: "community-3", name: "English Learning", shortName: "EL", color: "bg-brand-yellow", textColor: "text-foreground" },
+];
+
+const industryGroups = [
+  { id: "tea-exporters", name: "Tea Exporters Network", icon: Leaf, members: "1,247" },
+  { id: "gem-traders", name: "Gem Traders Forum", icon: Gem, members: "892" },
+  { id: "freelance-devs", name: "Freelance Developers LK", icon: Code, members: "2,341" },
+  { id: "tourism-pros", name: "Tourism Professionals", icon: Plane, members: "1,089" },
+  { id: "digital-marketers", name: "Digital Marketers", icon: Megaphone, members: "756" },
+  { id: "academic-learners", name: "Academic Learners", icon: GraduationCap, members: "3,412" },
 ];
 
 const currentUser = {
@@ -196,6 +211,30 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <CreateCommunityModal />
               </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup className="mt-6">
+          <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+            Industry Groups
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {industryGroups.map((group) => (
+                <SidebarMenuItem key={group.id}>
+                  <SidebarMenuButton asChild>
+                    <Link 
+                      href={`/groups/${group.id}`}
+                      data-testid={`group-${group.id}`}
+                    >
+                      <group.icon className="h-5 w-5" />
+                      <span className="font-medium text-sm">{group.name}</span>
+                      <Badge variant="secondary" className="ml-auto">{group.members}</Badge>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, BookOpen, Check, Loader2 } from "lucide-react";
+import { Users, BookOpen, Check, Loader2, TrendingUp, Award } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Course, User } from "@shared/schema";
@@ -24,6 +24,13 @@ interface EnrollResponse {
 }
 
 const CURRENT_USER_ID = "user-1";
+
+function formatIndustryTag(tag: string): string {
+  return tag
+    .split('-')
+    .map(word => word.toLowerCase() === 'it' ? 'IT' : word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 
 export function CourseCard({ course, creator, progress, isEnrolled = false }: CourseCardProps) {
   const { toast } = useToast();
@@ -127,22 +134,48 @@ export function CourseCard({ course, creator, progress, isEnrolled = false }: Co
               <BookOpen className="h-12 w-12 text-muted-foreground/50" />
             </div>
           )}
-          {course.isFree ? (
-            <Badge className="absolute top-3 right-3 bg-brand-teal text-white border-0">
-              Free
-            </Badge>
-          ) : (
-            <Badge className="absolute top-3 right-3 bg-accent text-accent-foreground border-0">
-              Rs. {course.price?.toLocaleString()}
-            </Badge>
-          )}
+          <div className="absolute top-3 right-3 flex flex-col gap-1 items-end">
+            {course.isFree ? (
+              <Badge className="bg-brand-teal text-white border-0">
+                Free
+              </Badge>
+            ) : (
+              <Badge className="bg-accent text-accent-foreground border-0">
+                LKR {course.priceLKR?.toLocaleString()}
+              </Badge>
+            )}
+            {course.incomeMin && course.incomeMax && (
+              <Badge className="bg-green-500/90 dark:bg-green-600/90 text-white border-0 flex items-center gap-1">
+                <TrendingUp className="h-3 w-3" />
+                ${course.incomeMin}-{course.incomeMax}/mo
+              </Badge>
+            )}
+          </div>
         </div>
 
         <CardContent className="pt-4 cursor-pointer">
-          {course.category && (
-            <Badge variant="outline" className="mb-2 text-xs text-secondary border-secondary/30">
-              {course.category}
-            </Badge>
+          <div className="flex flex-wrap items-center gap-1 mb-2">
+            {course.category && (
+              <Badge variant="outline" className="text-xs text-secondary border-secondary/30">
+                {course.category}
+              </Badge>
+            )}
+            {course.skillLevel && (
+              <Badge variant="secondary" className="text-xs">
+                {course.skillLevel.charAt(0).toUpperCase() + course.skillLevel.slice(1)}
+              </Badge>
+            )}
+            {course.certificationBody && (
+              <Badge variant="outline" className="text-xs flex items-center gap-1">
+                <Award className="h-3 w-3" />
+                {course.certificationBody}
+              </Badge>
+            )}
+          </div>
+          {course.industryTag && (
+            <p className="text-xs text-muted-foreground mb-1" data-testid="text-industry-tag">
+              {formatIndustryTag(course.industryTag)}
+            </p>
           )}
           <h3 className="font-heading font-semibold text-base line-clamp-2 mb-2" data-testid="text-course-title">
             {course.title}
