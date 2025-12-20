@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import { PostCard } from "@/components/post-card";
@@ -9,7 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp, Users, BookOpen, Award, X } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { INDUSTRIES } from "@shared/schema";
 import type { Post, User } from "@shared/schema";
 
 interface PostWithAuthor extends Post {
@@ -29,14 +27,12 @@ export default function Home() {
   const searchString = useSearch();
   const searchParams = new URLSearchParams(searchString);
   const selectedTopic = searchParams.get("topic") || "";
-  const [selectedIndustry, setSelectedIndustry] = useState("");
   
   const { data: posts, isLoading } = useQuery<PostWithAuthor[]>({
-    queryKey: ["/api/posts", selectedTopic, selectedIndustry],
+    queryKey: ["/api/posts", selectedTopic],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedTopic) params.append("tag", selectedTopic);
-      if (selectedIndustry) params.append("industry", selectedIndustry);
       const queryString = params.toString();
       const url = queryString ? `/api/posts?${queryString}` : "/api/posts";
       const response = await fetch(url);
@@ -122,28 +118,6 @@ export default function Home() {
         </div>
 
         <CreatePostForm onSubmit={handleCreatePost} isLoading={createPostMutation.isPending} />
-
-        <div className="flex gap-2 overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
-          <Badge
-            variant={selectedIndustry === "" ? "default" : "secondary"}
-            className="cursor-pointer whitespace-nowrap px-4 py-1.5"
-            onClick={() => setSelectedIndustry("")}
-            data-testid="industry-filter-all"
-          >
-            All Industries
-          </Badge>
-          {INDUSTRIES.map((industry) => (
-            <Badge
-              key={industry}
-              variant={selectedIndustry === industry ? "default" : "secondary"}
-              className="cursor-pointer whitespace-nowrap px-4 py-1.5"
-              onClick={() => setSelectedIndustry(selectedIndustry === industry ? "" : industry)}
-              data-testid={`industry-filter-${industry.toLowerCase().replace(/\s+/g, "-").replace(/&/g, "and")}`}
-            >
-              {industry}
-            </Badge>
-          ))}
-        </div>
 
         <div className="space-y-4">
           {isLoading ? (

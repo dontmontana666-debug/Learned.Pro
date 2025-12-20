@@ -33,12 +33,6 @@ export async function registerRoutes(
         );
       }
       
-      // Filter by industry if provided
-      const industry = req.query.industry as string | undefined;
-      if (industry) {
-        posts = posts.filter(post => post.industry === industry);
-      }
-      
       const postsWithAuthors = posts.map(post => ({
         ...post,
         author: userMap.get(post.authorId) || null,
@@ -186,15 +180,9 @@ export async function registerRoutes(
   // Discussions endpoints
   app.get("/api/discussions", async (req, res) => {
     try {
-      let discussions = await storage.getAllDiscussions();
+      const discussions = await storage.getAllDiscussions();
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
-      
-      // Filter by industry if provided
-      const industry = req.query.industry as string | undefined;
-      if (industry) {
-        discussions = discussions.filter(d => d.industry === industry);
-      }
       
       const discussionsWithAuthors = discussions.map(discussion => ({
         ...discussion,

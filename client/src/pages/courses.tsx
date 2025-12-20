@@ -16,14 +16,10 @@ interface CourseWithCreator extends Course {
 
 const categories = [
   { id: "all", label: "All Courses" },
-  { id: "tea", label: "Tea Industry" },
-  { id: "gems", label: "Gems & Jewelry" },
-  { id: "it-software", label: "IT & Software" },
-  { id: "digital-marketing", label: "Digital Marketing" },
-  { id: "tourism", label: "Tourism & Hospitality" },
-  { id: "agriculture", label: "Agriculture" },
-  { id: "language", label: "Languages" },
-  { id: "academic", label: "Academic" },
+  { id: "IT & Software", label: "Technology" },
+  { id: "Gems & Jewelry", label: "Gems & Jewelry" },
+  { id: "Agriculture & Export", label: "Agriculture" },
+  { id: "Language", label: "Languages" },
 ];
 
 const priceTiers = [
@@ -54,7 +50,7 @@ export default function Courses() {
   const filteredCourses = courses?.filter((course) => {
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       course.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === "all" || course.industryTag === selectedCategory;
+    const matchesCategory = selectedCategory === "all" || course.category === selectedCategory;
     const matchesTier = selectedTier === "all" || course.priceTier === selectedTier;
     return matchesSearch && matchesCategory && matchesTier;
   });

@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Plus, MessageSquare, Clock, TrendingUp, Pin } from "lucide-react";
 import { useState } from "react";
 import type { Discussion, User } from "@shared/schema";
-import { INDUSTRIES } from "@shared/schema";
 
 interface DiscussionWithAuthor extends Discussion {
   author: User;
@@ -33,21 +32,10 @@ const sortOptions = [
 export default function Discussions() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Topics");
-  const [selectedIndustry, setSelectedIndustry] = useState("");
   const [sortBy, setSortBy] = useState("recent");
 
   const { data: discussions, isLoading } = useQuery<DiscussionWithAuthor[]>({
-    queryKey: ["/api/discussions", selectedIndustry],
-    queryFn: async () => {
-      const url = selectedIndustry
-        ? `/api/discussions?industry=${encodeURIComponent(selectedIndustry)}`
-        : "/api/discussions";
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error("Failed to fetch discussions");
-      }
-      return response.json();
-    },
+    queryKey: ["/api/discussions"],
   });
 
   const filteredDiscussions = discussions?.filter((discussion) => {
@@ -94,28 +82,6 @@ export default function Discussions() {
           className="pl-10"
           data-testid="input-search-discussions"
         />
-      </div>
-
-      <div className="flex gap-2 overflow-x-auto pb-4 mb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
-        <Badge
-          variant={selectedIndustry === "" ? "default" : "secondary"}
-          className="cursor-pointer whitespace-nowrap px-4 py-1.5"
-          onClick={() => setSelectedIndustry("")}
-          data-testid="industry-filter-all"
-        >
-          All Industries
-        </Badge>
-        {INDUSTRIES.map((industry) => (
-          <Badge
-            key={industry}
-            variant={selectedIndustry === industry ? "default" : "secondary"}
-            className="cursor-pointer whitespace-nowrap px-4 py-1.5"
-            onClick={() => setSelectedIndustry(industry)}
-            data-testid={`industry-filter-${industry.toLowerCase().replace(/\s+/g, "-").replace(/&/g, "and")}`}
-          >
-            {industry}
-          </Badge>
-        ))}
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -186,7 +152,7 @@ export default function Discussions() {
               </div>
               <h3 className="font-heading font-semibold text-xl" data-testid="text-no-discussions">No discussions yet</h3>
               <p className="text-muted-foreground text-sm max-w-md">
-                {searchQuery || selectedCategory !== "All Topics" || selectedIndustry !== ""
+                {searchQuery || selectedCategory !== "All Topics"
                   ? "No discussions match your search. Try adjusting your filters."
                   : "Start a discussion to get help, share ideas, or connect with other learners."}
               </p>
