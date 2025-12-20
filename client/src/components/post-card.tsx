@@ -1,17 +1,146 @@
-import { Link } from "wouter";
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import type { Post, User } from "@shared/schema";
 
 interface PostCardProps {
   post: Post;
   author: User;
+  isLiked?: boolean;
+  isBookmarked?: boolean;
 }
 
-export function PostCard({ post, author }: PostCardProps) {
+interface LikeResponse {
+  liked: boolean;
+  likesCount: number;
+}
+
+interface BookmarkResponse {
+  bookmarked: boolean;
+}
+
+const CURRENT_USER_ID = "user-1";
+
+export function PostCard({ post, author, isLiked = false, isBookmarked = false }: PostCardProps) {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const [optimisticLiked, setOptimisticLiked] = useState(isLiked);
+  const [optimisticLikesCount, setOptimisticLikesCount] = useState(post.likesCount || 0);
+  const [optimisticBookmarked, setOptimisticBookmarked] = useState(isBookmarked);
+
+  const likeMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/posts/${post.id}/like`, { userId: CURRENT_USER_ID });
+      return response.json() as Promise<LikeResponse>;
+    },
+    onMutate: async () => {
+      const wasLiked = optimisticLiked;
+      setOptimisticLiked(!wasLiked);
+      setOptimisticLikesCount(prev => wasLiked ? prev - 1 : prev + 1);
+      return { wasLiked, previousCount: optimisticLikesCount };
+    },
+    onSuccess: (data) => {
+      setOptimisticLiked(data.liked);
+      setOptimisticLikesCount(data.likesCount);
+      toast({
+        title: data.liked ? "Post liked" : "Like removed",
+        description: data.liked ? "You liked this post" : "You removed your like",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
+    },
+    onError: (_, __, context) => {
+      if (context) {
+        setOptimisticLiked(context.wasLiked);
+        setOptimisticLikesCount(context.previousCount);
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update like. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const bookmarkMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/posts/${post.id}/bookmark`, { userId: CURRENT_USER_ID });
+      return response.json() as Promise<BookmarkResponse>;
+    },
+    onMutate: async () => {
+      const wasBookmarked = optimisticBookmarked;
+      setOptimisticBookmarked(!wasBookmarked);
+      return { wasBookmarked };
+    },
+    onSuccess: (data) => {
+      setOptimisticBookmarked(data.bookmarked);
+      toast({
+        title: data.bookmarked ? "Post saved" : "Bookmark removed",
+        description: data.bookmarked ? "Post added to your bookmarks" : "Post removed from your bookmarks",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/posts/interactions"] });
+    },
+    onError: (_, __, context) => {
+      if (context) {
+        setOptimisticBookmarked(context.wasBookmarked);
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update bookmark. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLike = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!likeMutation.isPending) {
+      likeMutation.mutate();
+    }
+  };
+
+  const handleComment = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setLocation(`/posts/${post.id}`);
+  };
+
+  const handleBookmark = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!bookmarkMutation.isPending) {
+      bookmarkMutation.mutate();
+    }
+  };
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const postUrl = `${window.location.origin}/posts/${post.id}`;
+    try {
+      await navigator.clipboard.writeText(postUrl);
+      toast({
+        title: "Link copied!",
+        description: "Link copied to clipboard!",
+      });
+    } catch {
+      toast({
+        title: "Error",
+        description: "Failed to copy link. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -49,8 +178,15 @@ export function PostCard({ post, author }: PostCardProps) {
             </Badge>
           )}
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" data-testid="button-bookmark">
-          <Bookmark className="h-4 w-4" />
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className={`shrink-0 ${optimisticBookmarked ? 'text-primary' : ''}`}
+          onClick={handleBookmark}
+          disabled={bookmarkMutation.isPending}
+          data-testid="button-bookmark"
+        >
+          <Bookmark className={`h-4 w-4 ${optimisticBookmarked ? 'fill-current' : ''}`} />
         </Button>
       </CardHeader>
       
@@ -82,16 +218,19 @@ export function PostCard({ post, author }: PostCardProps) {
         <Button 
           variant="ghost" 
           size="sm" 
-          className="gap-2 text-muted-foreground hover:text-primary"
+          className={`gap-2 ${optimisticLiked ? 'text-primary' : 'text-muted-foreground'}`}
+          onClick={handleLike}
+          disabled={likeMutation.isPending}
           data-testid="button-like"
         >
-          <Heart className="h-4 w-4" />
-          <span className="text-sm">{post.likesCount || 0}</span>
+          <Heart className={`h-4 w-4 ${optimisticLiked ? 'fill-current' : ''}`} />
+          <span className="text-sm">{optimisticLikesCount}</span>
         </Button>
         <Button 
           variant="ghost" 
           size="sm" 
-          className="gap-2 text-muted-foreground hover:text-secondary"
+          className="gap-2 text-muted-foreground"
+          onClick={handleComment}
           data-testid="button-comment"
         >
           <MessageCircle className="h-4 w-4" />
@@ -100,7 +239,8 @@ export function PostCard({ post, author }: PostCardProps) {
         <Button 
           variant="ghost" 
           size="sm" 
-          className="gap-2 text-muted-foreground hover:text-brand-teal ml-auto"
+          className="gap-2 text-muted-foreground ml-auto"
+          onClick={handleShare}
           data-testid="button-share"
         >
           <Share2 className="h-4 w-4" />

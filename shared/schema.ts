@@ -158,3 +158,15 @@ export const enrollments = pgTable("enrollments", {
 export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({ id: true });
 export type InsertEnrollment = z.infer<typeof insertEnrollmentSchema>;
 export type Enrollment = typeof enrollments.$inferSelect;
+
+// Bookmarks table
+export const bookmarks = pgTable("bookmarks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  postId: varchar("post_id").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertBookmarkSchema = createInsertSchema(bookmarks).omit({ id: true });
+export type InsertBookmark = z.infer<typeof insertBookmarkSchema>;
+export type Bookmark = typeof bookmarks.$inferSelect;

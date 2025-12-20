@@ -46,6 +46,29 @@ export async function registerRoutes(
     }
   });
 
+  // Get user interactions (likes and bookmarks) - must be before :id route
+  app.get("/api/posts/interactions", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const posts = await storage.getAllPosts();
+      
+      const interactions: Record<string, { isLiked: boolean; isBookmarked: boolean }> = {};
+      
+      for (const post of posts) {
+        const like = await storage.getLike(userId, post.id);
+        const bookmark = await storage.getBookmark(userId, post.id);
+        interactions[post.id] = {
+          isLiked: !!like,
+          isBookmarked: !!bookmark,
+        };
+      }
+      
+      res.json(interactions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch interactions" });
+    }
+  });
+
   app.get("/api/posts/:id", async (req, res) => {
     try {
       const post = await storage.getPost(req.params.id);
@@ -212,6 +235,58 @@ export async function registerRoutes(
       res.json(community);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch community" });
+    }
+  });
+
+  // Like toggle endpoint
+  app.post("/api/posts/:id/like", async (req, res) => {
+    try {
+      const postId = req.params.id;
+      const userId = req.body.userId || "user-1";
+      
+      const post = await storage.getPost(postId);
+      if (!post) {
+        return res.status(404).json({ error: "Post not found" });
+      }
+
+      const existingLike = await storage.getLike(userId, postId);
+      
+      if (existingLike) {
+        await storage.deleteLike(userId, postId);
+        await storage.updatePostLikes(postId, -1);
+        res.json({ liked: false, likesCount: (post.likesCount || 0) - 1 });
+      } else {
+        await storage.createLike({ userId, targetId: postId, targetType: "post" });
+        await storage.updatePostLikes(postId, 1);
+        res.json({ liked: true, likesCount: (post.likesCount || 0) + 1 });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to toggle like" });
+    }
+  });
+
+  // Bookmark toggle endpoint
+  app.post("/api/posts/:id/bookmark", async (req, res) => {
+    try {
+      const postId = req.params.id;
+      const userId = req.body.userId || "user-1";
+      
+      const post = await storage.getPost(postId);
+      if (!post) {
+        return res.status(404).json({ error: "Post not found" });
+      }
+
+      const existingBookmark = await storage.getBookmark(userId, postId);
+      
+      if (existingBookmark) {
+        await storage.deleteBookmark(userId, postId);
+        res.json({ bookmarked: false });
+      } else {
+        await storage.createBookmark({ userId, postId, createdAt: new Date().toISOString() });
+        res.json({ bookmarked: true });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to toggle bookmark" });
     }
   });
 

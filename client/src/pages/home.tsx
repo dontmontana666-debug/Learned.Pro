@@ -13,11 +13,22 @@ interface PostWithAuthor extends Post {
   author: User;
 }
 
+interface PostInteractions {
+  [postId: string]: {
+    isLiked: boolean;
+    isBookmarked: boolean;
+  };
+}
+
 export default function Home() {
   const { toast } = useToast();
   
   const { data: posts, isLoading } = useQuery<PostWithAuthor[]>({
     queryKey: ["/api/posts"],
+  });
+
+  const { data: interactions } = useQuery<PostInteractions>({
+    queryKey: ["/api/posts/interactions"],
   });
 
   const { data: stats } = useQuery<{
@@ -101,7 +112,13 @@ export default function Home() {
             ))
           ) : posts && posts.length > 0 ? (
             posts.map((post) => (
-              <PostCard key={post.id} post={post} author={post.author} />
+              <PostCard 
+                key={post.id} 
+                post={post} 
+                author={post.author}
+                isLiked={interactions?.[post.id]?.isLiked ?? false}
+                isBookmarked={interactions?.[post.id]?.isBookmarked ?? false}
+              />
             ))
           ) : (
             <Card className="text-center py-12" data-testid="empty-state-posts">

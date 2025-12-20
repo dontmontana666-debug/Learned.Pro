@@ -9,6 +9,7 @@ import {
   type Membership, type InsertMembership,
   type Like, type InsertLike,
   type Enrollment, type InsertEnrollment,
+  type Bookmark, type InsertBookmark,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -68,6 +69,12 @@ export interface IStorage {
   getUserEnrollments(userId: string): Promise<Enrollment[]>;
   createEnrollment(enrollment: InsertEnrollment): Promise<Enrollment>;
   
+  // Bookmarks
+  getBookmark(userId: string, postId: string): Promise<Bookmark | undefined>;
+  getUserBookmarks(userId: string): Promise<Bookmark[]>;
+  createBookmark(bookmark: InsertBookmark): Promise<Bookmark>;
+  deleteBookmark(userId: string, postId: string): Promise<boolean>;
+  
   // Stats
   getStats(): Promise<{
     totalMembers: number;
@@ -88,6 +95,7 @@ export class MemStorage implements IStorage {
   private memberships: Map<string, Membership>;
   private likes: Map<string, Like>;
   private enrollments: Map<string, Enrollment>;
+  private bookmarks: Map<string, Bookmark>;
 
   constructor() {
     this.users = new Map();
@@ -100,6 +108,7 @@ export class MemStorage implements IStorage {
     this.memberships = new Map();
     this.likes = new Map();
     this.enrollments = new Map();
+    this.bookmarks = new Map();
     
     this.seedData();
   }
@@ -643,6 +652,35 @@ export class MemStorage implements IStorage {
     const enrollment: Enrollment = { ...insertEnrollment, id };
     this.enrollments.set(id, enrollment);
     return enrollment;
+  }
+
+  // Bookmarks
+  async getBookmark(userId: string, postId: string): Promise<Bookmark | undefined> {
+    return Array.from(this.bookmarks.values()).find(
+      b => b.userId === userId && b.postId === postId
+    );
+  }
+
+  async getUserBookmarks(userId: string): Promise<Bookmark[]> {
+    return Array.from(this.bookmarks.values()).filter(b => b.userId === userId);
+  }
+
+  async createBookmark(insertBookmark: InsertBookmark): Promise<Bookmark> {
+    const id = randomUUID();
+    const bookmark: Bookmark = { ...insertBookmark, id };
+    this.bookmarks.set(id, bookmark);
+    return bookmark;
+  }
+
+  async deleteBookmark(userId: string, postId: string): Promise<boolean> {
+    const bookmark = Array.from(this.bookmarks.entries()).find(
+      ([_, b]) => b.userId === userId && b.postId === postId
+    );
+    if (bookmark) {
+      this.bookmarks.delete(bookmark[0]);
+      return true;
+    }
+    return false;
   }
 
   // Stats
