@@ -1,16 +1,38 @@
 import { Link, useLocation } from "wouter";
-import { Home, BookOpen, MessageSquare, Users, Plus } from "lucide-react";
+import { Home, BookOpen, MessageSquare, Users, Plus, Mail } from "lucide-react";
 
 const navItems = [
   { title: "Feed", href: "/", icon: Home },
   { title: "Courses", href: "/courses", icon: BookOpen },
   { title: "Post", href: "#", icon: Plus, isAction: true },
-  { title: "Discuss", href: "/discussions", icon: MessageSquare },
+  { title: "Messages", href: "/messages", icon: Mail },
   { title: "Members", href: "/members", icon: Users },
 ];
 
 export function MobileNav() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+
+  const handleCreatePost = () => {
+    if (location !== "/") {
+      setLocation("/");
+      setTimeout(() => {
+        scrollToAndFocusCreatePost();
+      }, 100);
+    } else {
+      scrollToAndFocusCreatePost();
+    }
+  };
+
+  const scrollToAndFocusCreatePost = () => {
+    const form = document.querySelector('[data-testid="create-post-form"]');
+    if (form) {
+      form.scrollIntoView({ behavior: "smooth", block: "center" });
+      const textarea = form.querySelector('[data-testid="input-post-content"]') as HTMLTextAreaElement;
+      if (textarea) {
+        setTimeout(() => textarea.focus(), 300);
+      }
+    }
+  };
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden">
@@ -26,6 +48,7 @@ export function MobileNav() {
               <button
                 key={item.title}
                 className="flex flex-col items-center justify-center -mt-6"
+                onClick={handleCreatePost}
                 data-testid="button-mobile-create"
               >
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg">
