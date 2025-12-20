@@ -1,22 +1,432 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { 
+  type User, type InsertUser,
+  type Community, type InsertCommunity,
+  type Post, type InsertPost,
+  type Course, type InsertCourse,
+  type CourseModule, type InsertCourseModule,
+  type Discussion, type InsertDiscussion,
+  type Comment, type InsertComment,
+  type Membership, type InsertMembership,
+  type Like, type InsertLike,
+  type Enrollment, type InsertEnrollment,
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
+  // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+  
+  // Communities
+  getCommunity(id: string): Promise<Community | undefined>;
+  getAllCommunities(): Promise<Community[]>;
+  createCommunity(community: InsertCommunity): Promise<Community>;
+  
+  // Posts
+  getPost(id: string): Promise<Post | undefined>;
+  getPostsByCommunity(communityId: string): Promise<Post[]>;
+  getAllPosts(): Promise<Post[]>;
+  createPost(post: InsertPost): Promise<Post>;
+  updatePostLikes(id: string, increment: number): Promise<Post | undefined>;
+  updatePostComments(id: string, increment: number): Promise<Post | undefined>;
+  
+  // Courses
+  getCourse(id: string): Promise<Course | undefined>;
+  getCoursesByCommunity(communityId: string): Promise<Course[]>;
+  getAllCourses(): Promise<Course[]>;
+  createCourse(course: InsertCourse): Promise<Course>;
+  
+  // Course Modules
+  getCourseModules(courseId: string): Promise<CourseModule[]>;
+  createCourseModule(module: InsertCourseModule): Promise<CourseModule>;
+  
+  // Discussions
+  getDiscussion(id: string): Promise<Discussion | undefined>;
+  getDiscussionsByCommunity(communityId: string): Promise<Discussion[]>;
+  getAllDiscussions(): Promise<Discussion[]>;
+  createDiscussion(discussion: InsertDiscussion): Promise<Discussion>;
+  
+  // Comments
+  getCommentsByParent(parentId: string, parentType: string): Promise<Comment[]>;
+  createComment(comment: InsertComment): Promise<Comment>;
+  
+  // Memberships
+  getMembership(userId: string, communityId: string): Promise<Membership | undefined>;
+  getUserMemberships(userId: string): Promise<Membership[]>;
+  getCommunityMembers(communityId: string): Promise<Membership[]>;
+  createMembership(membership: InsertMembership): Promise<Membership>;
+  
+  // Likes
+  getLike(userId: string, targetId: string): Promise<Like | undefined>;
+  createLike(like: InsertLike): Promise<Like>;
+  deleteLike(userId: string, targetId: string): Promise<boolean>;
+  
+  // Enrollments
+  getEnrollment(userId: string, courseId: string): Promise<Enrollment | undefined>;
+  getUserEnrollments(userId: string): Promise<Enrollment[]>;
+  createEnrollment(enrollment: InsertEnrollment): Promise<Enrollment>;
+  
+  // Stats
+  getStats(): Promise<{
+    totalMembers: number;
+    totalCourses: number;
+    totalPosts: number;
+    activeToday: number;
+  }>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
+  private communities: Map<string, Community>;
+  private posts: Map<string, Post>;
+  private courses: Map<string, Course>;
+  private courseModules: Map<string, CourseModule>;
+  private discussions: Map<string, Discussion>;
+  private comments: Map<string, Comment>;
+  private memberships: Map<string, Membership>;
+  private likes: Map<string, Like>;
+  private enrollments: Map<string, Enrollment>;
 
   constructor() {
     this.users = new Map();
+    this.communities = new Map();
+    this.posts = new Map();
+    this.courses = new Map();
+    this.courseModules = new Map();
+    this.discussions = new Map();
+    this.comments = new Map();
+    this.memberships = new Map();
+    this.likes = new Map();
+    this.enrollments = new Map();
+    
+    this.seedData();
   }
 
+  private seedData() {
+    const now = new Date().toISOString();
+    const yesterday = new Date(Date.now() - 86400000).toISOString();
+    const twoDaysAgo = new Date(Date.now() - 172800000).toISOString();
+
+    // Seed users
+    const users: User[] = [
+      {
+        id: "user-1",
+        username: "kasunp",
+        email: "kasun@example.com",
+        password: "hashed",
+        displayName: "Kasun Perera",
+        bio: "Full-stack developer & educator. Passionate about teaching web development.",
+        avatar: null,
+        role: "Admin",
+      },
+      {
+        id: "user-2",
+        username: "nimali",
+        email: "nimali@example.com",
+        password: "hashed",
+        displayName: "Nimali Silva",
+        bio: "Data scientist and ML enthusiast. Love sharing knowledge!",
+        avatar: null,
+        role: "Instructor",
+      },
+      {
+        id: "user-3",
+        username: "sameera",
+        email: "sameera@example.com",
+        password: "hashed",
+        displayName: "Sameera Fernando",
+        bio: "UI/UX designer turned developer. Creating beautiful interfaces.",
+        avatar: null,
+        role: "Moderator",
+      },
+      {
+        id: "user-4",
+        username: "dilshan",
+        email: "dilshan@example.com",
+        password: "hashed",
+        displayName: "Dilshan Jayawardena",
+        bio: "Mobile app developer. Building apps for Sri Lankan businesses.",
+        avatar: null,
+        role: "member",
+      },
+      {
+        id: "user-5",
+        username: "ayesha",
+        email: "ayesha@example.com",
+        password: "hashed",
+        displayName: "Ayesha Rahman",
+        bio: "English language instructor with 10+ years experience.",
+        avatar: null,
+        role: "Instructor",
+      },
+      {
+        id: "user-6",
+        username: "chaminda",
+        email: "chaminda@example.com",
+        password: "hashed",
+        displayName: "Chaminda Wijesinghe",
+        bio: "Backend engineer specializing in Node.js and Python.",
+        avatar: null,
+        role: "member",
+      },
+    ];
+    users.forEach(u => this.users.set(u.id, u));
+
+    // Seed communities
+    const communities: Community[] = [
+      {
+        id: "community-1",
+        name: "Web Development Sri Lanka",
+        description: "Learn modern web development with fellow Sri Lankan developers. From HTML basics to advanced React and Node.js.",
+        coverImage: null,
+        icon: null,
+        category: "Technology",
+        memberCount: 1247,
+        isPublic: true,
+        creatorId: "user-1",
+      },
+      {
+        id: "community-2",
+        name: "Data Science SL",
+        description: "Master data science, machine learning, and AI. Share projects, learn from experts, and grow together.",
+        coverImage: null,
+        icon: null,
+        category: "Technology",
+        memberCount: 856,
+        isPublic: true,
+        creatorId: "user-2",
+      },
+      {
+        id: "community-3",
+        name: "English Learning Hub",
+        description: "Improve your English speaking and writing skills. Perfect for students preparing for IELTS, TOEFL, or professional communication.",
+        coverImage: null,
+        icon: null,
+        category: "Language",
+        memberCount: 2341,
+        isPublic: true,
+        creatorId: "user-5",
+      },
+    ];
+    communities.forEach(c => this.communities.set(c.id, c));
+
+    // Seed posts
+    const posts: Post[] = [
+      {
+        id: "post-1",
+        communityId: "community-1",
+        authorId: "user-1",
+        title: "Welcome to our Web Development community!",
+        content: "Hey everyone! Welcome to Web Development Sri Lanka. This is a space for all of us to learn, share, and grow together. Whether you're just starting your coding journey or you're a seasoned developer, there's something here for everyone.\n\nFeel free to introduce yourself in the comments. Tell us what you're learning and what you hope to achieve!",
+        type: "announcement",
+        tags: ["welcome", "introduction"],
+        likesCount: 45,
+        commentsCount: 23,
+        createdAt: twoDaysAgo,
+      },
+      {
+        id: "post-2",
+        communityId: "community-1",
+        authorId: "user-3",
+        title: "5 Essential CSS Tips Every Developer Should Know",
+        content: "After years of working with CSS, I've compiled my top 5 tips that have made my life so much easier:\n\n1. Use CSS Custom Properties (Variables) for consistent theming\n2. Flexbox for one-dimensional layouts, Grid for two-dimensional\n3. The clamp() function for responsive typography\n4. Prefer rem units over px for better accessibility\n5. Use @layer for better specificity management\n\nWhat are your favorite CSS tips? Share in the comments!",
+        type: "resource",
+        tags: ["CSS", "tips", "frontend"],
+        likesCount: 32,
+        commentsCount: 15,
+        createdAt: yesterday,
+      },
+      {
+        id: "post-3",
+        communityId: "community-2",
+        authorId: "user-2",
+        title: "Getting Started with Python for Data Science",
+        content: "Just published a new resource for beginners! This guide covers:\n\n- Setting up your Python environment\n- Essential libraries: NumPy, Pandas, Matplotlib\n- Your first data analysis project\n- Common pitfalls and how to avoid them\n\nPerfect for anyone looking to transition into data science. Link in the comments!",
+        type: "resource",
+        tags: ["Python", "data-science", "beginner"],
+        likesCount: 67,
+        commentsCount: 28,
+        createdAt: yesterday,
+      },
+      {
+        id: "post-4",
+        communityId: "community-3",
+        authorId: "user-5",
+        title: "Daily English Practice Challenge",
+        content: "Good morning everyone! Here's today's challenge:\n\nWrite 3 sentences using the phrasal verb 'to look forward to'. Remember, this is followed by a noun or gerund (-ing form).\n\nExample: I am looking forward to meeting you next week.\n\nShare your sentences in the comments. I'll provide feedback on each one!",
+        type: "post",
+        tags: ["practice", "phrasal-verbs", "daily-challenge"],
+        likesCount: 89,
+        commentsCount: 56,
+        createdAt: now,
+      },
+      {
+        id: "post-5",
+        communityId: "community-1",
+        authorId: "user-4",
+        title: "Need help with React useEffect cleanup",
+        content: "I'm building a chat app and running into memory leak warnings. Here's my code:\n\n```javascript\nuseEffect(() => {\n  const socket = io(serverUrl);\n  socket.on('message', handleMessage);\n}, []);\n```\n\nHow should I properly clean up the socket connection? Any help would be appreciated!",
+        type: "question",
+        tags: ["React", "hooks", "help"],
+        likesCount: 12,
+        commentsCount: 8,
+        createdAt: now,
+      },
+    ];
+    posts.forEach(p => this.posts.set(p.id, p));
+
+    // Seed courses
+    const courses: Course[] = [
+      {
+        id: "course-1",
+        communityId: "community-1",
+        creatorId: "user-1",
+        title: "Complete Web Development Bootcamp 2024",
+        description: "From zero to full-stack developer. Learn HTML, CSS, JavaScript, React, Node.js, and MongoDB in this comprehensive course designed for Sri Lankan learners.",
+        thumbnail: null,
+        category: "Web Development",
+        modulesCount: 24,
+        enrolledCount: 456,
+        price: 0,
+        isFree: true,
+      },
+      {
+        id: "course-2",
+        communityId: "community-1",
+        creatorId: "user-3",
+        title: "Modern UI/UX Design with Figma",
+        description: "Master the art of user interface and experience design. Create stunning designs using industry-standard tools and practices.",
+        thumbnail: null,
+        category: "Design",
+        modulesCount: 18,
+        enrolledCount: 234,
+        price: 4999,
+        isFree: false,
+      },
+      {
+        id: "course-3",
+        communityId: "community-2",
+        creatorId: "user-2",
+        title: "Machine Learning Fundamentals",
+        description: "Start your ML journey with hands-on projects. Learn supervised learning, neural networks, and model deployment.",
+        thumbnail: null,
+        category: "Data Science",
+        modulesCount: 32,
+        enrolledCount: 567,
+        price: 0,
+        isFree: true,
+      },
+      {
+        id: "course-4",
+        communityId: "community-3",
+        creatorId: "user-5",
+        title: "IELTS Preparation Complete Course",
+        description: "Comprehensive IELTS preparation covering Reading, Writing, Listening, and Speaking. Achieve your target band score!",
+        thumbnail: null,
+        category: "Language",
+        modulesCount: 40,
+        enrolledCount: 892,
+        price: 7999,
+        isFree: false,
+      },
+      {
+        id: "course-5",
+        communityId: "community-1",
+        creatorId: "user-4",
+        title: "React Native Mobile Development",
+        description: "Build cross-platform mobile apps for iOS and Android using React Native. Perfect for web developers looking to expand into mobile.",
+        thumbnail: null,
+        category: "Mobile Development",
+        modulesCount: 22,
+        enrolledCount: 178,
+        price: 5999,
+        isFree: false,
+      },
+      {
+        id: "course-6",
+        communityId: "community-2",
+        creatorId: "user-2",
+        title: "Python for Data Analysis",
+        description: "Learn data manipulation, visualization, and analysis using Python. Perfect for beginners entering data science.",
+        thumbnail: null,
+        category: "Data Science",
+        modulesCount: 16,
+        enrolledCount: 345,
+        price: 0,
+        isFree: true,
+      },
+    ];
+    courses.forEach(c => this.courses.set(c.id, c));
+
+    // Seed discussions
+    const discussions: Discussion[] = [
+      {
+        id: "discussion-1",
+        communityId: "community-1",
+        authorId: "user-1",
+        title: "What's the best way to learn JavaScript in 2024?",
+        content: "With so many resources available, what would you recommend for someone just starting their JavaScript journey? Should they start with vanilla JS or jump into frameworks?",
+        category: "Questions",
+        repliesCount: 34,
+        lastActivityAt: now,
+        createdAt: twoDaysAgo,
+        isPinned: true,
+      },
+      {
+        id: "discussion-2",
+        communityId: "community-1",
+        authorId: "user-3",
+        title: "Portfolio showcase thread - Share your work!",
+        content: "Let's create a thread where everyone can share their portfolio websites. This is a great opportunity for feedback and inspiration. I'll start - my portfolio is live at...",
+        category: "General",
+        repliesCount: 45,
+        lastActivityAt: yesterday,
+        createdAt: twoDaysAgo,
+        isPinned: true,
+      },
+      {
+        id: "discussion-3",
+        communityId: "community-2",
+        authorId: "user-2",
+        title: "Free datasets for practice projects",
+        content: "I've compiled a list of free datasets that are perfect for practice. Includes everything from Sri Lankan weather data to global economic indicators.",
+        category: "Resources",
+        repliesCount: 23,
+        lastActivityAt: yesterday,
+        createdAt: yesterday,
+        isPinned: false,
+      },
+      {
+        id: "discussion-4",
+        communityId: "community-3",
+        authorId: "user-5",
+        title: "Weekly Speaking Practice Session",
+        content: "Join us every Saturday at 6 PM for a virtual speaking practice session. All levels welcome! We'll practice common IELTS topics and give each other feedback.",
+        category: "Announcements",
+        repliesCount: 67,
+        lastActivityAt: now,
+        createdAt: yesterday,
+        isPinned: true,
+      },
+      {
+        id: "discussion-5",
+        communityId: "community-1",
+        authorId: "user-6",
+        title: "Need recommendations for Node.js hosting in Sri Lanka",
+        content: "I'm looking to deploy my first Node.js application. What hosting options work well for developers in Sri Lanka? Looking for good performance and reasonable pricing.",
+        category: "Questions",
+        repliesCount: 12,
+        lastActivityAt: now,
+        createdAt: now,
+        isPinned: false,
+      },
+    ];
+    discussions.forEach(d => this.discussions.set(d.id, d));
+  }
+
+  // Users
   async getUser(id: string): Promise<User | undefined> {
     return this.users.get(id);
   }
@@ -32,6 +442,222 @@ export class MemStorage implements IStorage {
     const user: User = { ...insertUser, id };
     this.users.set(id, user);
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.users.values());
+  }
+
+  // Communities
+  async getCommunity(id: string): Promise<Community | undefined> {
+    return this.communities.get(id);
+  }
+
+  async getAllCommunities(): Promise<Community[]> {
+    return Array.from(this.communities.values());
+  }
+
+  async createCommunity(insertCommunity: InsertCommunity): Promise<Community> {
+    const id = randomUUID();
+    const community: Community = { ...insertCommunity, id, memberCount: 1 };
+    this.communities.set(id, community);
+    return community;
+  }
+
+  // Posts
+  async getPost(id: string): Promise<Post | undefined> {
+    return this.posts.get(id);
+  }
+
+  async getPostsByCommunity(communityId: string): Promise<Post[]> {
+    return Array.from(this.posts.values())
+      .filter(p => p.communityId === communityId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getAllPosts(): Promise<Post[]> {
+    return Array.from(this.posts.values())
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async createPost(insertPost: InsertPost): Promise<Post> {
+    const id = randomUUID();
+    const post: Post = { ...insertPost, id, likesCount: 0, commentsCount: 0 };
+    this.posts.set(id, post);
+    return post;
+  }
+
+  async updatePostLikes(id: string, increment: number): Promise<Post | undefined> {
+    const post = this.posts.get(id);
+    if (!post) return undefined;
+    post.likesCount = (post.likesCount || 0) + increment;
+    return post;
+  }
+
+  async updatePostComments(id: string, increment: number): Promise<Post | undefined> {
+    const post = this.posts.get(id);
+    if (!post) return undefined;
+    post.commentsCount = (post.commentsCount || 0) + increment;
+    return post;
+  }
+
+  // Courses
+  async getCourse(id: string): Promise<Course | undefined> {
+    return this.courses.get(id);
+  }
+
+  async getCoursesByCommunity(communityId: string): Promise<Course[]> {
+    return Array.from(this.courses.values()).filter(c => c.communityId === communityId);
+  }
+
+  async getAllCourses(): Promise<Course[]> {
+    return Array.from(this.courses.values());
+  }
+
+  async createCourse(insertCourse: InsertCourse): Promise<Course> {
+    const id = randomUUID();
+    const course: Course = { ...insertCourse, id, modulesCount: 0, enrolledCount: 0 };
+    this.courses.set(id, course);
+    return course;
+  }
+
+  // Course Modules
+  async getCourseModules(courseId: string): Promise<CourseModule[]> {
+    return Array.from(this.courseModules.values())
+      .filter(m => m.courseId === courseId)
+      .sort((a, b) => a.order - b.order);
+  }
+
+  async createCourseModule(insertModule: InsertCourseModule): Promise<CourseModule> {
+    const id = randomUUID();
+    const module: CourseModule = { ...insertModule, id };
+    this.courseModules.set(id, module);
+    return module;
+  }
+
+  // Discussions
+  async getDiscussion(id: string): Promise<Discussion | undefined> {
+    return this.discussions.get(id);
+  }
+
+  async getDiscussionsByCommunity(communityId: string): Promise<Discussion[]> {
+    return Array.from(this.discussions.values())
+      .filter(d => d.communityId === communityId)
+      .sort((a, b) => {
+        if (a.isPinned && !b.isPinned) return -1;
+        if (!a.isPinned && b.isPinned) return 1;
+        return new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime();
+      });
+  }
+
+  async getAllDiscussions(): Promise<Discussion[]> {
+    return Array.from(this.discussions.values())
+      .sort((a, b) => {
+        if (a.isPinned && !b.isPinned) return -1;
+        if (!a.isPinned && b.isPinned) return 1;
+        return new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime();
+      });
+  }
+
+  async createDiscussion(insertDiscussion: InsertDiscussion): Promise<Discussion> {
+    const id = randomUUID();
+    const discussion: Discussion = { ...insertDiscussion, id, repliesCount: 0 };
+    this.discussions.set(id, discussion);
+    return discussion;
+  }
+
+  // Comments
+  async getCommentsByParent(parentId: string, parentType: string): Promise<Comment[]> {
+    return Array.from(this.comments.values())
+      .filter(c => c.parentId === parentId && c.parentType === parentType)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
+
+  async createComment(insertComment: InsertComment): Promise<Comment> {
+    const id = randomUUID();
+    const comment: Comment = { ...insertComment, id, likesCount: 0 };
+    this.comments.set(id, comment);
+    return comment;
+  }
+
+  // Memberships
+  async getMembership(userId: string, communityId: string): Promise<Membership | undefined> {
+    return Array.from(this.memberships.values()).find(
+      m => m.userId === userId && m.communityId === communityId
+    );
+  }
+
+  async getUserMemberships(userId: string): Promise<Membership[]> {
+    return Array.from(this.memberships.values()).filter(m => m.userId === userId);
+  }
+
+  async getCommunityMembers(communityId: string): Promise<Membership[]> {
+    return Array.from(this.memberships.values()).filter(m => m.communityId === communityId);
+  }
+
+  async createMembership(insertMembership: InsertMembership): Promise<Membership> {
+    const id = randomUUID();
+    const membership: Membership = { ...insertMembership, id };
+    this.memberships.set(id, membership);
+    return membership;
+  }
+
+  // Likes
+  async getLike(userId: string, targetId: string): Promise<Like | undefined> {
+    return Array.from(this.likes.values()).find(
+      l => l.userId === userId && l.targetId === targetId
+    );
+  }
+
+  async createLike(insertLike: InsertLike): Promise<Like> {
+    const id = randomUUID();
+    const like: Like = { ...insertLike, id };
+    this.likes.set(id, like);
+    return like;
+  }
+
+  async deleteLike(userId: string, targetId: string): Promise<boolean> {
+    const like = Array.from(this.likes.entries()).find(
+      ([_, l]) => l.userId === userId && l.targetId === targetId
+    );
+    if (like) {
+      this.likes.delete(like[0]);
+      return true;
+    }
+    return false;
+  }
+
+  // Enrollments
+  async getEnrollment(userId: string, courseId: string): Promise<Enrollment | undefined> {
+    return Array.from(this.enrollments.values()).find(
+      e => e.userId === userId && e.courseId === courseId
+    );
+  }
+
+  async getUserEnrollments(userId: string): Promise<Enrollment[]> {
+    return Array.from(this.enrollments.values()).filter(e => e.userId === userId);
+  }
+
+  async createEnrollment(insertEnrollment: InsertEnrollment): Promise<Enrollment> {
+    const id = randomUUID();
+    const enrollment: Enrollment = { ...insertEnrollment, id };
+    this.enrollments.set(id, enrollment);
+    return enrollment;
+  }
+
+  // Stats
+  async getStats(): Promise<{
+    totalMembers: number;
+    totalCourses: number;
+    totalPosts: number;
+    activeToday: number;
+  }> {
+    return {
+      totalMembers: this.users.size,
+      totalCourses: this.courses.size,
+      totalPosts: this.posts.size,
+      activeToday: Math.floor(this.users.size * 0.6),
+    };
   }
 }
 

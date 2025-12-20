@@ -1,18 +1,160 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Users table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
+  email: text("email").notNull(),
   password: text("password").notNull(),
+  displayName: text("display_name").notNull(),
+  bio: text("bio"),
+  avatar: text("avatar"),
+  role: text("role").default("member"),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
-
+export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Communities table
+export const communities = pgTable("communities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  coverImage: text("cover_image"),
+  icon: text("icon"),
+  category: text("category").notNull(),
+  memberCount: integer("member_count").default(0),
+  isPublic: boolean("is_public").default(true),
+  creatorId: varchar("creator_id").notNull(),
+});
+
+export const insertCommunitySchema = createInsertSchema(communities).omit({ id: true, memberCount: true });
+export type InsertCommunity = z.infer<typeof insertCommunitySchema>;
+export type Community = typeof communities.$inferSelect;
+
+// Memberships table
+export const memberships = pgTable("memberships", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  communityId: varchar("community_id").notNull(),
+  role: text("role").default("member"),
+  joinedAt: text("joined_at").notNull(),
+});
+
+export const insertMembershipSchema = createInsertSchema(memberships).omit({ id: true });
+export type InsertMembership = z.infer<typeof insertMembershipSchema>;
+export type Membership = typeof memberships.$inferSelect;
+
+// Posts table (community feed)
+export const posts = pgTable("posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  authorId: varchar("author_id").notNull(),
+  title: text("title"),
+  content: text("content").notNull(),
+  type: text("type").default("post"),
+  tags: text("tags").array(),
+  likesCount: integer("likes_count").default(0),
+  commentsCount: integer("comments_count").default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likesCount: true, commentsCount: true });
+export type InsertPost = z.infer<typeof insertPostSchema>;
+export type Post = typeof posts.$inferSelect;
+
+// Courses table
+export const courses = pgTable("courses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  creatorId: varchar("creator_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  thumbnail: text("thumbnail"),
+  category: text("category"),
+  modulesCount: integer("modules_count").default(0),
+  enrolledCount: integer("enrolled_count").default(0),
+  price: integer("price").default(0),
+  isFree: boolean("is_free").default(true),
+});
+
+export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, modulesCount: true, enrolledCount: true });
+export type InsertCourse = z.infer<typeof insertCourseSchema>;
+export type Course = typeof courses.$inferSelect;
+
+// Course modules table
+export const courseModules = pgTable("course_modules", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  courseId: varchar("course_id").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  order: integer("order").notNull(),
+  duration: text("duration"),
+});
+
+export const insertCourseModuleSchema = createInsertSchema(courseModules).omit({ id: true });
+export type InsertCourseModule = z.infer<typeof insertCourseModuleSchema>;
+export type CourseModule = typeof courseModules.$inferSelect;
+
+// Discussions table (forum threads)
+export const discussions = pgTable("discussions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  authorId: varchar("author_id").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  category: text("category"),
+  repliesCount: integer("replies_count").default(0),
+  lastActivityAt: text("last_activity_at").notNull(),
+  createdAt: text("created_at").notNull(),
+  isPinned: boolean("is_pinned").default(false),
+});
+
+export const insertDiscussionSchema = createInsertSchema(discussions).omit({ id: true, repliesCount: true });
+export type InsertDiscussion = z.infer<typeof insertDiscussionSchema>;
+export type Discussion = typeof discussions.$inferSelect;
+
+// Comments table (for posts and discussions)
+export const comments = pgTable("comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  parentId: varchar("parent_id"),
+  parentType: text("parent_type").notNull(),
+  authorId: varchar("author_id").notNull(),
+  content: text("content").notNull(),
+  likesCount: integer("likes_count").default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertCommentSchema = createInsertSchema(comments).omit({ id: true, likesCount: true });
+export type InsertComment = z.infer<typeof insertCommentSchema>;
+export type Comment = typeof comments.$inferSelect;
+
+// Likes table
+export const likes = pgTable("likes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  targetId: varchar("target_id").notNull(),
+  targetType: text("target_type").notNull(),
+});
+
+export const insertLikeSchema = createInsertSchema(likes).omit({ id: true });
+export type InsertLike = z.infer<typeof insertLikeSchema>;
+export type Like = typeof likes.$inferSelect;
+
+// Course enrollments table
+export const enrollments = pgTable("enrollments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  courseId: varchar("course_id").notNull(),
+  progress: integer("progress").default(0),
+  completedModules: text("completed_modules").array(),
+  enrolledAt: text("enrolled_at").notNull(),
+});
+
+export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({ id: true });
+export type InsertEnrollment = z.infer<typeof insertEnrollmentSchema>;
+export type Enrollment = typeof enrollments.$inferSelect;

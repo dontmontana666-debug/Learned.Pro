@@ -1,0 +1,162 @@
+import { useQuery } from "@tanstack/react-query";
+import { PostCard } from "@/components/post-card";
+import { CreatePostForm } from "@/components/create-post-form";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TrendingUp, Users, BookOpen, Award } from "lucide-react";
+import type { Post, User } from "@shared/schema";
+
+interface PostWithAuthor extends Post {
+  author: User;
+}
+
+export default function Home() {
+  const { data: posts, isLoading } = useQuery<PostWithAuthor[]>({
+    queryKey: ["/api/posts"],
+  });
+
+  const { data: stats } = useQuery<{
+    totalMembers: number;
+    totalCourses: number;
+    totalPosts: number;
+    activeToday: number;
+  }>({
+    queryKey: ["/api/stats"],
+  });
+
+  const trendingTopics = [
+    { name: "Web Development", count: 124 },
+    { name: "Machine Learning", count: 89 },
+    { name: "English Speaking", count: 76 },
+    { name: "Mobile Apps", count: 54 },
+    { name: "Data Science", count: 42 },
+  ];
+
+  return (
+    <div className="flex gap-6 max-w-7xl mx-auto">
+      <div className="flex-1 min-w-0 space-y-5">
+        <div className="mb-6">
+          <h1 className="font-heading text-2xl font-bold mb-1">Community Feed</h1>
+          <p className="text-muted-foreground">
+            Stay updated with the latest posts from your communities
+          </p>
+        </div>
+
+        <CreatePostForm />
+
+        <div className="space-y-4">
+          {isLoading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i}>
+                <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-3">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-4 w-full mb-2" />
+                  <Skeleton className="h-4 w-3/4" />
+                </CardContent>
+              </Card>
+            ))
+          ) : posts && posts.length > 0 ? (
+            posts.map((post) => (
+              <PostCard key={post.id} post={post} author={post.author} />
+            ))
+          ) : (
+            <Card className="text-center py-12" data-testid="empty-state-posts">
+              <CardContent>
+                <div className="flex flex-col items-center gap-3">
+                  <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+                    <TrendingUp className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                  <h3 className="font-semibold text-lg" data-testid="text-no-posts">No posts yet</h3>
+                  <p className="text-muted-foreground text-sm max-w-sm">
+                    Be the first to share something with the community! 
+                    Start a discussion, share resources, or ask a question.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      <aside className="hidden lg:block w-80 shrink-0 space-y-5">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              Community Stats
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-4">
+            <div className="text-center p-3 rounded-lg bg-muted/50">
+              <Users className="h-5 w-5 mx-auto mb-1 text-secondary" />
+              <p className="text-xl font-bold">{stats?.totalMembers || 0}</p>
+              <p className="text-xs text-muted-foreground">Members</p>
+            </div>
+            <div className="text-center p-3 rounded-lg bg-muted/50">
+              <BookOpen className="h-5 w-5 mx-auto mb-1 text-brand-teal" />
+              <p className="text-xl font-bold">{stats?.totalCourses || 0}</p>
+              <p className="text-xs text-muted-foreground">Courses</p>
+            </div>
+            <div className="text-center p-3 rounded-lg bg-muted/50">
+              <TrendingUp className="h-5 w-5 mx-auto mb-1 text-primary" />
+              <p className="text-xl font-bold">{stats?.totalPosts || 0}</p>
+              <p className="text-xs text-muted-foreground">Posts</p>
+            </div>
+            <div className="text-center p-3 rounded-lg bg-muted/50">
+              <Award className="h-5 w-5 mx-auto mb-1 text-accent" />
+              <p className="text-xl font-bold">{stats?.activeToday || 0}</p>
+              <p className="text-xs text-muted-foreground">Active Today</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold">Trending Topics</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {trendingTopics.map((topic, index) => (
+              <div
+                key={topic.name}
+                className="flex items-center justify-between py-2 px-3 rounded-lg hover-elevate cursor-pointer"
+                data-testid={`trending-topic-${index}`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium text-muted-foreground w-5">
+                    #{index + 1}
+                  </span>
+                  <span className="text-sm font-medium">{topic.name}</span>
+                </div>
+                <Badge variant="secondary" className="text-xs">
+                  {topic.count}
+                </Badge>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-primary/10 to-secondary/10 border-primary/20">
+          <CardContent className="pt-5">
+            <h3 className="font-heading font-semibold mb-2">Create Your Community</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Start your own learning community and connect with students across Sri Lanka.
+            </p>
+            <button 
+              className="w-full py-2.5 px-4 bg-primary text-primary-foreground rounded-lg font-semibold text-sm transition-colors hover:bg-primary/90"
+              data-testid="button-create-community"
+            >
+              Get Started
+            </button>
+          </CardContent>
+        </Card>
+      </aside>
+    </div>
+  );
+}

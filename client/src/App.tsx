@@ -3,26 +3,87 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/app-sidebar";
+import { MobileNav } from "@/components/mobile-nav";
+import { Bell } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+import Home from "@/pages/home";
+import Courses from "@/pages/courses";
+import Discussions from "@/pages/discussions";
+import Members from "@/pages/members";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={Home} />
+      <Route path="/courses" component={Courses} />
+      <Route path="/discussions" component={Discussions} />
+      <Route path="/members" component={Members} />
       <Route component={NotFound} />
     </Switch>
+  );
+}
+
+function AppLayout() {
+  const sidebarStyle = {
+    "--sidebar-width": "280px",
+    "--sidebar-width-icon": "4rem",
+  };
+
+  return (
+    <SidebarProvider style={sidebarStyle as React.CSSProperties}>
+      <div className="flex min-h-screen w-full">
+        <AppSidebar />
+        <div className="flex flex-col flex-1 min-w-0">
+          <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 px-4 md:px-6">
+            <div className="flex items-center gap-2">
+              <SidebarTrigger 
+                className="md:hidden" 
+                data-testid="button-sidebar-toggle"
+              />
+              <div className="hidden md:block">
+                <h2 className="font-heading font-semibold text-lg">Welcome back!</h2>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="relative"
+                data-testid="button-notifications"
+              >
+                <Bell className="h-5 w-5" />
+                <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">
+                  3
+                </span>
+              </Button>
+              <ThemeToggle />
+            </div>
+          </header>
+          <main className="flex-1 overflow-auto p-4 md:p-6 pb-24 md:pb-6">
+            <Router />
+          </main>
+        </div>
+      </div>
+      <MobileNav />
+    </SidebarProvider>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <ThemeProvider defaultTheme="light" storageKey="learnlk-theme">
+        <TooltipProvider>
+          <AppLayout />
+          <Toaster />
+        </TooltipProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
