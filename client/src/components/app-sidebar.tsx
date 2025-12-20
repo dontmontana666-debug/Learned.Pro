@@ -115,7 +115,7 @@ export function AppSidebar() {
           <img 
             src={learnedLogo} 
             alt="Learned" 
-            className="h-60 w-auto"
+            className="h-12 w-auto"
           />
         </Link>
       </SidebarHeader>
