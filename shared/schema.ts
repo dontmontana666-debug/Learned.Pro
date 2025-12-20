@@ -32,6 +32,11 @@ export const communities = pgTable("communities", {
   memberCount: integer("member_count").default(0),
   isPublic: boolean("is_public").default(true),
   creatorId: varchar("creator_id").notNull(),
+  aboutVideo: text("about_video"),
+  monthlyPrice: integer("monthly_price"),
+  websiteUrl: text("website_url"),
+  adminCount: integer("admin_count").default(1),
+  onlineCount: integer("online_count").default(0),
 });
 
 export const insertCommunitySchema = createInsertSchema(communities).omit({ id: true, memberCount: true });
@@ -60,6 +65,8 @@ export const posts = pgTable("posts", {
   content: text("content").notNull(),
   type: text("type").default("post"),
   tags: text("tags").array(),
+  categoryId: varchar("category_id"),
+  isPinned: boolean("is_pinned").default(false),
   likesCount: integer("likes_count").default(0),
   commentsCount: integer("comments_count").default(0),
   createdAt: text("created_at").notNull(),
@@ -93,6 +100,8 @@ export const courses = pgTable("courses", {
   language: text("language").default("english"),
   certificationBody: text("certification_body"),
   jobOpenings: integer("job_openings"),
+  requiredLevel: integer("required_level").default(0),
+  isLocked: boolean("is_locked").default(false),
 });
 
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, modulesCount: true, enrolledCount: true });
@@ -259,3 +268,103 @@ export const messages = pgTable("messages", {
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true });
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Message = typeof messages.$inferSelect;
+
+// Community events table (calendar)
+export const communityEvents = pgTable("community_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  eventDate: text("event_date").notNull(),
+  eventTime: text("event_time"),
+  eventType: text("event_type").default("general"), // general, qa, workshop, live
+  createdBy: varchar("created_by").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertCommunityEventSchema = createInsertSchema(communityEvents).omit({ id: true });
+export type InsertCommunityEvent = z.infer<typeof insertCommunityEventSchema>;
+export type CommunityEvent = typeof communityEvents.$inferSelect;
+
+// Post categories table (community-specific)
+export const postCategories = pgTable("post_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  name: text("name").notNull(),
+  icon: text("icon"),
+  color: text("color"),
+  order: integer("order").default(0),
+});
+
+export const insertPostCategorySchema = createInsertSchema(postCategories).omit({ id: true });
+export type InsertPostCategory = z.infer<typeof insertPostCategorySchema>;
+export type PostCategory = typeof postCategories.$inferSelect;
+
+// Member levels table (community-specific gamification)
+export const memberLevels = pgTable("member_levels", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  level: integer("level").notNull(),
+  name: text("name").notNull(),
+  pointsRequired: integer("points_required").notNull(),
+  unlockReward: text("unlock_reward"),
+  unlockCourseId: varchar("unlock_course_id"),
+});
+
+export const insertMemberLevelSchema = createInsertSchema(memberLevels).omit({ id: true });
+export type InsertMemberLevel = z.infer<typeof insertMemberLevelSchema>;
+export type MemberLevel = typeof memberLevels.$inferSelect;
+
+// Member points table (tracks user points per community)
+export const memberPoints = pgTable("member_points", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  communityId: varchar("community_id").notNull(),
+  points: integer("points").default(0),
+  level: integer("level").default(1),
+  contributions: integer("contributions").default(0),
+});
+
+export const insertMemberPointsSchema = createInsertSchema(memberPoints).omit({ id: true });
+export type InsertMemberPoints = z.infer<typeof insertMemberPointsSchema>;
+export type MemberPoints = typeof memberPoints.$inferSelect;
+
+// Activity log table (for heatmap and contributions)
+export const activityLogs = pgTable("activity_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  communityId: varchar("community_id").notNull(),
+  activityType: text("activity_type").notNull(), // post, comment, like, course_progress
+  activityDate: text("activity_date").notNull(),
+  points: integer("points").default(1),
+});
+
+export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({ id: true });
+export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
+export type ActivityLog = typeof activityLogs.$inferSelect;
+
+// Welcome checklist items (community-specific onboarding)
+export const checklistItems = pgTable("checklist_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  actionUrl: text("action_url"),
+  order: integer("order").default(0),
+});
+
+export const insertChecklistItemSchema = createInsertSchema(checklistItems).omit({ id: true });
+export type InsertChecklistItem = z.infer<typeof insertChecklistItemSchema>;
+export type ChecklistItem = typeof checklistItems.$inferSelect;
+
+// User checklist progress
+export const checklistProgress = pgTable("checklist_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  checklistItemId: varchar("checklist_item_id").notNull(),
+  completedAt: text("completed_at").notNull(),
+});
+
+export const insertChecklistProgressSchema = createInsertSchema(checklistProgress).omit({ id: true });
+export type InsertChecklistProgress = z.infer<typeof insertChecklistProgressSchema>;
+export type ChecklistProgress = typeof checklistProgress.$inferSelect;

@@ -16,6 +16,13 @@ import {
   type Conversation, type InsertConversation,
   type ConversationParticipant, type InsertConversationParticipant,
   type Message, type InsertMessage,
+  type CommunityEvent, type InsertCommunityEvent,
+  type PostCategory, type InsertPostCategory,
+  type MemberLevel, type InsertMemberLevel,
+  type MemberPoints, type InsertMemberPoints,
+  type ActivityLog, type InsertActivityLog,
+  type ChecklistItem, type InsertChecklistItem,
+  type ChecklistProgress, type InsertChecklistProgress,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -124,6 +131,29 @@ export interface IStorage {
   sendMessage(conversationId: string, senderId: string, body: string): Promise<Message>;
   getConversationParticipants(conversationId: string): Promise<ConversationParticipant[]>;
   getConversation(id: string): Promise<Conversation | undefined>;
+  
+  // Community Events
+  getCommunityEvents(communityId: string): Promise<CommunityEvent[]>;
+  createCommunityEvent(event: InsertCommunityEvent): Promise<CommunityEvent>;
+  
+  // Post Categories
+  getPostCategories(communityId: string): Promise<PostCategory[]>;
+  
+  // Member Levels
+  getMemberLevels(communityId: string): Promise<MemberLevel[]>;
+  
+  // Member Points & Leaderboard
+  getMemberPoints(userId: string, communityId: string): Promise<MemberPoints | undefined>;
+  updateMemberPoints(userId: string, communityId: string, points: number): Promise<MemberPoints>;
+  getLeaderboard(communityId: string, period: '7-day' | '30-day' | 'all-time'): Promise<MemberPoints[]>;
+  
+  // Activity Logs
+  getActivityLogs(userId: string, communityId: string): Promise<ActivityLog[]>;
+  logActivity(log: InsertActivityLog): Promise<ActivityLog>;
+  
+  // Checklist
+  getChecklistItems(communityId: string): Promise<ChecklistItem[]>;
+  getUserChecklistProgress(userId: string, communityId: string): Promise<ChecklistProgress[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -144,6 +174,13 @@ export class MemStorage implements IStorage {
   private conversations: Map<string, Conversation>;
   private conversationParticipants: Map<string, ConversationParticipant>;
   private messages: Map<string, Message>;
+  private communityEvents: Map<string, CommunityEvent>;
+  private postCategories: Map<string, PostCategory>;
+  private memberLevels: Map<string, MemberLevel>;
+  private memberPointsMap: Map<string, MemberPoints>;
+  private activityLogs: Map<string, ActivityLog>;
+  private checklistItems: Map<string, ChecklistItem>;
+  private checklistProgressMap: Map<string, ChecklistProgress>;
 
   constructor() {
     this.users = new Map();
@@ -163,6 +200,13 @@ export class MemStorage implements IStorage {
     this.conversations = new Map();
     this.conversationParticipants = new Map();
     this.messages = new Map();
+    this.communityEvents = new Map();
+    this.postCategories = new Map();
+    this.memberLevels = new Map();
+    this.memberPointsMap = new Map();
+    this.activityLogs = new Map();
+    this.checklistItems = new Map();
+    this.checklistProgressMap = new Map();
     
     this.seedData();
   }
@@ -261,6 +305,11 @@ export class MemStorage implements IStorage {
         memberCount: 1247,
         isPublic: true,
         creatorId: "user-1",
+        aboutVideo: null,
+        monthlyPrice: null,
+        websiteUrl: null,
+        adminCount: 1,
+        onlineCount: 0,
       },
       {
         id: "community-2",
@@ -272,6 +321,11 @@ export class MemStorage implements IStorage {
         memberCount: 856,
         isPublic: true,
         creatorId: "user-2",
+        aboutVideo: null,
+        monthlyPrice: null,
+        websiteUrl: null,
+        adminCount: 1,
+        onlineCount: 0,
       },
       {
         id: "community-3",
@@ -283,6 +337,11 @@ export class MemStorage implements IStorage {
         memberCount: 2341,
         isPublic: true,
         creatorId: "user-5",
+        aboutVideo: null,
+        monthlyPrice: null,
+        websiteUrl: null,
+        adminCount: 1,
+        onlineCount: 0,
       },
     ];
     communities.forEach(c => this.communities.set(c.id, c));
@@ -297,6 +356,8 @@ export class MemStorage implements IStorage {
         content: "Hey everyone! Welcome to Web Development Sri Lanka. This is a space for all of us to learn, share, and grow together. Whether you're just starting your coding journey or you're a seasoned developer, there's something here for everyone.\n\nFeel free to introduce yourself in the comments. Tell us what you're learning and what you hope to achieve!",
         type: "announcement",
         tags: ["welcome", "introduction"],
+        categoryId: null,
+        isPinned: true,
         likesCount: 45,
         commentsCount: 23,
         createdAt: twoDaysAgo,
@@ -312,6 +373,8 @@ export class MemStorage implements IStorage {
         content: "After years of working with CSS, I've compiled my top 5 tips that have made my life so much easier:\n\n1. Use CSS Custom Properties (Variables) for consistent theming\n2. Flexbox for one-dimensional layouts, Grid for two-dimensional\n3. The clamp() function for responsive typography\n4. Prefer rem units over px for better accessibility\n5. Use @layer for better specificity management\n\nWhat are your favorite CSS tips? Share in the comments!",
         type: "resource",
         tags: ["CSS", "tips", "frontend"],
+        categoryId: null,
+        isPinned: false,
         likesCount: 32,
         commentsCount: 15,
         createdAt: yesterday,
@@ -327,6 +390,8 @@ export class MemStorage implements IStorage {
         content: "Just published a new resource for beginners! This guide covers:\n\n- Setting up your Python environment\n- Essential libraries: NumPy, Pandas, Matplotlib\n- Your first data analysis project\n- Common pitfalls and how to avoid them\n\nPerfect for anyone looking to transition into data science. Link in the comments!",
         type: "resource",
         tags: ["Python", "data-science", "beginner"],
+        categoryId: null,
+        isPinned: true,
         likesCount: 67,
         commentsCount: 28,
         createdAt: yesterday,
@@ -342,6 +407,8 @@ export class MemStorage implements IStorage {
         content: "Good morning everyone! Here's today's challenge:\n\nWrite 3 sentences using the phrasal verb 'to look forward to'. Remember, this is followed by a noun or gerund (-ing form).\n\nExample: I am looking forward to meeting you next week.\n\nShare your sentences in the comments. I'll provide feedback on each one!",
         type: "post",
         tags: ["practice", "phrasal-verbs", "daily-challenge"],
+        categoryId: null,
+        isPinned: true,
         likesCount: 89,
         commentsCount: 56,
         createdAt: now,
@@ -357,6 +424,8 @@ export class MemStorage implements IStorage {
         content: "I'm building a chat app and running into memory leak warnings. Here's my code:\n\n```javascript\nuseEffect(() => {\n  const socket = io(serverUrl);\n  socket.on('message', handleMessage);\n}, []);\n```\n\nHow should I properly clean up the socket connection? Any help would be appreciated!",
         type: "question",
         tags: ["React", "hooks", "help"],
+        categoryId: null,
+        isPinned: false,
         likesCount: 12,
         commentsCount: 8,
         createdAt: now,
@@ -389,6 +458,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: "Sri Lanka Tea Board",
         jobOpenings: 450,
+        requiredLevel: 3,
+        isLocked: true,
       },
       {
         id: "course-2",
@@ -410,6 +481,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: "National Gem and Jewellery Authority",
         jobOpenings: 280,
+        requiredLevel: 7,
+        isLocked: true,
       },
       {
         id: "course-3",
@@ -431,6 +504,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: "SLASSCOM",
         jobOpenings: 3500,
+        requiredLevel: 0,
+        isLocked: false,
       },
       {
         id: "course-4",
@@ -452,6 +527,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: null,
         jobOpenings: 2800,
+        requiredLevel: 0,
+        isLocked: false,
       },
       {
         id: "course-5",
@@ -473,6 +550,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: null,
         jobOpenings: 1200,
+        requiredLevel: 5,
+        isLocked: true,
       },
       {
         id: "course-6",
@@ -494,6 +573,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: "SLTDA",
         jobOpenings: 1800,
+        requiredLevel: 0,
+        isLocked: false,
       },
       {
         id: "course-7",
@@ -515,6 +596,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: null,
         jobOpenings: null,
+        requiredLevel: 0,
+        isLocked: false,
       },
       {
         id: "course-8",
@@ -536,6 +619,8 @@ export class MemStorage implements IStorage {
         language: "english",
         certificationBody: null,
         jobOpenings: null,
+        requiredLevel: 0,
+        isLocked: false,
       },
     ];
     courses.forEach(c => this.courses.set(c.id, c));
@@ -706,6 +791,105 @@ export class MemStorage implements IStorage {
       { id: "msg-3", conversationId: "conv-1", senderId: "user-2", body: "Actually, I'm working on a data visualization project. Would love your input on the best charting libraries.", createdAt: now },
     ];
     messagesData.forEach(m => this.messages.set(m.id, m));
+
+    // Seed community events (2-3 per community)
+    const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+    const nextTwoWeeks = new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0];
+    const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+    const communityEventsData: CommunityEvent[] = [
+      { id: "event-1", communityId: "community-1", title: "Live Q&A: React Best Practices", description: "Join us for a live Q&A session about React development best practices.", eventDate: nextWeek, eventTime: "18:00", eventType: "qa", createdBy: "user-1", createdAt: now },
+      { id: "event-2", communityId: "community-1", title: "Workshop: Building REST APIs with Node.js", description: "Hands-on workshop covering RESTful API design and implementation.", eventDate: nextTwoWeeks, eventTime: "14:00", eventType: "workshop", createdBy: "user-1", createdAt: now },
+      { id: "event-3", communityId: "community-1", title: "Community Meetup", description: "Monthly community gathering to discuss projects and networking.", eventDate: nextMonth, eventTime: "19:00", eventType: "general", createdBy: "user-3", createdAt: now },
+      { id: "event-4", communityId: "community-2", title: "Live Coding: ML Model Training", description: "Watch and learn as we train a machine learning model from scratch.", eventDate: nextWeek, eventTime: "16:00", eventType: "live", createdBy: "user-2", createdAt: now },
+      { id: "event-5", communityId: "community-2", title: "Data Science Career Q&A", description: "Ask anything about building a career in data science.", eventDate: nextTwoWeeks, eventTime: "17:00", eventType: "qa", createdBy: "user-2", createdAt: now },
+    ];
+    communityEventsData.forEach(e => this.communityEvents.set(e.id, e));
+
+    // Seed post categories for each community
+    const postCategoriesData: PostCategory[] = [
+      { id: "cat-1", communityId: "community-1", name: "Discussion", icon: "MessageSquare", color: "#3B82F6", order: 1 },
+      { id: "cat-2", communityId: "community-1", name: "Accountability", icon: "Target", color: "#10B981", order: 2 },
+      { id: "cat-3", communityId: "community-1", name: "RingTheBell", icon: "Bell", color: "#F59E0B", order: 3 },
+      { id: "cat-4", communityId: "community-1", name: "Updates", icon: "Megaphone", color: "#8B5CF6", order: 4 },
+      { id: "cat-5", communityId: "community-2", name: "Discussion", icon: "MessageSquare", color: "#3B82F6", order: 1 },
+      { id: "cat-6", communityId: "community-2", name: "Accountability", icon: "Target", color: "#10B981", order: 2 },
+      { id: "cat-7", communityId: "community-2", name: "RingTheBell", icon: "Bell", color: "#F59E0B", order: 3 },
+      { id: "cat-8", communityId: "community-2", name: "Updates", icon: "Megaphone", color: "#8B5CF6", order: 4 },
+    ];
+    postCategoriesData.forEach(c => this.postCategories.set(c.id, c));
+
+    // Seed member levels (1-9) for each community
+    const levelNames = [
+      { level: 1, name: "Action Taker", points: 0 },
+      { level: 2, name: "Power Player", points: 100 },
+      { level: 3, name: "Game Changer", points: 300 },
+      { level: 4, name: "Leader", points: 600 },
+      { level: 5, name: "Champion", points: 1000 },
+      { level: 6, name: "Titan", points: 1500 },
+      { level: 7, name: "Mogul", points: 2500 },
+      { level: 8, name: "Legend", points: 4000 },
+      { level: 9, name: "GOAT", points: 6000 },
+    ];
+    let levelId = 1;
+    ["community-1", "community-2"].forEach(communityId => {
+      levelNames.forEach(lvl => {
+        const memberLevel: MemberLevel = {
+          id: `level-${levelId}`,
+          communityId,
+          level: lvl.level,
+          name: lvl.name,
+          pointsRequired: lvl.points,
+          unlockReward: lvl.level >= 5 ? `Exclusive ${lvl.name} badge` : null,
+          unlockCourseId: null,
+        };
+        this.memberLevels.set(memberLevel.id, memberLevel);
+        levelId++;
+      });
+    });
+
+    // Seed member points for existing users in each community
+    const memberPointsData: MemberPoints[] = [
+      { id: "mp-1", userId: "user-1", communityId: "community-1", points: 1250, level: 5, contributions: 45 },
+      { id: "mp-2", userId: "user-2", communityId: "community-1", points: 680, level: 4, contributions: 28 },
+      { id: "mp-3", userId: "user-3", communityId: "community-1", points: 420, level: 3, contributions: 18 },
+      { id: "mp-4", userId: "user-4", communityId: "community-1", points: 150, level: 2, contributions: 8 },
+      { id: "mp-5", userId: "user-6", communityId: "community-1", points: 75, level: 1, contributions: 4 },
+      { id: "mp-6", userId: "user-2", communityId: "community-2", points: 2100, level: 7, contributions: 85 },
+      { id: "mp-7", userId: "user-1", communityId: "community-2", points: 550, level: 3, contributions: 22 },
+      { id: "mp-8", userId: "user-6", communityId: "community-2", points: 320, level: 3, contributions: 15 },
+    ];
+    memberPointsData.forEach(mp => this.memberPointsMap.set(mp.id, mp));
+
+    // Seed activity logs for demo data (last 30 days)
+    const activityTypes = ["post", "comment", "like", "course_progress"];
+    let activityId = 1;
+    for (let daysAgo = 0; daysAgo < 30; daysAgo++) {
+      const activityDate = new Date(Date.now() - daysAgo * 86400000).toISOString().split('T')[0];
+      const numActivities = Math.floor(Math.random() * 5) + 1;
+      for (let i = 0; i < numActivities; i++) {
+        const activity: ActivityLog = {
+          id: `activity-${activityId}`,
+          userId: `user-${(activityId % 6) + 1}`,
+          communityId: activityId % 2 === 0 ? "community-1" : "community-2",
+          activityType: activityTypes[activityId % 4],
+          activityDate,
+          points: activityTypes[activityId % 4] === "post" ? 10 : activityTypes[activityId % 4] === "comment" ? 5 : 1,
+        };
+        this.activityLogs.set(activity.id, activity);
+        activityId++;
+      }
+    }
+
+    // Seed checklist items for each community
+    const checklistItemsData: ChecklistItem[] = [
+      { id: "checklist-1", communityId: "community-1", title: "Watch intro video", description: "Learn about our community and what we offer.", actionUrl: "/community/community-1/about", order: 1 },
+      { id: "checklist-2", communityId: "community-1", title: "Find a post you like", description: "Browse the feed and like a post that interests you.", actionUrl: "/community/community-1", order: 2 },
+      { id: "checklist-3", communityId: "community-1", title: "Download app", description: "Get the mobile app for the best experience.", actionUrl: "/download", order: 3 },
+      { id: "checklist-4", communityId: "community-2", title: "Watch intro video", description: "Learn about our data science community.", actionUrl: "/community/community-2/about", order: 1 },
+      { id: "checklist-5", communityId: "community-2", title: "Find a post you like", description: "Explore discussions and resources.", actionUrl: "/community/community-2", order: 2 },
+      { id: "checklist-6", communityId: "community-2", title: "Download app", description: "Stay connected on the go.", actionUrl: "/download", order: 3 },
+    ];
+    checklistItemsData.forEach(ci => this.checklistItems.set(ci.id, ci));
   }
 
   // Users
@@ -721,7 +905,18 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user: User = {
+      id,
+      username: insertUser.username,
+      email: insertUser.email,
+      password: insertUser.password,
+      displayName: insertUser.displayName,
+      bio: insertUser.bio ?? null,
+      avatar: insertUser.avatar ?? null,
+      role: insertUser.role ?? null,
+      tagPreference: insertUser.tagPreference ?? null,
+      isPrivate: insertUser.isPrivate ?? null,
+    };
     this.users.set(id, user);
     return user;
   }
@@ -741,7 +936,22 @@ export class MemStorage implements IStorage {
 
   async createCommunity(insertCommunity: InsertCommunity): Promise<Community> {
     const id = randomUUID();
-    const community: Community = { ...insertCommunity, id, memberCount: 1 };
+    const community: Community = {
+      id,
+      name: insertCommunity.name,
+      description: insertCommunity.description,
+      coverImage: insertCommunity.coverImage ?? null,
+      icon: insertCommunity.icon ?? null,
+      category: insertCommunity.category,
+      memberCount: 1,
+      isPublic: insertCommunity.isPublic ?? null,
+      creatorId: insertCommunity.creatorId,
+      aboutVideo: insertCommunity.aboutVideo ?? null,
+      monthlyPrice: insertCommunity.monthlyPrice ?? null,
+      websiteUrl: insertCommunity.websiteUrl ?? null,
+      adminCount: insertCommunity.adminCount ?? null,
+      onlineCount: insertCommunity.onlineCount ?? null,
+    };
     this.communities.set(id, community);
     return community;
   }
@@ -778,7 +988,23 @@ export class MemStorage implements IStorage {
 
   async createPost(insertPost: InsertPost): Promise<Post> {
     const id = randomUUID();
-    const post: Post = { ...insertPost, id, likesCount: 0, commentsCount: 0 };
+    const post: Post = {
+      id,
+      communityId: insertPost.communityId,
+      authorId: insertPost.authorId,
+      title: insertPost.title ?? null,
+      content: insertPost.content,
+      type: insertPost.type ?? null,
+      tags: insertPost.tags ?? null,
+      categoryId: insertPost.categoryId ?? null,
+      isPinned: insertPost.isPinned ?? null,
+      likesCount: 0,
+      commentsCount: 0,
+      createdAt: insertPost.createdAt,
+      privacyLevel: insertPost.privacyLevel ?? null,
+      excludedUserIds: insertPost.excludedUserIds ?? null,
+      taggedUserIds: insertPost.taggedUserIds ?? null,
+    };
     this.posts.set(id, post);
     return post;
   }
@@ -812,7 +1038,29 @@ export class MemStorage implements IStorage {
 
   async createCourse(insertCourse: InsertCourse): Promise<Course> {
     const id = randomUUID();
-    const course: Course = { ...insertCourse, id, modulesCount: 0, enrolledCount: 0 };
+    const course: Course = {
+      id,
+      communityId: insertCourse.communityId,
+      creatorId: insertCourse.creatorId,
+      title: insertCourse.title,
+      description: insertCourse.description,
+      thumbnail: insertCourse.thumbnail ?? null,
+      category: insertCourse.category ?? null,
+      modulesCount: 0,
+      enrolledCount: 0,
+      price: insertCourse.price ?? null,
+      isFree: insertCourse.isFree ?? null,
+      priceLKR: insertCourse.priceLKR ?? null,
+      priceTier: insertCourse.priceTier ?? null,
+      incomeMin: insertCourse.incomeMin ?? null,
+      incomeMax: insertCourse.incomeMax ?? null,
+      skillLevel: insertCourse.skillLevel ?? null,
+      language: insertCourse.language ?? null,
+      certificationBody: insertCourse.certificationBody ?? null,
+      jobOpenings: insertCourse.jobOpenings ?? null,
+      requiredLevel: insertCourse.requiredLevel ?? null,
+      isLocked: insertCourse.isLocked ?? null,
+    };
     this.courses.set(id, course);
     return course;
   }
@@ -822,7 +1070,7 @@ export class MemStorage implements IStorage {
     const categoryCount = new Map<string, number>();
     
     for (const course of courses) {
-      const category = course.category;
+      const category = course.category || "Uncategorized";
       categoryCount.set(category, (categoryCount.get(category) || 0) + 1);
     }
     
@@ -840,7 +1088,14 @@ export class MemStorage implements IStorage {
 
   async createCourseModule(insertModule: InsertCourseModule): Promise<CourseModule> {
     const id = randomUUID();
-    const module: CourseModule = { ...insertModule, id };
+    const module: CourseModule = {
+      id,
+      courseId: insertModule.courseId,
+      title: insertModule.title,
+      content: insertModule.content,
+      order: insertModule.order,
+      duration: insertModule.duration ?? null,
+    };
     this.courseModules.set(id, module);
     return module;
   }
@@ -871,7 +1126,18 @@ export class MemStorage implements IStorage {
 
   async createDiscussion(insertDiscussion: InsertDiscussion): Promise<Discussion> {
     const id = randomUUID();
-    const discussion: Discussion = { ...insertDiscussion, id, repliesCount: 0 };
+    const discussion: Discussion = {
+      id,
+      communityId: insertDiscussion.communityId,
+      authorId: insertDiscussion.authorId,
+      title: insertDiscussion.title,
+      content: insertDiscussion.content,
+      category: insertDiscussion.category ?? null,
+      repliesCount: 0,
+      lastActivityAt: insertDiscussion.lastActivityAt,
+      createdAt: insertDiscussion.createdAt,
+      isPinned: insertDiscussion.isPinned ?? null,
+    };
     this.discussions.set(id, discussion);
     return discussion;
   }
@@ -885,7 +1151,15 @@ export class MemStorage implements IStorage {
 
   async createComment(insertComment: InsertComment): Promise<Comment> {
     const id = randomUUID();
-    const comment: Comment = { ...insertComment, id, likesCount: 0 };
+    const comment: Comment = {
+      id,
+      parentId: insertComment.parentId ?? null,
+      parentType: insertComment.parentType,
+      authorId: insertComment.authorId,
+      content: insertComment.content,
+      likesCount: 0,
+      createdAt: insertComment.createdAt,
+    };
     this.comments.set(id, comment);
     return comment;
   }
@@ -911,7 +1185,13 @@ export class MemStorage implements IStorage {
 
   async createMembership(insertMembership: InsertMembership): Promise<Membership> {
     const id = randomUUID();
-    const membership: Membership = { ...insertMembership, id };
+    const membership: Membership = {
+      id,
+      userId: insertMembership.userId,
+      communityId: insertMembership.communityId,
+      role: insertMembership.role ?? null,
+      joinedAt: insertMembership.joinedAt,
+    };
     this.memberships.set(id, membership);
     return membership;
   }
@@ -961,7 +1241,14 @@ export class MemStorage implements IStorage {
 
   async createEnrollment(insertEnrollment: InsertEnrollment): Promise<Enrollment> {
     const id = randomUUID();
-    const enrollment: Enrollment = { ...insertEnrollment, id };
+    const enrollment: Enrollment = {
+      id,
+      userId: insertEnrollment.userId,
+      courseId: insertEnrollment.courseId,
+      progress: insertEnrollment.progress ?? null,
+      completedModules: insertEnrollment.completedModules ?? null,
+      enrolledAt: insertEnrollment.enrolledAt,
+    };
     this.enrollments.set(id, enrollment);
     return enrollment;
   }
@@ -1028,7 +1315,7 @@ export class MemStorage implements IStorage {
   }
 
   async markAllAsRead(userId: string): Promise<void> {
-    for (const notification of this.notifications.values()) {
+    for (const notification of Array.from(this.notifications.values())) {
       if (notification.userId === userId) {
         notification.isRead = true;
       }
@@ -1085,7 +1372,13 @@ export class MemStorage implements IStorage {
 
   async createConnectionRequest(insertRequest: InsertConnectionRequest): Promise<ConnectionRequest> {
     const id = randomUUID();
-    const request: ConnectionRequest = { ...insertRequest, id };
+    const request: ConnectionRequest = {
+      id,
+      fromUserId: insertRequest.fromUserId,
+      toUserId: insertRequest.toUserId,
+      status: insertRequest.status ?? null,
+      createdAt: insertRequest.createdAt,
+    };
     this.connectionRequests.set(id, request);
     return request;
   }
@@ -1215,6 +1508,143 @@ export class MemStorage implements IStorage {
 
   async getConversation(id: string): Promise<Conversation | undefined> {
     return this.conversations.get(id);
+  }
+
+  // Community Events
+  async getCommunityEvents(communityId: string): Promise<CommunityEvent[]> {
+    return Array.from(this.communityEvents.values())
+      .filter(e => e.communityId === communityId)
+      .sort((a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime());
+  }
+
+  async createCommunityEvent(insertEvent: InsertCommunityEvent): Promise<CommunityEvent> {
+    const id = randomUUID();
+    const event: CommunityEvent = {
+      id,
+      communityId: insertEvent.communityId,
+      title: insertEvent.title,
+      description: insertEvent.description ?? null,
+      eventDate: insertEvent.eventDate,
+      eventTime: insertEvent.eventTime ?? null,
+      eventType: insertEvent.eventType ?? null,
+      createdBy: insertEvent.createdBy,
+      createdAt: insertEvent.createdAt,
+    };
+    this.communityEvents.set(id, event);
+    return event;
+  }
+
+  // Post Categories
+  async getPostCategories(communityId: string): Promise<PostCategory[]> {
+    return Array.from(this.postCategories.values())
+      .filter(c => c.communityId === communityId)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+  }
+
+  // Member Levels
+  async getMemberLevels(communityId: string): Promise<MemberLevel[]> {
+    return Array.from(this.memberLevels.values())
+      .filter(l => l.communityId === communityId)
+      .sort((a, b) => a.level - b.level);
+  }
+
+  // Member Points & Leaderboard
+  async getMemberPoints(userId: string, communityId: string): Promise<MemberPoints | undefined> {
+    return Array.from(this.memberPointsMap.values()).find(
+      mp => mp.userId === userId && mp.communityId === communityId
+    );
+  }
+
+  async updateMemberPoints(userId: string, communityId: string, points: number): Promise<MemberPoints> {
+    let memberPoints = await this.getMemberPoints(userId, communityId);
+    
+    if (memberPoints) {
+      memberPoints.points = (memberPoints.points || 0) + points;
+      memberPoints.contributions = (memberPoints.contributions || 0) + 1;
+      const levels = await this.getMemberLevels(communityId);
+      const newLevel = levels.filter(l => l.pointsRequired <= memberPoints!.points!).pop();
+      if (newLevel) {
+        memberPoints.level = newLevel.level;
+      }
+      return memberPoints;
+    } else {
+      const id = randomUUID();
+      const newMemberPoints: MemberPoints = {
+        id,
+        userId,
+        communityId,
+        points,
+        level: 1,
+        contributions: 1,
+      };
+      this.memberPointsMap.set(id, newMemberPoints);
+      return newMemberPoints;
+    }
+  }
+
+  async getLeaderboard(communityId: string, period: '7-day' | '30-day' | 'all-time'): Promise<MemberPoints[]> {
+    const communityPoints = Array.from(this.memberPointsMap.values())
+      .filter(mp => mp.communityId === communityId);
+    
+    if (period === 'all-time') {
+      return communityPoints.sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 20);
+    }
+    
+    const daysAgo = period === '7-day' ? 7 : 30;
+    const cutoffDate = new Date(Date.now() - daysAgo * 86400000).toISOString().split('T')[0];
+    
+    const periodPoints = new Map<string, number>();
+    Array.from(this.activityLogs.values())
+      .filter(al => al.communityId === communityId && al.activityDate >= cutoffDate)
+      .forEach(al => {
+        const current = periodPoints.get(al.userId) || 0;
+        periodPoints.set(al.userId, current + (al.points || 1));
+      });
+    
+    return communityPoints
+      .map(mp => ({
+        ...mp,
+        points: periodPoints.get(mp.userId) || 0,
+      }))
+      .sort((a, b) => (b.points || 0) - (a.points || 0))
+      .slice(0, 20);
+  }
+
+  // Activity Logs
+  async getActivityLogs(userId: string, communityId: string): Promise<ActivityLog[]> {
+    return Array.from(this.activityLogs.values())
+      .filter(al => al.userId === userId && al.communityId === communityId)
+      .sort((a, b) => new Date(b.activityDate).getTime() - new Date(a.activityDate).getTime());
+  }
+
+  async logActivity(insertLog: InsertActivityLog): Promise<ActivityLog> {
+    const id = randomUUID();
+    const log: ActivityLog = {
+      id,
+      userId: insertLog.userId,
+      communityId: insertLog.communityId,
+      activityType: insertLog.activityType,
+      activityDate: insertLog.activityDate,
+      points: insertLog.points ?? null,
+    };
+    this.activityLogs.set(id, log);
+    return log;
+  }
+
+  // Checklist
+  async getChecklistItems(communityId: string): Promise<ChecklistItem[]> {
+    return Array.from(this.checklistItems.values())
+      .filter(ci => ci.communityId === communityId)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+  }
+
+  async getUserChecklistProgress(userId: string, communityId: string): Promise<ChecklistProgress[]> {
+    const communityChecklistIds = Array.from(this.checklistItems.values())
+      .filter(ci => ci.communityId === communityId)
+      .map(ci => ci.id);
+    
+    return Array.from(this.checklistProgressMap.values())
+      .filter(cp => cp.userId === userId && communityChecklistIds.includes(cp.checklistItemId));
   }
 }
 
