@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { DiscussionCard } from "@/components/discussion-card";
+import { CreateDiscussionModal } from "@/components/create-discussion-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,10 +65,12 @@ export default function Discussions() {
             Join conversations and get help from the community
           </p>
         </div>
-        <Button className="gap-2 shrink-0" data-testid="button-new-discussion">
-          <Plus className="h-4 w-4" />
-          New Discussion
-        </Button>
+        <CreateDiscussionModal>
+          <Button className="gap-2 shrink-0" data-testid="button-new-discussion">
+            <Plus className="h-4 w-4" />
+            Start Discussion
+          </Button>
+        </CreateDiscussionModal>
       </div>
 
       <div className="relative mb-6">
@@ -153,10 +156,12 @@ export default function Discussions() {
                   ? "No discussions match your search. Try adjusting your filters."
                   : "Start a discussion to get help, share ideas, or connect with other learners."}
               </p>
-              <Button className="mt-2 gap-2" data-testid="button-start-discussion">
-                <Plus className="h-4 w-4" />
-                Start Discussion
-              </Button>
+              <CreateDiscussionModal>
+                <Button className="mt-2 gap-2" data-testid="button-start-discussion">
+                  <Plus className="h-4 w-4" />
+                  Start Discussion
+                </Button>
+              </CreateDiscussionModal>
             </div>
           </CardContent>
         </Card>

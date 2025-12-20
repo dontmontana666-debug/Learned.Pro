@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPostSchema, insertDiscussionSchema, insertCourseSchema } from "@shared/schema";
+import { insertPostSchema, insertDiscussionSchema, insertCourseSchema, insertCommunitySchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -235,6 +235,16 @@ export async function registerRoutes(
       res.json(community);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch community" });
+    }
+  });
+
+  app.post("/api/communities", async (req, res) => {
+    try {
+      const validatedData = insertCommunitySchema.parse(req.body);
+      const community = await storage.createCommunity(validatedData);
+      res.status(201).json(community);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid community data" });
     }
   });
 

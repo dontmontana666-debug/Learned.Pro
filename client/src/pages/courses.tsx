@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CourseCard } from "@/components/course-card";
+import { CreateCourseModal } from "@/components/create-course-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,10 +56,12 @@ export default function Courses() {
             Explore educational content from our community
           </p>
         </div>
-        <Button className="gap-2 shrink-0" data-testid="button-create-course">
-          <Plus className="h-4 w-4" />
-          Create Course
-        </Button>
+        <CreateCourseModal>
+          <Button className="gap-2 shrink-0" data-testid="button-create-course">
+            <Plus className="h-4 w-4" />
+            Create Course
+          </Button>
+        </CreateCourseModal>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -137,10 +140,12 @@ export default function Courses() {
                   ? "Try adjusting your search or filters to find what you're looking for."
                   : "Be the first to create a course and share your knowledge with the community!"}
               </p>
-              <Button className="mt-2 gap-2" data-testid="button-create-first-course">
-                <Plus className="h-4 w-4" />
-                Create Course
-              </Button>
+              <CreateCourseModal>
+                <Button className="mt-2 gap-2" data-testid="button-create-first-course">
+                  <Plus className="h-4 w-4" />
+                  Create Course
+                </Button>
+              </CreateCourseModal>
             </div>
           </CardContent>
         </Card>
