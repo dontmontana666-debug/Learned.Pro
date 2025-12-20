@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardFooter, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
-import { Image, Link2, Hash, Send } from "lucide-react";
+import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -14,6 +15,22 @@ import {
   FormItem,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import type { User, Connection } from "@shared/schema";
 
 const postFormSchema = z.object({
   title: z.string().optional(),
@@ -22,13 +39,47 @@ const postFormSchema = z.object({
 
 type PostFormValues = z.infer<typeof postFormSchema>;
 
+type PrivacyLevel = "private" | "friends" | "public" | "friends_except";
+
+const privacyOptions = [
+  { value: "public" as PrivacyLevel, label: "Public", description: "Everyone can see", icon: Globe },
+  { value: "friends" as PrivacyLevel, label: "Friends (Classmates)", description: "Only your connections", icon: Users },
+  { value: "friends_except" as PrivacyLevel, label: "Friends except...", description: "Exclude specific friends", icon: UserMinus },
+  { value: "private" as PrivacyLevel, label: "Only me", description: "Only you can see", icon: Lock },
+];
+
 interface CreatePostFormProps {
-  onSubmit?: (data: { title?: string; content: string; tags?: string[] }) => void;
+  onSubmit?: (data: { 
+    title?: string; 
+    content: string; 
+    tags?: string[];
+    privacyLevel?: PrivacyLevel;
+    excludedUserIds?: string[];
+  }) => void;
   isLoading?: boolean;
+}
+
+interface ConnectionWithUser extends Connection {
+  following?: User;
 }
 
 export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
   const [showTitle, setShowTitle] = useState(false);
+  const [privacyLevel, setPrivacyLevel] = useState<PrivacyLevel>("public");
+  const [excludedUserIds, setExcludedUserIds] = useState<string[]>([]);
+  const [showExcludeModal, setShowExcludeModal] = useState(false);
+
+  const { data: connections } = useQuery<ConnectionWithUser[]>({
+    queryKey: ["/api/connections"],
+  });
+
+  const { data: members } = useQuery<User[]>({
+    queryKey: ["/api/members"],
+  });
+
+  const friends = members?.filter(member => 
+    connections?.some(conn => conn.followingId === member.id)
+  ) || [];
 
   const form = useForm<PostFormValues>({
     resolver: zodResolver(postFormSchema),
@@ -42,114 +93,255 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
     onSubmit?.({
       title: showTitle && data.title ? data.title : undefined,
       content: data.content.trim(),
+      privacyLevel,
+      excludedUserIds: privacyLevel === "friends_except" ? excludedUserIds : undefined,
     });
     form.reset();
     setShowTitle(false);
+    setPrivacyLevel("public");
+    setExcludedUserIds([]);
+  };
+
+  const handlePrivacySelect = (value: PrivacyLevel) => {
+    setPrivacyLevel(value);
+    if (value === "friends_except") {
+      setShowExcludeModal(true);
+    }
+  };
+
+  const toggleExcludeUser = (userId: string) => {
+    setExcludedUserIds(prev => 
+      prev.includes(userId) 
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
   };
 
   const contentValue = form.watch("content");
+  const selectedPrivacy = privacyOptions.find(opt => opt.value === privacyLevel);
+  const PrivacyIcon = selectedPrivacy?.icon || Globe;
 
   return (
-    <Card className="animate-fade-in" data-testid="create-post-form">
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-          <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-3">
-            <Avatar className="h-10 w-10">
-              <AvatarImage src={undefined} />
-              <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-                KP
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
-              {showTitle && (
+    <>
+      <Card className="animate-fade-in" data-testid="create-post-form">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+            <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-3">
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={undefined} />
+                <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                  KP
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1">
+                {showTitle && (
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem className="mb-3">
+                        <FormControl>
+                          <AISuggestInput
+                            value={field.value || ""}
+                            onChange={field.onChange}
+                            placeholder="Post title (optional)"
+                            className="font-semibold"
+                            context="Community learning platform post"
+                            fieldType="title"
+                            data-testid="input-post-title"
+                          />
+                        </FormControl>
+                        <FormMessage data-testid="error-post-title" />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
-                  name="title"
+                  name="content"
                   render={({ field }) => (
-                    <FormItem className="mb-3">
+                    <FormItem>
                       <FormControl>
-                        <AISuggestInput
-                          value={field.value || ""}
+                        <AISuggestTextarea
+                          value={field.value}
                           onChange={field.onChange}
-                          placeholder="Post title (optional)"
-                          className="font-semibold"
-                          context="Community learning platform post"
-                          fieldType="title"
-                          data-testid="input-post-title"
+                          placeholder="Share something with the community..."
+                          className="min-h-[100px] resize-none border-0 focus-visible:ring-0 text-base"
+                          context="Community learning platform post content"
+                          fieldType="content"
+                          data-testid="input-post-content"
                         />
                       </FormControl>
-                      <FormMessage data-testid="error-post-title" />
+                      <FormMessage data-testid="error-post-content" />
                     </FormItem>
                   )}
                 />
-              )}
-              <FormField
-                control={form.control}
-                name="content"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <AISuggestTextarea
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Share something with the community..."
-                        className="min-h-[100px] resize-none border-0 focus-visible:ring-0 text-base"
-                        context="Community learning platform post content"
-                        fieldType="content"
-                        data-testid="input-post-content"
-                      />
-                    </FormControl>
-                    <FormMessage data-testid="error-post-content" />
-                  </FormItem>
+              </div>
+            </CardHeader>
+
+            <CardFooter className="flex items-center justify-between gap-2 pt-0 border-t border-card-border">
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground"
+                  onClick={() => setShowTitle(!showTitle)}
+                  data-testid="button-toggle-title"
+                >
+                  <Hash className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground"
+                  data-testid="button-add-image"
+                >
+                  <Image className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground"
+                  data-testid="button-add-link"
+                >
+                  <Link2 className="h-4 w-4" />
+                </Button>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1.5 text-muted-foreground"
+                      data-testid="button-privacy-selector"
+                    >
+                      <PrivacyIcon className="h-4 w-4" />
+                      <span className="text-xs">{selectedPrivacy?.label}</span>
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-56">
+                    {privacyOptions.map((option) => (
+                      <DropdownMenuItem
+                        key={option.value}
+                        onClick={() => handlePrivacySelect(option.value)}
+                        className="flex items-start gap-3 py-2"
+                        data-testid={`privacy-option-${option.value}`}
+                      >
+                        <option.icon className="h-4 w-4 mt-0.5 shrink-0" />
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-sm">{option.label}</span>
+                            {privacyLevel === option.value && (
+                              <Check className="h-3 w-3 text-primary" />
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">{option.description}</p>
+                        </div>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                {privacyLevel === "friends_except" && excludedUserIds.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-muted-foreground"
+                    onClick={() => setShowExcludeModal(true)}
+                    data-testid="button-edit-excluded"
+                  >
+                    ({excludedUserIds.length} excluded)
+                  </Button>
                 )}
-              />
-            </div>
-          </CardHeader>
+              </div>
 
-          <CardFooter className="flex items-center justify-between gap-2 pt-0 border-t border-card-border">
-            <div className="flex items-center gap-1">
               <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground"
-                onClick={() => setShowTitle(!showTitle)}
-                data-testid="button-toggle-title"
+                type="submit"
+                disabled={!contentValue?.trim() || isLoading}
+                className="gap-2"
+                data-testid="button-submit-post"
               >
-                <Hash className="h-4 w-4" />
+                <Send className="h-4 w-4" />
+                Post
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground"
-                data-testid="button-add-image"
-              >
-                <Image className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground"
-                data-testid="button-add-link"
-              >
-                <Link2 className="h-4 w-4" />
-              </Button>
-            </div>
+            </CardFooter>
+          </form>
+        </Form>
+      </Card>
 
+      <Dialog open={showExcludeModal} onOpenChange={setShowExcludeModal}>
+        <DialogContent className="sm:max-w-[400px]" data-testid="modal-exclude-friends">
+          <DialogHeader>
+            <DialogTitle>Exclude Friends</DialogTitle>
+            <DialogDescription>
+              Select friends who won't be able to see this post.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[300px] pr-4">
+            {friends.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Users className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">You don't have any connections yet.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {friends.map((friend) => (
+                  <div
+                    key={friend.id}
+                    className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
+                    onClick={() => toggleExcludeUser(friend.id)}
+                    data-testid={`exclude-friend-${friend.id}`}
+                  >
+                    <Checkbox
+                      checked={excludedUserIds.includes(friend.id)}
+                      onCheckedChange={() => toggleExcludeUser(friend.id)}
+                    />
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={friend.avatar || undefined} />
+                      <AvatarFallback className="text-xs">
+                        {friend.displayName?.substring(0, 2).toUpperCase() || "?"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">{friend.displayName}</p>
+                      <p className="text-xs text-muted-foreground truncate">@{friend.username}</p>
+                    </div>
+                    {excludedUserIds.includes(friend.id) && (
+                      <X className="h-4 w-4 text-destructive shrink-0" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+
+          <div className="flex justify-end gap-2 pt-2">
             <Button
-              type="submit"
-              disabled={!contentValue?.trim() || isLoading}
-              className="gap-2"
-              data-testid="button-submit-post"
+              variant="outline"
+              onClick={() => {
+                setExcludedUserIds([]);
+                setShowExcludeModal(false);
+              }}
+              data-testid="button-clear-excluded"
             >
-              <Send className="h-4 w-4" />
-              Post
+              Clear All
             </Button>
-          </CardFooter>
-        </form>
-      </Form>
-    </Card>
+            <Button
+              onClick={() => setShowExcludeModal(false)}
+              data-testid="button-confirm-excluded"
+            >
+              Done ({excludedUserIds.length} selected)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

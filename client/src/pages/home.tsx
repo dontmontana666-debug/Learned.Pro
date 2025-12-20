@@ -61,13 +61,21 @@ export default function Home() {
   });
 
   const createPostMutation = useMutation({
-    mutationFn: async (data: { title?: string; content: string; tags?: string[] }) => {
+    mutationFn: async (data: { 
+      title?: string; 
+      content: string; 
+      tags?: string[];
+      privacyLevel?: string;
+      excludedUserIds?: string[];
+    }) => {
       const postData = {
         ...data,
         communityId: activeCommunityId,
         authorId: "user-1",
         type: "post",
         createdAt: new Date().toISOString(),
+        privacyLevel: data.privacyLevel || "public",
+        excludedUserIds: data.excludedUserIds || [],
       };
       const response = await apiRequest("POST", "/api/posts", postData);
       return response.json();
@@ -89,7 +97,13 @@ export default function Home() {
     },
   });
 
-  const handleCreatePost = (data: { title?: string; content: string; tags?: string[] }) => {
+  const handleCreatePost = (data: { 
+    title?: string; 
+    content: string; 
+    tags?: string[];
+    privacyLevel?: string;
+    excludedUserIds?: string[];
+  }) => {
     createPostMutation.mutate(data);
   };
 

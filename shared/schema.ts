@@ -61,6 +61,8 @@ export const posts = pgTable("posts", {
   likesCount: integer("likes_count").default(0),
   commentsCount: integer("comments_count").default(0),
   createdAt: text("created_at").notNull(),
+  privacyLevel: text("privacy_level").default("public"), // private, friends, public, friends_except
+  excludedUserIds: text("excluded_user_ids").array(), // for friends_except option
 });
 
 export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likesCount: true, commentsCount: true });
