@@ -6,7 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardFooter, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
+import { AISuggestInput } from "@/components/ui/ai-suggest-input";
+import { WritingToolsTextarea } from "@/components/ui/writing-tools-textarea";
 import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X, AtSign } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -180,13 +181,11 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormControl>
-                        <AISuggestTextarea
+                        <WritingToolsTextarea
                           value={field.value}
                           onChange={field.onChange}
                           placeholder="Share something with the community..."
                           className="min-h-[100px] resize-none border-0 focus-visible:ring-0 text-base"
-                          context="Community learning platform post content"
-                          fieldType="content"
                           data-testid="input-post-content"
                         />
                       </FormControl>

@@ -1257,6 +1257,51 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
     }
   });
 
+  // Writing tools endpoint for on-demand text transformation
+  app.post("/api/writing-tools", async (req, res) => {
+    try {
+      const { text, tool } = req.body;
+      
+      const toolPrompts: Record<string, string> = {
+        describe: `Describe this change or update in a clear, informative way. If the text is a brief note or topic, expand it into a proper description. Keep it concise but complete.`,
+        proofread: `Proofread and fix any grammar, spelling, or punctuation errors in the following text. Keep the original meaning and tone. Only fix errors, don't rewrite.`,
+        rewrite: `Rewrite the following text to improve clarity and flow while maintaining the same meaning. Make it more engaging and well-structured.`,
+        friendly: `Rewrite the following text in a more casual, friendly, and approachable tone. Keep it warm and conversational.`,
+        professional: `Rewrite the following text in a more formal, professional tone. Keep it clear and business-appropriate.`,
+        concise: `Make the following text more concise and direct. Remove unnecessary words while keeping the key message clear.`,
+        summary: `Provide a brief summary of the following text. Capture the main points in 2-3 sentences.`,
+        keypoints: `Extract the key points from the following text. Format as a bullet list with the most important takeaways.`,
+        list: `Convert the following text into a well-organized bullet list. Each point should be clear and concise.`,
+        table: `Convert the following information into a simple markdown table format if applicable. If not suitable for a table, organize it in a structured way.`,
+        compose: `You are a helpful writing assistant. The user wants help composing content. If they provided a topic or brief notes, expand it into a well-written piece. If empty, ask what they'd like to write about. Keep it relevant for an educational learning platform.`,
+      };
+
+      const systemPrompt = toolPrompts[tool] || toolPrompts.rewrite;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `${systemPrompt}\n\nRespond with ONLY the transformed text, no explanations or preamble.`
+          },
+          {
+            role: "user",
+            content: text || "(empty - help me compose something)"
+          }
+        ],
+        max_tokens: 1000,
+        temperature: 0.7,
+      });
+
+      const result = response.choices[0]?.message?.content || text;
+      res.json({ result });
+    } catch (error) {
+      console.error("Writing tools error:", error);
+      res.status(500).json({ error: "Failed to process text" });
+    }
+  });
+
   // Generic AI text suggestions endpoint
   app.post("/api/suggest-text", async (req, res) => {
     try {
