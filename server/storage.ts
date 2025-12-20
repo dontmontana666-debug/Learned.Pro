@@ -62,6 +62,7 @@ export interface IStorage {
   getMembership(userId: string, communityId: string): Promise<Membership | undefined>;
   getUserMemberships(userId: string): Promise<Membership[]>;
   getCommunityMembers(communityId: string): Promise<Membership[]>;
+  getAllMemberships(): Promise<Membership[]>;
   createMembership(membership: InsertMembership): Promise<Membership>;
   
   // Likes
@@ -833,6 +834,10 @@ export class MemStorage implements IStorage {
 
   async getCommunityMembers(communityId: string): Promise<Membership[]> {
     return Array.from(this.memberships.values()).filter(m => m.communityId === communityId);
+  }
+
+  async getAllMemberships(): Promise<Membership[]> {
+    return Array.from(this.memberships.values());
   }
 
   async createMembership(insertMembership: InsertMembership): Promise<Membership> {

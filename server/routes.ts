@@ -46,14 +46,23 @@ export async function registerRoutes(
   app.get("/api/posts", async (req, res) => {
     try {
       const userId = (req.query.userId as string) || "user-1";
+      const communityId = req.query.communityId as string | undefined;
       const userCommunityIds = await getUserCommunityIds(userId);
       
       let posts = await storage.getAllPosts();
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
       
-      // Filter to only show posts from communities the user is a member of
-      posts = posts.filter(post => userCommunityIds.includes(post.communityId));
+      // If specific community selected, filter by that (and verify membership)
+      if (communityId) {
+        if (!userCommunityIds.includes(communityId)) {
+          return res.status(403).json({ error: "Access denied. You must be a community member." });
+        }
+        posts = posts.filter(post => post.communityId === communityId);
+      } else {
+        // Otherwise show all posts from user's communities
+        posts = posts.filter(post => userCommunityIds.includes(post.communityId));
+      }
       
       // Filter by tag if provided (case-insensitive exact match)
       const tag = req.query.tag as string | undefined;
@@ -189,14 +198,23 @@ export async function registerRoutes(
   app.get("/api/courses", async (req, res) => {
     try {
       const userId = (req.query.userId as string) || "user-1";
+      const communityId = req.query.communityId as string | undefined;
       const userCommunityIds = await getUserCommunityIds(userId);
       
       let courses = await storage.getAllCourses();
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
       
-      // Filter to only show courses from communities the user is a member of
-      courses = courses.filter(course => userCommunityIds.includes(course.communityId));
+      // If specific community selected, filter by that (and verify membership)
+      if (communityId) {
+        if (!userCommunityIds.includes(communityId)) {
+          return res.status(403).json({ error: "Access denied. You must be a community member." });
+        }
+        courses = courses.filter(course => course.communityId === communityId);
+      } else {
+        // Otherwise show all courses from user's communities
+        courses = courses.filter(course => userCommunityIds.includes(course.communityId));
+      }
       
       const coursesWithCreators = courses.map(course => ({
         ...course,
@@ -253,14 +271,23 @@ export async function registerRoutes(
   app.get("/api/discussions", async (req, res) => {
     try {
       const userId = (req.query.userId as string) || "user-1";
+      const communityId = req.query.communityId as string | undefined;
       const userCommunityIds = await getUserCommunityIds(userId);
       
       let discussions = await storage.getAllDiscussions();
       const users = await storage.getAllUsers();
       const userMap = new Map(users.map(u => [u.id, u]));
       
-      // Filter to only show discussions from communities the user is a member of
-      discussions = discussions.filter(discussion => userCommunityIds.includes(discussion.communityId));
+      // If specific community selected, filter by that (and verify membership)
+      if (communityId) {
+        if (!userCommunityIds.includes(communityId)) {
+          return res.status(403).json({ error: "Access denied. You must be a community member." });
+        }
+        discussions = discussions.filter(discussion => discussion.communityId === communityId);
+      } else {
+        // Otherwise show all discussions from user's communities
+        discussions = discussions.filter(discussion => userCommunityIds.includes(discussion.communityId));
+      }
       
       const discussionsWithAuthors = discussions.map(discussion => ({
         ...discussion,
@@ -316,9 +343,26 @@ export async function registerRoutes(
   // Members endpoints
   app.get("/api/members", async (req, res) => {
     try {
-      const users = await storage.getAllUsers();
+      const userId = (req.query.userId as string) || "user-1";
+      const communityId = req.query.communityId as string | undefined;
+      const userCommunityIds = await getUserCommunityIds(userId);
+      
+      let users = await storage.getAllUsers();
       const posts = await storage.getAllPosts();
       const courses = await storage.getAllCourses();
+      
+      // If specific community selected, filter to members of that community
+      if (communityId) {
+        if (!userCommunityIds.includes(communityId)) {
+          return res.status(403).json({ error: "Access denied. You must be a community member." });
+        }
+        // Get all memberships for this community
+        const allMemberships = await storage.getAllMemberships();
+        const communityMemberIds = allMemberships
+          .filter(m => m.communityId === communityId)
+          .map(m => m.userId);
+        users = users.filter(user => communityMemberIds.includes(user.id));
+      }
       
       const membersWithStats = users.map(user => {
         const userPosts = posts.filter(p => p.authorId === user.id);
