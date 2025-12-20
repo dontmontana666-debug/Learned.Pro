@@ -456,16 +456,11 @@ export default function MemberProfile() {
           <div className="flex flex-wrap gap-1" data-testid="mobile-contribution-heatmap">
             {last90Days.map((day, idx) => {
               const count = getActivityForDay(day);
-              const isUpright = idx % 2 === 0;
               return (
                 <Tooltip key={idx}>
-                  <TooltipTrigger asChild>
+                  <TooltipTrigger>
                     <div
-                      className={`w-4 h-4 ${getActivityColor(count)} cursor-default`}
-                      style={isUpright 
-                        ? { clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }
-                        : { clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)" }
-                      }
+                      className={`w-3 h-3 rounded-sm ${getActivityColor(count)} cursor-default`}
                       data-testid={`mobile-activity-day-${idx}`}
                     />
                   </TooltipTrigger>
@@ -481,12 +476,12 @@ export default function MemberProfile() {
           
           <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground" data-testid="mobile-activity-legend">
             <span>Less</span>
-            <div className="flex gap-1">
-              <div className="w-4 h-4 bg-muted" style={{ clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }} />
-              <div className="w-4 h-4 bg-primary/30" style={{ clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)" }} />
-              <div className="w-4 h-4 bg-primary/50" style={{ clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }} />
-              <div className="w-4 h-4 bg-primary/70" style={{ clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)" }} />
-              <div className="w-4 h-4 bg-primary" style={{ clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }} />
+            <div className="flex gap-0.5">
+              <div className="w-3 h-3 rounded-sm bg-muted" />
+              <div className="w-3 h-3 rounded-sm bg-primary/30" />
+              <div className="w-3 h-3 rounded-sm bg-primary/50" />
+              <div className="w-3 h-3 rounded-sm bg-primary/70" />
+              <div className="w-3 h-3 rounded-sm bg-primary" />
             </div>
             <span>More</span>
           </div>
@@ -801,16 +796,11 @@ export default function MemberProfile() {
               <div className="flex flex-wrap gap-1">
                 {last90Days.map((day, idx) => {
                   const count = getActivityForDay(day);
-                  const isUpright = idx % 2 === 0;
                   return (
                     <Tooltip key={idx}>
-                      <TooltipTrigger asChild>
+                      <TooltipTrigger>
                         <div
-                          className={`w-4 h-4 ${getActivityColor(count)} cursor-default`}
-                          style={isUpright 
-                            ? { clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }
-                            : { clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)" }
-                          }
+                          className={`w-3 h-3 rounded-sm ${getActivityColor(count)} cursor-default`}
                           data-testid={`activity-day-${idx}`}
                         />
                       </TooltipTrigger>
@@ -825,12 +815,12 @@ export default function MemberProfile() {
               </div>
               <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
                 <span>Less</span>
-                <div className="flex gap-1">
-                  <div className="w-4 h-4 bg-muted" style={{ clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }} />
-                  <div className="w-4 h-4 bg-primary/30" style={{ clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)" }} />
-                  <div className="w-4 h-4 bg-primary/50" style={{ clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }} />
-                  <div className="w-4 h-4 bg-primary/70" style={{ clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)" }} />
-                  <div className="w-4 h-4 bg-primary" style={{ clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }} />
+                <div className="flex gap-0.5">
+                  <div className="w-3 h-3 rounded-sm bg-muted" />
+                  <div className="w-3 h-3 rounded-sm bg-primary/30" />
+                  <div className="w-3 h-3 rounded-sm bg-primary/50" />
+                  <div className="w-3 h-3 rounded-sm bg-primary/70" />
+                  <div className="w-3 h-3 rounded-sm bg-primary" />
                 </div>
                 <span>More</span>
               </div>
