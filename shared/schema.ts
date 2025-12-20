@@ -35,6 +35,8 @@ export const communities = pgTable("communities", {
   creatorId: varchar("creator_id").notNull(),
   aboutVideo: text("about_video"),
   monthlyPrice: integer("monthly_price"),
+  yearlyPrice: integer("yearly_price"),
+  accessType: text("access_type").default("free"), // free, paid, invite_only
   websiteUrl: text("website_url"),
   adminCount: integer("admin_count").default(1),
   onlineCount: integer("online_count").default(0),
