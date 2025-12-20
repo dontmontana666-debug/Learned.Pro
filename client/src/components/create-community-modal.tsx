@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -21,17 +21,11 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, Sparkles } from "lucide-react";
 
 const communityFormSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
@@ -43,7 +37,7 @@ const communityFormSchema = z.object({
 
 type CommunityFormValues = z.infer<typeof communityFormSchema>;
 
-const categories = [
+const defaultCategories = [
   "Technology",
   "Education",
   "Business",
@@ -51,8 +45,21 @@ const categories = [
   "Science",
   "Languages",
   "Health & Wellness",
+  "Career Development",
+  "Programming",
+  "Data & Analytics",
+  "Marketing",
+  "Finance",
+  "Personal Development",
   "Other",
 ];
+
+interface CategorySuggestion {
+  label: string;
+  category: string;
+  count: number;
+  isMixed: boolean;
+}
 
 const iconColors = [
   { value: "bg-brand-blue", label: "Blue", preview: "bg-blue-500" },
@@ -71,6 +78,14 @@ interface CreateCommunityModalProps {
 
 export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
   const [open, setOpen] = useState(false);
+  const [categoryInput, setCategoryInput] = useState("");
+  const [suggestions, setSuggestions] = useState<CategorySuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const debounceRef = useRef<NodeJS.Timeout>();
   const { toast } = useToast();
 
   const form = useForm<CommunityFormValues>({
@@ -83,6 +98,85 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
       isPublic: true,
     },
   });
+
+  useEffect(() => {
+    if (categoryInput.length < 2) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    debounceRef.current = setTimeout(async () => {
+      setIsLoadingSuggestions(true);
+      try {
+        const response = await apiRequest("POST", "/api/suggest-community-categories", {
+          query: categoryInput,
+        });
+        const data = await response.json();
+        setSuggestions(data.suggestions || []);
+        setShowSuggestions(true);
+        setSelectedIndex(-1);
+      } catch {
+        const filtered = defaultCategories
+          .filter(cat => cat.toLowerCase().includes(categoryInput.toLowerCase()))
+          .map(cat => ({ label: cat, category: cat, count: 0, isMixed: false }));
+        setSuggestions(filtered);
+        setShowSuggestions(filtered.length > 0);
+      } finally {
+        setIsLoadingSuggestions(false);
+      }
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, [categoryInput]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        suggestionsRef.current &&
+        !suggestionsRef.current.contains(event.target as Node) &&
+        inputRef.current &&
+        !inputRef.current.contains(event.target as Node)
+      ) {
+        setShowSuggestions(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!showSuggestions || suggestions.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex(prev => (prev < suggestions.length - 1 ? prev + 1 : prev));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex(prev => (prev > 0 ? prev - 1 : -1));
+    } else if (e.key === "Enter" && selectedIndex >= 0) {
+      e.preventDefault();
+      selectCategory(suggestions[selectedIndex]);
+    } else if (e.key === "Escape") {
+      setShowSuggestions(false);
+    }
+  };
+
+  const selectCategory = (suggestion: CategorySuggestion) => {
+    setCategoryInput(suggestion.category);
+    form.setValue("category", suggestion.category);
+    setShowSuggestions(false);
+    setSelectedIndex(-1);
+  };
 
   const createCommunityMutation = useMutation({
     mutationFn: async (data: CommunityFormValues) => {
@@ -100,6 +194,7 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
         description: "Your community has been created successfully.",
       });
       form.reset();
+      setCategoryInput("");
       setOpen(false);
     },
     onError: () => {
@@ -187,21 +282,67 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
               name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-community-category">
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category} value={category}>
-                          {category}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel className="flex items-center gap-2">
+                    Category
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground font-normal">
+                      <Sparkles className="h-3 w-3" />
+                      AI suggestions
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <Input
+                        ref={inputRef}
+                        placeholder="Type to search or create a category..."
+                        value={categoryInput}
+                        onChange={(e) => {
+                          setCategoryInput(e.target.value);
+                          field.onChange(e.target.value);
+                        }}
+                        onFocus={() => {
+                          if (suggestions.length > 0) {
+                            setShowSuggestions(true);
+                          }
+                        }}
+                        onKeyDown={handleKeyDown}
+                        data-testid="input-community-category"
+                        autoComplete="off"
+                      />
+                      {isLoadingSuggestions && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                        </div>
+                      )}
+                      {showSuggestions && suggestions.length > 0 && (
+                        <div
+                          ref={suggestionsRef}
+                          className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-md overflow-hidden"
+                        >
+                          {suggestions.map((suggestion, index) => (
+                            <button
+                              key={suggestion.category}
+                              type="button"
+                              className={`w-full px-3 py-2 text-left text-sm hover-elevate ${
+                                index === selectedIndex ? "bg-accent" : ""
+                              }`}
+                              onClick={() => selectCategory(suggestion)}
+                              data-testid={`suggestion-community-category-${index}`}
+                            >
+                              <span className="flex items-center justify-between gap-2">
+                                <span>{suggestion.category}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {suggestion.count} communit{suggestion.count !== 1 ? 'ies' : 'y'}
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    Start typing to see suggestions or enter your own custom category
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}

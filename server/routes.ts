@@ -1118,6 +1118,145 @@ IMPORTANT: Prefer existing categories when relevant to encourage consistency. Ex
     }
   });
 
+  // AI-powered category suggestions for communities with counts
+  app.post("/api/suggest-community-categories", async (req, res) => {
+    try {
+      const { query } = req.body;
+      
+      if (!query || query.trim().length < 2) {
+        return res.json({ suggestions: [] });
+      }
+
+      // Get current category stats from the platform
+      const categoryStats = await storage.getCommunityCategoryStats();
+      const categoryCountMap = new Map(categoryStats.map(s => [s.category.toLowerCase(), s]));
+      
+      // Get all unique categories with their counts
+      const existingCategories = categoryStats.map(s => s.category);
+      
+      // Default categories for communities
+      const defaultCategories = [
+        "Technology",
+        "Education",
+        "Business",
+        "Arts & Design",
+        "Science",
+        "Languages",
+        "Health & Wellness",
+        "Career Development",
+        "Programming",
+        "Data & Analytics",
+        "Marketing",
+        "Finance",
+        "Personal Development",
+        "Other",
+      ];
+
+      // Combine existing and default categories
+      const allCategories = [...new Set([...existingCategories, ...defaultCategories])];
+      
+      // Find matching categories from existing ones
+      const matchingExisting = categoryStats
+        .filter(s => s.category.toLowerCase().includes(query.toLowerCase()))
+        .map(s => ({
+          label: `${s.category} (${s.count} communit${s.count !== 1 ? 'ies' : 'y'})`,
+          category: s.category,
+          count: s.count,
+          isMixed: false,
+        }));
+      
+      // Find matching default categories (not yet used)
+      const matchingDefaults = defaultCategories
+        .filter(cat => 
+          cat.toLowerCase().includes(query.toLowerCase()) &&
+          !categoryCountMap.has(cat.toLowerCase())
+        )
+        .map(cat => ({
+          label: `${cat} (0 communities)`,
+          category: cat,
+          count: 0,
+          isMixed: false,
+        }));
+
+      // If we have enough existing matches, prioritize those
+      if (matchingExisting.length >= 3) {
+        const combined = [...matchingExisting, ...matchingDefaults].slice(0, 6);
+        return res.json({ suggestions: combined });
+      }
+
+      // Call AI for additional suggestions
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are a community category suggestion assistant. Given a partial search query, suggest relevant community categories for an educational platform.
+            
+Return ONLY a JSON array of 3-5 category name strings. Categories should be:
+- Concise (1-3 words max)
+- Professional and suitable for an educational community platform
+- Focus on learning topics, industries, or skills relevant to Sri Lanka and global markets
+
+IMPORTANT: Prefer existing categories when relevant to encourage consistency. Existing categories on the platform: ${allCategories.join(", ")}`
+          },
+          {
+            role: "user", 
+            content: `Suggest community categories matching: "${query}"`
+          }
+        ],
+        max_tokens: 150,
+        temperature: 0.7,
+      });
+
+      const content = response.choices[0]?.message?.content || "[]";
+      let aiSuggestions: string[] = [];
+      
+      try {
+        const parsed = JSON.parse(content);
+        if (Array.isArray(parsed)) {
+          aiSuggestions = parsed.filter((s): s is string => typeof s === "string");
+        }
+      } catch {
+        const matches = content.match(/"([^"]+)"/g);
+        if (matches) {
+          aiSuggestions = matches.map(m => m.replace(/"/g, ""));
+        }
+      }
+
+      // Process AI suggestions to add counts
+      const aiProcessed = aiSuggestions.map(suggestion => {
+        const stat = categoryCountMap.get(suggestion.toLowerCase());
+        const count = stat?.count || 0;
+        return {
+          label: `${suggestion} (${count} communit${count !== 1 ? 'ies' : 'y'})`,
+          category: suggestion,
+          count,
+          isMixed: false,
+        };
+      });
+
+      // Combine all suggestions, prioritize by count, then limit
+      const allSuggestions = [...matchingExisting, ...matchingDefaults, ...aiProcessed];
+      
+      // Deduplicate by category (case-insensitive)
+      const seen = new Set<string>();
+      const unique = allSuggestions.filter(s => {
+        const key = s.category.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      
+      // Sort by count (descending), then take top 6
+      const sorted = unique.sort((a, b) => b.count - a.count).slice(0, 6);
+      
+      res.json({ suggestions: sorted });
+    } catch (error) {
+      console.error("Community category suggestion error:", error);
+      res.json({ suggestions: [] });
+    }
+  });
+
   // Generic AI text suggestions endpoint
   app.post("/api/suggest-text", async (req, res) => {
     try {

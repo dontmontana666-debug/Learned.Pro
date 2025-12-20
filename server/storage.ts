@@ -30,6 +30,7 @@ export interface IStorage {
   getCommunity(id: string): Promise<Community | undefined>;
   getAllCommunities(): Promise<Community[]>;
   createCommunity(community: InsertCommunity): Promise<Community>;
+  getCommunityCategoryStats(): Promise<{ category: string; count: number }[]>;
   
   // Posts
   getPost(id: string): Promise<Post | undefined>;
@@ -742,6 +743,20 @@ export class MemStorage implements IStorage {
     const community: Community = { ...insertCommunity, id, memberCount: 1 };
     this.communities.set(id, community);
     return community;
+  }
+
+  async getCommunityCategoryStats(): Promise<{ category: string; count: number }[]> {
+    const communities = Array.from(this.communities.values());
+    const categoryCount = new Map<string, number>();
+    
+    for (const community of communities) {
+      const category = community.category;
+      categoryCount.set(category, (categoryCount.get(category) || 0) + 1);
+    }
+    
+    return Array.from(categoryCount.entries())
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count);
   }
 
   // Posts
