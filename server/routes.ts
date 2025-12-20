@@ -868,5 +868,79 @@ export async function registerRoutes(
     }
   });
 
+  // Generic AI text suggestions endpoint
+  app.post("/api/suggest-text", async (req, res) => {
+    try {
+      const { query, context, fieldType } = req.body;
+      
+      if (!query || query.trim().length < 3) {
+        return res.json({ suggestions: [] });
+      }
+
+      const systemPrompts: Record<string, string> = {
+        title: `You are a helpful assistant that suggests engaging titles for educational content. Given a partial title, suggest 2-3 improved or completed versions. Return ONLY a JSON array of strings. Titles should be:
+- Clear and descriptive
+- Engaging but professional
+- 5-15 words max
+- Suitable for a learning platform in Sri Lanka`,
+        
+        content: `You are a helpful writing assistant for an educational platform. Given partial content, suggest 2-3 ways to complete or improve the text. Return ONLY a JSON array of strings. Each suggestion should:
+- Continue naturally from what's written
+- Be informative and engaging
+- Be appropriate for educational/learning context
+- Be 1-3 sentences max`,
+        
+        description: `You are a helpful assistant that writes compelling descriptions. Given a partial description, suggest 2-3 improved or completed versions. Return ONLY a JSON array of strings. Descriptions should:
+- Be clear and informative
+- Highlight key benefits or features
+- Be 2-4 sentences max
+- Appeal to learners in Sri Lanka`,
+        
+        name: `You are a helpful assistant that suggests names for educational communities or courses. Given a partial name, suggest 2-3 improved or completed versions. Return ONLY a JSON array of strings. Names should:
+- Be memorable and professional
+- Be 2-6 words max
+- Be appropriate for Sri Lankan learners`,
+      };
+
+      const systemPrompt = systemPrompts[fieldType] || systemPrompts.content;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          {
+            role: "user", 
+            content: `Context: ${context}\n\nComplete or improve this ${fieldType}: "${query}"`
+          }
+        ],
+        max_tokens: 300,
+        temperature: 0.7,
+      });
+
+      const content = response.choices[0]?.message?.content || "[]";
+      let suggestions: string[] = [];
+      
+      try {
+        const parsed = JSON.parse(content);
+        if (Array.isArray(parsed)) {
+          suggestions = parsed.filter((s): s is string => typeof s === "string");
+        }
+      } catch {
+        const matches = content.match(/"([^"]+)"/g);
+        if (matches) {
+          suggestions = matches.map(m => m.replace(/"/g, ""));
+        }
+      }
+
+      res.json({ suggestions: suggestions.slice(0, 3) });
+    } catch (error) {
+      console.error("Text suggestion error:", error);
+      res.json({ suggestions: [] });
+    }
+  });
+
   return httpServer;
 }

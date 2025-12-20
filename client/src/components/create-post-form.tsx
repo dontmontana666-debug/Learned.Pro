@@ -5,8 +5,7 @@ import { z } from "zod";
 import { Card, CardFooter, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
+import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
 import { Image, Link2, Hash, Send } from "lucide-react";
 import {
   Form,
@@ -69,11 +68,14 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
                   render={({ field }) => (
                     <FormItem className="mb-3">
                       <FormControl>
-                        <Input
+                        <AISuggestInput
+                          value={field.value || ""}
+                          onChange={field.onChange}
                           placeholder="Post title (optional)"
                           className="font-semibold"
+                          context="Community learning platform post"
+                          fieldType="title"
                           data-testid="input-post-title"
-                          {...field}
                         />
                       </FormControl>
                       <FormMessage data-testid="error-post-title" />
@@ -87,11 +89,14 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <Textarea
+                      <AISuggestTextarea
+                        value={field.value}
+                        onChange={field.onChange}
                         placeholder="Share something with the community..."
                         className="min-h-[100px] resize-none border-0 focus-visible:ring-0 text-base"
+                        context="Community learning platform post content"
+                        fieldType="content"
                         data-testid="input-post-content"
-                        {...field}
                       />
                     </FormControl>
                     <FormMessage data-testid="error-post-content" />

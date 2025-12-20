@@ -28,8 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Loader2 } from "lucide-react";
@@ -146,10 +145,13 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
                 <FormItem>
                   <FormLabel>Community Name</FormLabel>
                   <FormControl>
-                    <Input
+                    <AISuggestInput
+                      value={field.value}
+                      onChange={field.onChange}
                       placeholder="Enter community name"
+                      context="Educational community for learners in Sri Lanka"
+                      fieldType="name"
                       data-testid="input-community-name"
-                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
@@ -164,11 +166,15 @@ export function CreateCommunityModal({ children }: CreateCommunityModalProps) {
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea
+                    <AISuggestTextarea
+                      value={field.value}
+                      onChange={field.onChange}
                       placeholder="Describe what this community is about"
                       className="min-h-[80px] resize-none"
+                      context="Educational community description"
+                      fieldType="description"
+                      rows={3}
                       data-testid="input-community-description"
-                      {...field}
                     />
                   </FormControl>
                   <FormMessage />

@@ -28,8 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { AISuggestInput, AISuggestTextarea } from "@/components/ui/ai-suggest-input";
 import { Button } from "@/components/ui/button";
 import { Plus, Loader2 } from "lucide-react";
 
@@ -127,10 +126,13 @@ export function CreateDiscussionModal({ children, communityId }: CreateDiscussio
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input
+                    <AISuggestInput
+                      value={field.value}
+                      onChange={field.onChange}
                       placeholder="What would you like to discuss?"
+                      context="Community discussion forum"
+                      fieldType="title"
                       data-testid="input-discussion-title"
-                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
@@ -170,11 +172,15 @@ export function CreateDiscussionModal({ children, communityId }: CreateDiscussio
                 <FormItem>
                   <FormLabel>Content</FormLabel>
                   <FormControl>
-                    <Textarea
+                    <AISuggestTextarea
+                      value={field.value}
+                      onChange={field.onChange}
                       placeholder="Share your thoughts, questions, or resources..."
                       className="min-h-[150px] resize-none"
+                      context="Community discussion forum post"
+                      fieldType="content"
+                      rows={6}
                       data-testid="input-discussion-content"
-                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
