@@ -151,6 +151,32 @@ Preferred communication style: Simple, everyday language.
   - "Subscribe" button for paid communities
   - Buttons open join modal without navigating away
 
+### Mobile-First Members and Profile UI (Skool-style)
+- **Members List Mobile View**: List-based layout with horizontal member cards
+  - Level badge overlay on avatar (bottom-right position)
+  - Online status indicator (green dot + "Online now")
+  - Join date with calendar icon
+  - Location with map pin icon (if available)
+  - Chat/message icon button on right side
+- **Filter Tabs**: Three tabs with real-time counts
+  - "Members [count]" - shows all members
+  - "Admins [count]" - filters to admin role only
+  - "Online [count]" - filters to currently online members
+- **Member Profile Mobile View**: Centered, immersive layout
+  - Large centered avatar (h-24 w-24) with level badge overlay
+  - "Level X - [Level Name]" in primary color with points to level up
+  - Side-by-side action buttons (FOLLOW/CHAT or Edit Profile/Settings for own profile)
+  - Online status and join date row
+  - Stats grid: Contributions | Followers | Following
+  - Social links section (website, Instagram) with icons
+  - Activity section with contribution heatmap
+  - Memberships section showing communities user belongs to
+  - Owned Communities section showing communities created by user
+- **Schema Updates**: User model extended with location, createdAt, websiteUrl, instagramUrl
+- **API Endpoints**:
+  - GET /api/users/:userId/memberships - Returns memberships with community details
+  - GET /api/users/:userId/owned-communities - Returns communities where user is creator
+
 ### Course Discovery and Enrollment Flow
 - **Navigation Structure**:
   - "My Courses" (/my-courses): Default courses view showing enrolled courses
