@@ -284,7 +284,7 @@ export function CreateCourseModal({ children, communityId }: CreateCourseModalPr
                     Category
                     <span className="flex items-center gap-1 text-xs text-muted-foreground font-normal">
                       <Sparkles className="h-3 w-3" />
-                      AI suggestions
+                      Suggestions
                     </span>
                   </FormLabel>
                   <FormControl>
