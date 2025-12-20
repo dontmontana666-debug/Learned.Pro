@@ -898,6 +898,149 @@ export async function registerRoutes(
     }
   });
 
+  // Class access request endpoints
+  app.post("/api/classes/:id/request-access", async (req, res) => {
+    try {
+      const classId = req.params.id;
+      const userId = req.body.userId || "user-1";
+      
+      const classData = await storage.getClass(classId);
+      if (!classData) {
+        return res.status(404).json({ error: "Class not found" });
+      }
+
+      if (classData.accessType !== "private") {
+        return res.status(400).json({ error: "Access requests are only for private classes" });
+      }
+
+      const hasAccess = await checkCommunityAccess(userId, classData.communityId);
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+
+      const existingRequest = await storage.getClassAccessRequest(userId, classId);
+      if (existingRequest) {
+        return res.status(400).json({ error: "Access request already exists", request: existingRequest });
+      }
+
+      const request = await storage.createClassAccessRequest({
+        classId,
+        userId,
+        status: "pending",
+        requestedAt: new Date().toISOString(),
+      });
+
+      res.status(201).json({ success: true, request });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to request access" });
+    }
+  });
+
+  app.get("/api/classes/:id/access-requests", async (req, res) => {
+    try {
+      const classId = req.params.id;
+      const userId = req.query.userId as string || "user-1";
+      
+      const classData = await storage.getClass(classId);
+      if (!classData) {
+        return res.status(404).json({ error: "Class not found" });
+      }
+
+      const isAdmin = await isCommunityAdmin(userId, classData.communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can view access requests" });
+      }
+
+      const requests = await storage.getPendingClassAccessRequests(classId);
+      const users = await storage.getAllUsers();
+      const userMap = new Map(users.map(u => [u.id, u]));
+
+      const requestsWithUsers = requests.map(r => ({
+        ...r,
+        user: userMap.get(r.userId) || null,
+      }));
+
+      res.json(requestsWithUsers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch access requests" });
+    }
+  });
+
+  app.post("/api/class-access-requests/:id/approve", async (req, res) => {
+    try {
+      const requestId = req.params.id;
+      const reviewerId = req.body.userId || "user-1";
+
+      const accessRequest = await storage.getClassAccessRequestById(requestId);
+      if (!accessRequest) {
+        return res.status(404).json({ error: "Access request not found" });
+      }
+
+      const classData = await storage.getClass(accessRequest.classId);
+      if (!classData) {
+        return res.status(404).json({ error: "Class not found" });
+      }
+
+      const isAdmin = await isCommunityAdmin(reviewerId, classData.communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can approve access requests" });
+      }
+
+      const updatedRequest = await storage.updateClassAccessRequestStatus(requestId, "approved", reviewerId);
+      
+      // Auto-enroll the user
+      await storage.createEnrollment({
+        userId: accessRequest.userId,
+        classId: accessRequest.classId,
+        progress: 0,
+        completedModules: [],
+        enrolledAt: new Date().toISOString(),
+      });
+      await storage.updateClassEnrolledCount(accessRequest.classId, 1);
+
+      res.json({ success: true, request: updatedRequest });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to approve access request" });
+    }
+  });
+
+  app.post("/api/class-access-requests/:id/deny", async (req, res) => {
+    try {
+      const requestId = req.params.id;
+      const reviewerId = req.body.userId || "user-1";
+
+      const accessRequest = await storage.getClassAccessRequestById(requestId);
+      if (!accessRequest) {
+        return res.status(404).json({ error: "Access request not found" });
+      }
+
+      const classData = await storage.getClass(accessRequest.classId);
+      if (!classData) {
+        return res.status(404).json({ error: "Class not found" });
+      }
+
+      const isAdmin = await isCommunityAdmin(reviewerId, classData.communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only community admins can deny access requests" });
+      }
+
+      const updatedRequest = await storage.updateClassAccessRequestStatus(requestId, "denied", reviewerId);
+      res.json({ success: true, request: updatedRequest });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to deny access request" });
+    }
+  });
+
+  app.get("/api/class-access-requests", async (req, res) => {
+    try {
+      const userId = req.query.userId as string || "user-1";
+      const requests = await storage.getUserClassAccessRequests(userId);
+      res.json(requests);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user access requests" });
+    }
+  });
+
   // Like toggle endpoint
   app.post("/api/posts/:id/like", async (req, res) => {
     try {

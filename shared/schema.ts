@@ -102,23 +102,30 @@ export const courses = pgTable("courses", {
   category: text("category"),
   modulesCount: integer("modules_count").default(0),
   enrolledCount: integer("enrolled_count").default(0),
-  price: integer("price").default(0),
-  isFree: boolean("is_free").default(true),
-  priceLKR: integer("price_lkr"),
-  priceTier: text("price_tier").default("free"),
-  incomeMin: integer("income_min"),
-  incomeMax: integer("income_max"),
   skillLevel: text("skill_level").default("beginner"),
   language: text("language").default("english"),
-  certificationBody: text("certification_body"),
-  jobOpenings: integer("job_openings"),
-  requiredLevel: integer("required_level").default(0),
-  isLocked: boolean("is_locked").default(false),
+  accessType: text("access_type").default("open"), // open, private, level_locked
+  requiredLevel: integer("required_level").default(0), // only used when accessType is level_locked
 });
 
 export const insertClassSchema = createInsertSchema(courses).omit({ id: true, modulesCount: true, enrolledCount: true });
 export type InsertClass = z.infer<typeof insertClassSchema>;
 export type Class = typeof courses.$inferSelect;
+
+// Class access requests table (for private classes with manual admin approval)
+export const classAccessRequests = pgTable("class_access_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  classId: varchar("class_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  status: text("status").default("pending"), // pending, approved, denied
+  requestedAt: text("requested_at").notNull(),
+  reviewedAt: text("reviewed_at"),
+  reviewedBy: varchar("reviewed_by"),
+});
+
+export const insertClassAccessRequestSchema = createInsertSchema(classAccessRequests).omit({ id: true });
+export type InsertClassAccessRequest = z.infer<typeof insertClassAccessRequestSchema>;
+export type ClassAccessRequest = typeof classAccessRequests.$inferSelect;
 
 // Class modules table
 export const classModules = pgTable("course_modules", {

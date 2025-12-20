@@ -4,6 +4,7 @@ import {
   type Post, type InsertPost,
   type Class, type InsertClass,
   type ClassModule, type InsertClassModule,
+  type ClassAccessRequest, type InsertClassAccessRequest,
   type Discussion, type InsertDiscussion,
   type Comment, type InsertComment,
   type Membership, type InsertMembership,
@@ -160,6 +161,15 @@ export interface IStorage {
   createChecklistItem(item: InsertChecklistItem): Promise<ChecklistItem>;
   getUserChecklistProgress(userId: string, communityId: string): Promise<ChecklistProgress[]>;
   createChecklistProgress(progress: InsertChecklistProgress): Promise<ChecklistProgress>;
+  
+  // Class Access Requests
+  getClassAccessRequest(userId: string, classId: string): Promise<ClassAccessRequest | undefined>;
+  getClassAccessRequests(classId: string): Promise<ClassAccessRequest[]>;
+  getPendingClassAccessRequests(classId: string): Promise<ClassAccessRequest[]>;
+  getUserClassAccessRequests(userId: string): Promise<ClassAccessRequest[]>;
+  createClassAccessRequest(request: InsertClassAccessRequest): Promise<ClassAccessRequest>;
+  updateClassAccessRequestStatus(id: string, status: string, reviewedBy: string): Promise<ClassAccessRequest | undefined>;
+  hasClassAccess(userId: string, classId: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -187,6 +197,7 @@ export class MemStorage implements IStorage {
   private activityLogs: Map<string, ActivityLog>;
   private checklistItems: Map<string, ChecklistItem>;
   private checklistProgressMap: Map<string, ChecklistProgress>;
+  private classAccessRequests: Map<string, ClassAccessRequest>;
 
   constructor() {
     this.users = new Map();
@@ -213,6 +224,7 @@ export class MemStorage implements IStorage {
     this.activityLogs = new Map();
     this.checklistItems = new Map();
     this.checklistProgressMap = new Map();
+    this.classAccessRequests = new Map();
     
     this.seedData();
   }
@@ -560,7 +572,7 @@ export class MemStorage implements IStorage {
     ];
     posts.forEach(p => this.posts.set(p.id, p));
 
-    // Seed classes - Sri Lankan market-specific classes
+    // Seed classes - Open/Private/Level-locked access types
     const classes: Class[] = [
       {
         id: "course-1",
@@ -572,18 +584,10 @@ export class MemStorage implements IStorage {
         category: "Agriculture & Export",
         modulesCount: 28,
         enrolledCount: 342,
-        price: 49900,
-        isFree: false,
-        priceLKR: 49900,
-        priceTier: "premium",
-        incomeMin: 300,
-        incomeMax: 700,
         skillLevel: "intermediate",
         language: "english",
-        certificationBody: "Sri Lanka Tea Board",
-        jobOpenings: 450,
+        accessType: "level_locked",
         requiredLevel: 3,
-        isLocked: true,
       },
       {
         id: "course-2",
@@ -595,18 +599,10 @@ export class MemStorage implements IStorage {
         category: "Gems & Jewelry",
         modulesCount: 36,
         enrolledCount: 187,
-        price: 89900,
-        isFree: false,
-        priceLKR: 89900,
-        priceTier: "premium",
-        incomeMin: 500,
-        incomeMax: 1500,
         skillLevel: "advanced",
         language: "english",
-        certificationBody: "National Gem and Jewellery Authority",
-        jobOpenings: 280,
+        accessType: "level_locked",
         requiredLevel: 7,
-        isLocked: true,
       },
       {
         id: "course-3",
@@ -618,18 +614,10 @@ export class MemStorage implements IStorage {
         category: "IT & Software",
         modulesCount: 48,
         enrolledCount: 1256,
-        price: 29900,
-        isFree: false,
-        priceLKR: 29900,
-        priceTier: "mid",
-        incomeMin: 500,
-        incomeMax: 2000,
         skillLevel: "beginner",
         language: "english",
-        certificationBody: "SLASSCOM",
-        jobOpenings: 3500,
+        accessType: "open",
         requiredLevel: 0,
-        isLocked: false,
       },
       {
         id: "course-4",
@@ -641,18 +629,10 @@ export class MemStorage implements IStorage {
         category: "IT & Software",
         modulesCount: 32,
         enrolledCount: 892,
-        price: 19900,
-        isFree: false,
-        priceLKR: 19900,
-        priceTier: "mid",
-        incomeMin: 300,
-        incomeMax: 1000,
         skillLevel: "beginner",
         language: "english",
-        certificationBody: null,
-        jobOpenings: 2800,
+        accessType: "open",
         requiredLevel: 0,
-        isLocked: false,
       },
       {
         id: "course-5",
@@ -664,18 +644,10 @@ export class MemStorage implements IStorage {
         category: "Digital Marketing",
         modulesCount: 24,
         enrolledCount: 678,
-        price: 24900,
-        isFree: false,
-        priceLKR: 24900,
-        priceTier: "mid",
-        incomeMin: 300,
-        incomeMax: 800,
         skillLevel: "beginner",
         language: "english",
-        certificationBody: null,
-        jobOpenings: 1200,
+        accessType: "level_locked",
         requiredLevel: 5,
-        isLocked: true,
       },
       {
         id: "course-6",
@@ -687,64 +659,40 @@ export class MemStorage implements IStorage {
         category: "Tourism & Hospitality",
         modulesCount: 40,
         enrolledCount: 445,
-        price: 39900,
-        isFree: false,
-        priceLKR: 39900,
-        priceTier: "mid",
-        incomeMin: 400,
-        incomeMax: 1000,
         skillLevel: "intermediate",
         language: "english",
-        certificationBody: "SLTDA",
-        jobOpenings: 1800,
+        accessType: "private",
         requiredLevel: 0,
-        isLocked: false,
       },
       {
         id: "course-7",
         communityId: "community-3",
         creatorId: "user-5",
         title: "O-Level Mathematics Complete Course",
-        description: "Free comprehensive O-Level mathematics preparation covering algebra, geometry, statistics, and problem-solving. Perfect for students preparing for local and international examinations.",
+        description: "Comprehensive O-Level mathematics preparation covering algebra, geometry, statistics, and problem-solving. Perfect for students preparing for local and international examinations.",
         thumbnail: null,
         category: "Academic",
         modulesCount: 56,
         enrolledCount: 4521,
-        price: 0,
-        isFree: true,
-        priceLKR: null,
-        priceTier: "free",
-        incomeMin: null,
-        incomeMax: null,
         skillLevel: "beginner",
         language: "english",
-        certificationBody: null,
-        jobOpenings: null,
+        accessType: "open",
         requiredLevel: 0,
-        isLocked: false,
       },
       {
         id: "course-8",
         communityId: "community-3",
         creatorId: "user-5",
         title: "Professional English for Global Work",
-        description: "Free course designed to enhance your business English skills for international remote work opportunities. Master professional communication, email writing, and presentation skills.",
+        description: "Course designed to enhance your business English skills for international remote work opportunities. Master professional communication, email writing, and presentation skills.",
         thumbnail: null,
         category: "Language",
         modulesCount: 20,
         enrolledCount: 3892,
-        price: 0,
-        isFree: true,
-        priceLKR: null,
-        priceTier: "free",
-        incomeMin: null,
-        incomeMax: null,
         skillLevel: "beginner",
         language: "english",
-        certificationBody: null,
-        jobOpenings: null,
+        accessType: "private",
         requiredLevel: 0,
-        isLocked: false,
       },
     ];
     classes.forEach(c => this.classes.set(c.id, c));
@@ -1198,18 +1146,10 @@ export class MemStorage implements IStorage {
       category: insertClass.category ?? null,
       modulesCount: 0,
       enrolledCount: 0,
-      price: insertClass.price ?? null,
-      isFree: insertClass.isFree ?? null,
-      priceLKR: insertClass.priceLKR ?? null,
-      priceTier: insertClass.priceTier ?? null,
-      incomeMin: insertClass.incomeMin ?? null,
-      incomeMax: insertClass.incomeMax ?? null,
       skillLevel: insertClass.skillLevel ?? null,
       language: insertClass.language ?? null,
-      certificationBody: insertClass.certificationBody ?? null,
-      jobOpenings: insertClass.jobOpenings ?? null,
-      requiredLevel: insertClass.requiredLevel ?? null,
-      isLocked: insertClass.isLocked ?? null,
+      accessType: insertClass.accessType ?? "open",
+      requiredLevel: insertClass.requiredLevel ?? 0,
     };
     this.classes.set(id, classData);
     return classData;
@@ -1883,6 +1823,82 @@ export class MemStorage implements IStorage {
     };
     this.checklistProgressMap.set(id, progress);
     return progress;
+  }
+
+  // Class Access Requests
+  async getClassAccessRequest(userId: string, classId: string): Promise<ClassAccessRequest | undefined> {
+    return Array.from(this.classAccessRequests.values())
+      .find(r => r.userId === userId && r.classId === classId);
+  }
+
+  async getClassAccessRequestById(id: string): Promise<ClassAccessRequest | undefined> {
+    return this.classAccessRequests.get(id);
+  }
+
+  async getClassAccessRequests(classId: string): Promise<ClassAccessRequest[]> {
+    return Array.from(this.classAccessRequests.values())
+      .filter(r => r.classId === classId);
+  }
+
+  async getPendingClassAccessRequests(classId: string): Promise<ClassAccessRequest[]> {
+    return Array.from(this.classAccessRequests.values())
+      .filter(r => r.classId === classId && r.status === "pending");
+  }
+
+  async getUserClassAccessRequests(userId: string): Promise<ClassAccessRequest[]> {
+    return Array.from(this.classAccessRequests.values())
+      .filter(r => r.userId === userId);
+  }
+
+  async createClassAccessRequest(insertRequest: InsertClassAccessRequest): Promise<ClassAccessRequest> {
+    const id = randomUUID();
+    const request: ClassAccessRequest = {
+      id,
+      classId: insertRequest.classId,
+      userId: insertRequest.userId,
+      status: insertRequest.status ?? "pending",
+      requestedAt: insertRequest.requestedAt,
+      reviewedAt: insertRequest.reviewedAt ?? null,
+      reviewedBy: insertRequest.reviewedBy ?? null,
+    };
+    this.classAccessRequests.set(id, request);
+    return request;
+  }
+
+  async updateClassAccessRequestStatus(id: string, status: string, reviewedBy: string): Promise<ClassAccessRequest | undefined> {
+    const request = this.classAccessRequests.get(id);
+    if (!request) return undefined;
+    
+    const updated: ClassAccessRequest = {
+      ...request,
+      status,
+      reviewedAt: new Date().toISOString(),
+      reviewedBy,
+    };
+    this.classAccessRequests.set(id, updated);
+    return updated;
+  }
+
+  async hasClassAccess(userId: string, classId: string): Promise<boolean> {
+    const classData = this.classes.get(classId);
+    if (!classData) return false;
+    
+    // Open classes are accessible to all community members
+    if (classData.accessType === "open") return true;
+    
+    // Private classes require approved access request
+    if (classData.accessType === "private") {
+      const request = await this.getClassAccessRequest(userId, classId);
+      return request?.status === "approved";
+    }
+    
+    // Level-locked classes require sufficient user level
+    if (classData.accessType === "level_locked") {
+      const memberPoints = await this.getMemberPoints(userId, classData.communityId);
+      return (memberPoints?.level || 1) >= (classData.requiredLevel || 0);
+    }
+    
+    return false;
   }
 }
 

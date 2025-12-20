@@ -23,18 +23,17 @@ const categories = [
   { id: "Language", label: "Languages" },
 ];
 
-const priceTiers = [
-  { id: "all", label: "All" },
-  { id: "free", label: "Free" },
-  { id: "entry", label: "Entry" },
-  { id: "mid", label: "Mid" },
-  { id: "premium", label: "Premium" },
+const accessTypes = [
+  { id: "all", label: "All Access" },
+  { id: "open", label: "Open" },
+  { id: "private", label: "Private" },
+  { id: "level_locked", label: "Level Required" },
 ];
 
 export default function ExploreClasses() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedTier, setSelectedTier] = useState("all");
+  const [selectedAccessType, setSelectedAccessType] = useState("all");
 
   const { selectedCommunityId, memberships, selectedCommunity } = useCommunity();
   const hasMembership = memberships && memberships.length > 0;
@@ -65,8 +64,8 @@ export default function ExploreClasses() {
     const matchesSearch = classItem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       classItem.description.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || classItem.category === selectedCategory;
-    const matchesTier = selectedTier === "all" || classItem.priceTier === selectedTier;
-    return matchesSearch && matchesCategory && matchesTier;
+    const matchesAccessType = selectedAccessType === "all" || classItem.accessType === selectedAccessType;
+    return matchesSearch && matchesCategory && matchesAccessType;
   });
 
   return (
@@ -125,15 +124,15 @@ export default function ExploreClasses() {
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-4 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
-        {priceTiers.map((tier) => (
+        {accessTypes.map((accessType) => (
           <Badge
-            key={tier.id}
-            variant={selectedTier === tier.id ? "default" : "secondary"}
+            key={accessType.id}
+            variant={selectedAccessType === accessType.id ? "default" : "secondary"}
             className="cursor-pointer whitespace-nowrap px-4 py-1.5"
-            onClick={() => setSelectedTier(tier.id)}
-            data-testid={`tier-${tier.id}`}
+            onClick={() => setSelectedAccessType(accessType.id)}
+            data-testid={`access-${accessType.id}`}
           >
-            {tier.label}
+            {accessType.label}
           </Badge>
         ))}
       </div>
@@ -171,7 +170,7 @@ export default function ExploreClasses() {
               </div>
               <h3 className="font-heading font-semibold text-xl" data-testid="text-no-classes">No classes found</h3>
               <p className="text-muted-foreground text-sm max-w-md">
-                {searchQuery || selectedCategory !== "all"
+                {searchQuery || selectedCategory !== "all" || selectedAccessType !== "all"
                   ? "No classes match your search criteria. Try adjusting your filters."
                   : selectedCommunity
                   ? `No classes in ${selectedCommunity.name} yet. Be the first to create one!`

@@ -6,11 +6,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, BookOpen, Check, Loader2, TrendingUp, Award, Lock } from "lucide-react";
+import { Users, BookOpen, Check, Loader2, Lock, Globe, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { JoinCommunityModal } from "@/components/join-community-modal";
-import type { Class, User, Membership, Community } from "@shared/schema";
+import type { Class, User, Membership, Community, MemberPoints } from "@shared/schema";
 
 interface ClassCardProps {
   classData: Class;
@@ -18,6 +18,7 @@ interface ClassCardProps {
   progress?: number;
   isEnrolled?: boolean;
   isCommunityMember?: boolean;
+  userLevel?: number;
 }
 
 interface EnrollResponse {
@@ -25,20 +26,19 @@ interface EnrollResponse {
   enrolledCount: number;
 }
 
-const CURRENT_USER_ID = "user-1";
-
-function formatIndustryTag(tag: string): string {
-  return tag
-    .split('-')
-    .map(word => word.toLowerCase() === 'it' ? 'IT' : word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+interface AccessRequestResponse {
+  success: boolean;
+  request?: { id: string; status: string };
 }
 
-export function ClassCard({ classData, creator, progress, isEnrolled = false, isCommunityMember }: ClassCardProps) {
+const CURRENT_USER_ID = "user-1";
+
+export function ClassCard({ classData, creator, progress, isEnrolled = false, isCommunityMember, userLevel = 1 }: ClassCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
   const [showJoinModal, setShowJoinModal] = useState(false);
+  const [accessRequestPending, setAccessRequestPending] = useState(false);
   
   const [optimisticEnrolled, setOptimisticEnrolled] = useState(isEnrolled);
   const [optimisticCount, setOptimisticCount] = useState(classData.enrolledCount || 0);
@@ -53,10 +53,19 @@ export function ClassCard({ classData, creator, progress, isEnrolled = false, is
     enabled: isCommunityMember === undefined && !!classData.communityId,
   });
 
+  const { data: memberPoints } = useQuery<MemberPoints>({
+    queryKey: ["/api/communities", classData.communityId, "members", CURRENT_USER_ID, "points"],
+    enabled: classData.accessType === "level_locked",
+  });
+
   const classCommunity = communities?.find(c => c.id === classData.communityId);
   const hasMembership = isCommunityMember !== undefined 
     ? isCommunityMember 
     : memberships?.some(m => m.communityId === classData.communityId && m.userId === CURRENT_USER_ID) ?? false;
+
+  const currentUserLevel = memberPoints?.level || userLevel;
+  const isLevelLocked = classData.accessType === "level_locked" && currentUserLevel < (classData.requiredLevel || 0);
+  const isPrivate = classData.accessType === "private";
 
   const enrollMutation = useMutation({
     mutationFn: async () => {
@@ -124,13 +133,51 @@ export function ClassCard({ classData, creator, progress, isEnrolled = false, is
     },
   });
 
+  const requestAccessMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/classes/${classData.id}/request-access`, { userId: CURRENT_USER_ID });
+      return response.json() as Promise<AccessRequestResponse>;
+    },
+    onMutate: () => {
+      setAccessRequestPending(true);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Access Requested",
+        description: "Your request has been sent to the class admin for approval.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/class-access-requests"] });
+    },
+    onError: () => {
+      setAccessRequestPending(false);
+      toast({
+        title: "Error",
+        description: "Failed to request access. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleEnrollClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (enrollMutation.isPending || unenrollMutation.isPending) return;
+    if (enrollMutation.isPending || unenrollMutation.isPending || requestAccessMutation.isPending) return;
     
     if (!hasMembership && classData.communityId) {
       setShowJoinModal(true);
+      return;
+    }
+
+    if (isLevelLocked) {
+      toast({
+        title: "Level Required",
+        description: `You need to reach Level ${classData.requiredLevel} to access this class. Keep engaging with the community to level up!`,
+      });
+      return;
+    }
+
+    if (isPrivate && !optimisticEnrolled) {
+      requestAccessMutation.mutate();
       return;
     }
     
@@ -141,7 +188,7 @@ export function ClassCard({ classData, creator, progress, isEnrolled = false, is
     }
   };
 
-  const isPending = enrollMutation.isPending || unenrollMutation.isPending;
+  const isPending = enrollMutation.isPending || unenrollMutation.isPending || requestAccessMutation.isPending;
   const needsCommunityJoin = !hasMembership && classData.communityId;
 
   return (
@@ -160,19 +207,22 @@ export function ClassCard({ classData, creator, progress, isEnrolled = false, is
             </div>
           )}
           <div className="absolute top-3 right-3 flex flex-col gap-1 items-end">
-            {classData.isFree ? (
-              <Badge className="bg-brand-teal text-white border-0">
-                Free
-              </Badge>
-            ) : (
-              <Badge className="bg-accent text-accent-foreground border-0">
-                LKR {classData.priceLKR?.toLocaleString()}
+            {classData.accessType === "open" && (
+              <Badge className="bg-brand-teal text-white border-0 flex items-center gap-1">
+                <Globe className="h-3 w-3" />
+                Open
               </Badge>
             )}
-            {classData.incomeMin && classData.incomeMax && (
-              <Badge className="bg-green-500/90 dark:bg-green-600/90 text-white border-0 flex items-center gap-1">
-                <TrendingUp className="h-3 w-3" />
-                ${classData.incomeMin}-{classData.incomeMax}/mo
+            {classData.accessType === "private" && (
+              <Badge className="bg-amber-500/90 dark:bg-amber-600/90 text-white border-0 flex items-center gap-1">
+                <ShieldCheck className="h-3 w-3" />
+                Private
+              </Badge>
+            )}
+            {classData.accessType === "level_locked" && (
+              <Badge className="bg-purple-500/90 dark:bg-purple-600/90 text-white border-0 flex items-center gap-1">
+                <Lock className="h-3 w-3" />
+                Level {classData.requiredLevel}+
               </Badge>
             )}
           </div>
@@ -188,12 +238,6 @@ export function ClassCard({ classData, creator, progress, isEnrolled = false, is
             {classData.skillLevel && (
               <Badge variant="secondary" className="text-xs">
                 {classData.skillLevel.charAt(0).toUpperCase() + classData.skillLevel.slice(1)}
-              </Badge>
-            )}
-            {classData.certificationBody && (
-              <Badge variant="outline" className="text-xs flex items-center gap-1">
-                <Award className="h-3 w-3" />
-                {classData.certificationBody}
               </Badge>
             )}
           </div>
@@ -242,9 +286,9 @@ export function ClassCard({ classData, creator, progress, isEnrolled = false, is
         </div>
         <Button 
           size="sm" 
-          variant={needsCommunityJoin ? "outline" : optimisticEnrolled ? "secondary" : "default"}
+          variant={needsCommunityJoin || isLevelLocked ? "outline" : accessRequestPending ? "secondary" : optimisticEnrolled ? "secondary" : "default"}
           onClick={handleEnrollClick}
-          disabled={isPending}
+          disabled={isPending || accessRequestPending}
           data-testid="button-enroll"
         >
           {isPending ? (
@@ -254,11 +298,23 @@ export function ClassCard({ classData, creator, progress, isEnrolled = false, is
               <Lock className="h-4 w-4 mr-1" />
               Join Community
             </>
+          ) : isLevelLocked ? (
+            <>
+              <Lock className="h-4 w-4 mr-1" />
+              Level {classData.requiredLevel}
+            </>
+          ) : accessRequestPending ? (
+            <>
+              <Check className="h-4 w-4 mr-1" />
+              Requested
+            </>
           ) : optimisticEnrolled ? (
             <>
               <Check className="h-4 w-4 mr-1" />
               Enrolled
             </>
+          ) : isPrivate ? (
+            "Request Access"
           ) : (
             "Enroll"
           )}
