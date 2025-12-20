@@ -563,6 +563,27 @@ export class MemStorage implements IStorage {
     ];
     discussions.forEach(d => this.discussions.set(d.id, d));
 
+    // Seed memberships - users are members of communities
+    const memberships: Membership[] = [
+      // User 1 (Kasun) is member/admin of community 1 and 2
+      { id: "membership-1", userId: "user-1", communityId: "community-1", role: "admin", joinedAt: twoDaysAgo },
+      { id: "membership-2", userId: "user-1", communityId: "community-2", role: "member", joinedAt: yesterday },
+      // User 2 (Nimali) is member of all communities
+      { id: "membership-3", userId: "user-2", communityId: "community-1", role: "member", joinedAt: twoDaysAgo },
+      { id: "membership-4", userId: "user-2", communityId: "community-2", role: "admin", joinedAt: twoDaysAgo },
+      { id: "membership-5", userId: "user-2", communityId: "community-3", role: "member", joinedAt: yesterday },
+      // User 3 (Sameera) is member of community 1
+      { id: "membership-6", userId: "user-3", communityId: "community-1", role: "member", joinedAt: yesterday },
+      // User 4 (Dilshan) is member of community 1 and 3
+      { id: "membership-7", userId: "user-4", communityId: "community-1", role: "member", joinedAt: now },
+      { id: "membership-8", userId: "user-4", communityId: "community-3", role: "member", joinedAt: now },
+      // User 5 (Ayesha) is admin of community 3
+      { id: "membership-9", userId: "user-5", communityId: "community-3", role: "admin", joinedAt: twoDaysAgo },
+      // User 6 (Chaminda) is member of community 2
+      { id: "membership-10", userId: "user-6", communityId: "community-2", role: "member", joinedAt: yesterday },
+    ];
+    memberships.forEach(m => this.memberships.set(m.id, m));
+
     // Seed notifications for user-1
     const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
     const threeHoursAgo = new Date(Date.now() - 10800000).toISOString();
