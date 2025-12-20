@@ -1,5 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
+import { useCommunity } from "@/contexts/community-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,10 +15,13 @@ import {
   BreadcrumbSeparator, 
   BreadcrumbPage 
 } from "@/components/ui/breadcrumb";
-import { ArrowLeft, BookOpen, MessageSquare, UserPlus, UserCheck, Mail, Calendar, Home, Edit, Settings, User as UserIcon } from "lucide-react";
+import { ArrowLeft, BookOpen, MessageSquare, UserPlus, UserCheck, Mail, Calendar, Home, Edit, Settings, User as UserIcon, Trophy, Activity } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { User, Post, Course } from "@shared/schema";
+import { Progress } from "@/components/ui/progress";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { format, subDays, eachDayOfInterval, isSameDay } from "date-fns";
+import type { User, Post, Course, ActivityLog, MemberPoints, MemberLevel } from "@shared/schema";
 
 interface MemberWithDetails extends User {
   postsCount: number;
@@ -36,7 +40,9 @@ export default function MemberProfile() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { selectedCommunity } = useCommunity();
   const currentUserId = "user-1";
+  const communityId = selectedCommunity?.id || "community-1";
 
   const { data: member, isLoading, error } = useQuery<MemberWithDetails>({
     queryKey: ["/api/members", id],
@@ -45,6 +51,33 @@ export default function MemberProfile() {
 
   const { data: connections } = useQuery<ConnectionStatus>({
     queryKey: ["/api/connections"],
+  });
+
+  const { data: activityLogs = [] } = useQuery<ActivityLog[]>({
+    queryKey: ["/api/users", id, "activity"],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}/activity`);
+      return res.json();
+    },
+    enabled: !!id,
+  });
+
+  const { data: memberPoints } = useQuery<MemberPoints>({
+    queryKey: ["/api/communities", communityId, "members", id, "points"],
+    queryFn: async () => {
+      const res = await fetch(`/api/communities/${communityId}/members/${id}/points`);
+      return res.json();
+    },
+    enabled: !!id && !!communityId,
+  });
+
+  const { data: levels = [] } = useQuery<MemberLevel[]>({
+    queryKey: ["/api/communities", communityId, "levels"],
+    queryFn: async () => {
+      const res = await fetch(`/api/communities/${communityId}/levels`);
+      return res.json();
+    },
+    enabled: !!communityId,
   });
 
   const isConnected = id ? connections?.[id] ?? false : false;
@@ -103,6 +136,29 @@ export default function MemberProfile() {
   };
 
   const isConnectionLoading = followMutation.isPending || unfollowMutation.isPending;
+
+  const currentLevel = levels.find(l => l.level === (memberPoints?.level || 1));
+  const nextLevel = levels.find(l => l.level === (memberPoints?.level || 1) + 1);
+  const progressToNextLevel = nextLevel && memberPoints 
+    ? Math.min(100, (((memberPoints.points || 0) - (currentLevel?.pointsRequired || 0)) / (nextLevel.pointsRequired - (currentLevel?.pointsRequired || 0))) * 100)
+    : 100;
+
+  const last90Days = eachDayOfInterval({
+    start: subDays(new Date(), 89),
+    end: new Date(),
+  });
+
+  const getActivityForDay = (day: Date) => {
+    return activityLogs.filter(log => isSameDay(new Date(log.activityDate), day)).length;
+  };
+
+  const getActivityColor = (count: number) => {
+    if (count === 0) return "bg-muted";
+    if (count === 1) return "bg-primary/30";
+    if (count === 2) return "bg-primary/50";
+    if (count <= 4) return "bg-primary/70";
+    return "bg-primary";
+  };
 
   const handleMessageClick = () => {
     if (id) {
@@ -316,8 +372,38 @@ export default function MemberProfile() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="posts" className="space-y-4">
+      <Card className="mb-6">
+        <CardContent className="pt-6">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-5 w-5 text-primary" />
+              <span className="font-semibold">Level {memberPoints?.level || 1}</span>
+              <Badge variant="outline">{currentLevel?.name || "Action Taker"}</Badge>
+            </div>
+            <span className="text-sm text-muted-foreground">
+              {memberPoints?.points || 0} points total
+            </span>
+          </div>
+          {nextLevel && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Progress to Level {nextLevel.level}</span>
+                <span className="text-muted-foreground">{Math.round(progressToNextLevel)}%</span>
+              </div>
+              <Progress value={progressToNextLevel} className="h-2" />
+              <p className="text-xs text-muted-foreground">
+                {nextLevel.pointsRequired - (memberPoints?.points || 0)} more points to reach {nextLevel.name}
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Tabs defaultValue="activity" className="space-y-4">
         <TabsList>
+          <TabsTrigger value="activity" data-testid="tab-activity">
+            <Activity className="h-4 w-4 mr-1" /> Activity
+          </TabsTrigger>
           <TabsTrigger value="posts" data-testid="tab-posts">
             Posts ({member.postsCount})
           </TabsTrigger>
@@ -325,6 +411,77 @@ export default function MemberProfile() {
             Courses ({member.coursesCount})
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="activity" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Activity className="h-5 w-5" />
+                Contribution Activity
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-1">
+                {last90Days.map((day, idx) => {
+                  const count = getActivityForDay(day);
+                  return (
+                    <Tooltip key={idx}>
+                      <TooltipTrigger>
+                        <div
+                          className={`w-3 h-3 rounded-sm ${getActivityColor(count)} cursor-default`}
+                          data-testid={`activity-day-${idx}`}
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">
+                          {format(day, "MMM d, yyyy")}: {count} contribution{count !== 1 ? "s" : ""}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
+                <span>Less</span>
+                <div className="flex gap-0.5">
+                  <div className="w-3 h-3 rounded-sm bg-muted" />
+                  <div className="w-3 h-3 rounded-sm bg-primary/30" />
+                  <div className="w-3 h-3 rounded-sm bg-primary/50" />
+                  <div className="w-3 h-3 rounded-sm bg-primary/70" />
+                  <div className="w-3 h-3 rounded-sm bg-primary" />
+                </div>
+                <span>More</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {activityLogs.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Recent Activity</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {activityLogs.slice(0, 10).map((log) => (
+                  <div key={log.id} className="flex items-center gap-3 text-sm">
+                    <div className="w-2 h-2 rounded-full bg-primary" />
+                    <span className="flex-1">
+                      {log.activityType === "post_created" && "Created a post"}
+                      {log.activityType === "comment_added" && "Added a comment"}
+                      {log.activityType === "course_completed" && "Completed a course"}
+                      {log.activityType === "like_given" && "Liked a post"}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      +{log.points || 0} pts
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatTimeAgo(log.activityDate)}
+                    </span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
         <TabsContent value="posts" className="space-y-4">
           {member.recentPosts && member.recentPosts.length > 0 ? (
