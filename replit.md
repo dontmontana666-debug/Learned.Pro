@@ -27,8 +27,8 @@ Preferred communication style: Simple, everyday language.
     - **Course Category Suggestions**: Autocomplete input for course categories with AI-generated suggestions via OpenAI.
     - **Platform-Wide Text Suggestions**: Reusable components (`AISuggestInput`, `AISuggestTextarea`) offer contextual AI-generated text suggestions for titles, content, and descriptions using GPT-4o-mini.
 - **Content Management**:
-    - **Posts**: Supports creation, comments, privacy levels (private, friends, public, friends except), and friend tagging.
-    - **Courses**: Listings with filtering by category, industry, and price. Extended schema includes LKR pricing, income potential (USD), industry tags, skill level, language, certification body, and job openings, tailored for the Sri Lankan market.
+    - **Posts**: Supports creation, comments, privacy levels (private, friends, public, friends except), friend tagging, image attachments (URL), and link attachments (URL).
+    - **Classes**: Listings with filtering by category, industry, and price. Extended schema includes LKR pricing, income potential (USD), industry tags, skill level, language, certification body, and job openings, tailored for the Sri Lankan market.
     - **Discussions**: Forum-like discussions with threaded conversations.
 - **User Interaction**:
     - **Direct Messaging**: Comprehensive DM system with conversations, participants, message history, and a floating messages bar for desktop (inline chat similar to Facebook Messenger).

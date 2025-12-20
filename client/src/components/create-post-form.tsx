@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -6,9 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardFooter, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { AISuggestInput } from "@/components/ui/ai-suggest-input";
 import { WritingToolsTextarea } from "@/components/ui/writing-tools-textarea";
-import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X, AtSign } from "lucide-react";
+import { Image, Link2, Hash, Send, Globe, Lock, Users, UserMinus, ChevronDown, Check, X, AtSign, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Form,
@@ -60,6 +61,8 @@ interface CreatePostFormProps {
     privacyLevel?: PrivacyLevel;
     excludedUserIds?: string[];
     taggedUserIds?: string[];
+    imageUrl?: string;
+    linkUrl?: string;
   }) => void;
   isLoading?: boolean;
   communityId?: string;
@@ -72,6 +75,11 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
   const [showExcludeModal, setShowExcludeModal] = useState(false);
   const [taggedUserIds, setTaggedUserIds] = useState<string[]>([]);
   const [showTagModal, setShowTagModal] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [showImageInput, setShowImageInput] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [showLinkInput, setShowLinkInput] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const { data: connections } = useQuery<ConnectionStatus>({
     queryKey: ["/api/connections"],
@@ -102,12 +110,18 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
       privacyLevel,
       excludedUserIds: privacyLevel === "friends_except" ? excludedUserIds : undefined,
       taggedUserIds: taggedUserIds.length > 0 ? taggedUserIds : undefined,
+      imageUrl: imageUrl.trim() || undefined,
+      linkUrl: linkUrl.trim() || undefined,
     });
     form.reset();
     setShowTitle(false);
     setPrivacyLevel("public");
     setExcludedUserIds([]);
     setTaggedUserIds([]);
+    setImageUrl("");
+    setShowImageInput(false);
+    setLinkUrl("");
+    setShowLinkInput(false);
   };
 
   const toggleTagUser = (userId: string) => {
@@ -194,6 +208,104 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                     </FormItem>
                   )}
                 />
+
+                {showImageInput && (
+                  <div className="flex items-center gap-2 mt-3 p-2 rounded-md bg-muted/50">
+                    <Image className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <Input
+                      type="url"
+                      placeholder="Paste image URL..."
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      className="flex-1 h-8 text-sm"
+                      data-testid="input-image-url"
+                    />
+                    {imageUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => { setImageUrl(""); setShowImageInput(false); }}
+                        data-testid="button-remove-image"
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {showLinkInput && (
+                  <div className="flex items-center gap-2 mt-3 p-2 rounded-md bg-muted/50">
+                    <ExternalLink className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <Input
+                      type="url"
+                      placeholder="Paste link URL..."
+                      value={linkUrl}
+                      onChange={(e) => setLinkUrl(e.target.value)}
+                      className="flex-1 h-8 text-sm"
+                      data-testid="input-link-url"
+                    />
+                    {linkUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => { setLinkUrl(""); setShowLinkInput(false); }}
+                        data-testid="button-remove-link"
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {imageUrl && !showImageInput && (
+                  <div className="mt-3 relative rounded-md overflow-hidden border border-border">
+                    <img 
+                      src={imageUrl} 
+                      alt="Preview" 
+                      className="max-h-48 w-full object-cover"
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={() => { setImageUrl(""); }}
+                      data-testid="button-remove-image-preview"
+                    >
+                      <X className="h-3 w-3 mr-1" />
+                      Remove
+                    </Button>
+                  </div>
+                )}
+
+                {linkUrl && !showLinkInput && (
+                  <div className="mt-3 flex items-center gap-2 p-2 rounded-md bg-muted/50">
+                    <ExternalLink className="h-4 w-4 text-primary shrink-0" />
+                    <a 
+                      href={linkUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-sm text-primary hover:underline truncate flex-1"
+                    >
+                      {linkUrl}
+                    </a>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={() => setLinkUrl("")}
+                      data-testid="button-remove-link-preview"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
               </div>
             </CardHeader>
 
@@ -213,7 +325,8 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground"
+                  className={imageUrl || showImageInput ? "text-primary" : "text-muted-foreground"}
+                  onClick={() => setShowImageInput(!showImageInput)}
                   data-testid="button-add-image"
                 >
                   <Image className="h-4 w-4" />
@@ -222,7 +335,8 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground"
+                  className={linkUrl || showLinkInput ? "text-primary" : "text-muted-foreground"}
+                  onClick={() => setShowLinkInput(!showLinkInput)}
                   data-testid="button-add-link"
                 >
                   <Link2 className="h-4 w-4" />

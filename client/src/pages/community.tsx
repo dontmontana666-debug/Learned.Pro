@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
 import { useCommunity } from "@/contexts/community-context";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,8 @@ import { CreatePostForm } from "@/components/create-post-form";
 import { PostCard } from "@/components/post-card";
 import { JoinCommunityModal } from "@/components/join-community-modal";
 import { 
-  Users, MessageCircle, Calendar, Trophy, Info, BookOpen, 
-  Lock, Search, ChevronLeft, ChevronRight, Play, Globe,
+  Users, MessageCircle, Calendar, BookOpen, 
+  Lock, Search, ChevronLeft, ChevronRight, Play,
   DollarSign, UserPlus, Check, Circle
 } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from "date-fns";

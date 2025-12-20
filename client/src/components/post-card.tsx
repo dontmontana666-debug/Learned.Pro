@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Post, User } from "@shared/schema";
@@ -208,6 +208,18 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
           <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap line-clamp-4">
             {post.content}
           </p>
+          
+          {post.imageUrl && (
+            <div className="mt-3 rounded-md overflow-hidden border border-border">
+              <img 
+                src={post.imageUrl} 
+                alt="Post attachment" 
+                className="max-h-80 w-full object-cover"
+                data-testid="img-post-attachment"
+              />
+            </div>
+          )}
+          
           {post.tags && post.tags.length > 0 && (
             <div className="flex gap-2 mt-3 flex-wrap">
               {post.tags.map((tag, index) => (
@@ -223,6 +235,23 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
           )}
         </CardContent>
       </Link>
+      
+      {post.linkUrl && (
+        <div className="px-6 pb-3">
+          <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
+            <ExternalLink className="h-4 w-4 text-primary shrink-0" />
+            <a 
+              href={post.linkUrl} 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="text-sm text-primary hover:underline truncate flex-1"
+              data-testid="link-post-attachment"
+            >
+              {post.linkUrl}
+            </a>
+          </div>
+        </div>
+      )}
 
       <CardFooter className="flex items-center gap-1 pt-0 border-t border-card-border">
         <Button 

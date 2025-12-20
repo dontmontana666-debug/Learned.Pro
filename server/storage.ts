@@ -454,6 +454,8 @@ export class MemStorage implements IStorage {
         privacyLevel: "public",
         excludedUserIds: [],
         taggedUserIds: [],
+        imageUrl: null,
+        linkUrl: null,
       },
       {
         id: "post-2",
@@ -471,6 +473,8 @@ export class MemStorage implements IStorage {
         privacyLevel: "public",
         excludedUserIds: [],
         taggedUserIds: ["user-1", "user-4"],
+        imageUrl: null,
+        linkUrl: null,
       },
       {
         id: "post-3",
@@ -488,6 +492,8 @@ export class MemStorage implements IStorage {
         privacyLevel: "friends",
         excludedUserIds: [],
         taggedUserIds: [],
+        imageUrl: null,
+        linkUrl: null,
       },
       {
         id: "post-4",
@@ -505,6 +511,8 @@ export class MemStorage implements IStorage {
         privacyLevel: "public",
         excludedUserIds: [],
         taggedUserIds: ["user-1"],
+        imageUrl: null,
+        linkUrl: null,
       },
       {
         id: "post-5",
@@ -522,6 +530,8 @@ export class MemStorage implements IStorage {
         privacyLevel: "friends_except",
         excludedUserIds: ["user-2"],
         taggedUserIds: ["user-1", "user-3"],
+        imageUrl: null,
+        linkUrl: null,
       },
     ];
     posts.forEach(p => this.posts.set(p.id, p));
@@ -1100,6 +1110,8 @@ export class MemStorage implements IStorage {
       privacyLevel: insertPost.privacyLevel ?? null,
       excludedUserIds: insertPost.excludedUserIds ?? null,
       taggedUserIds: insertPost.taggedUserIds ?? null,
+      imageUrl: insertPost.imageUrl ?? null,
+      linkUrl: insertPost.linkUrl ?? null,
     };
     this.posts.set(id, post);
     return post;

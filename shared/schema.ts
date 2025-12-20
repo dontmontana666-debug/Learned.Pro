@@ -79,6 +79,8 @@ export const posts = pgTable("posts", {
   privacyLevel: text("privacy_level").default("public"), // private, friends, public, friends_except
   excludedUserIds: text("excluded_user_ids").array(), // for friends_except option
   taggedUserIds: text("tagged_user_ids").array(), // users tagged in the post with @mention
+  imageUrl: text("image_url"), // optional image attachment URL
+  linkUrl: text("link_url"), // optional link attachment URL
 });
 
 export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likesCount: true, commentsCount: true });
