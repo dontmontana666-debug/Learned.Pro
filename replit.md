@@ -103,8 +103,9 @@ The platform follows documented design guidelines with:
 - **Navigation Integration**: Sidebar "Messages" dropdown and member "Message" button link to messaging pages
 
 ### December 20, 2024 - Messages Bar & Profile Navigation
-- **Floating Messages Bar**: Desktop-only chat button in bottom-right corner that expands to show recent conversations
-- **Quick Conversation Access**: Click any conversation to navigate directly to /messages/:userId
+- **Floating Messages Bar**: Desktop-only chat button in bottom-right corner that expands to show conversations
+- **Inline Chat (Facebook Messenger Style)**: Clicking a conversation opens chat bubble inline without navigating away from current page
+- **Chat Features**: View message history, send messages, back button to conversation list, maximize button for full-screen view
 - **Clickable Profile Pictures**: Author avatars and names throughout the platform (posts, courses, discussions, comments) now navigate to member profiles
 - **HTML Semantics Fix**: Used onClick with navigate() pattern instead of nested Links to avoid invalid nested anchor elements
 
