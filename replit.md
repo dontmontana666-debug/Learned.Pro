@@ -118,6 +118,15 @@ The platform follows documented design guidelines with:
 - **403 Forbidden**: Returns proper error for unauthorized access attempts
 - **Seeded Memberships**: Demo users have memberships across 3 communities with admin/member roles
 
+### December 20, 2024 - AI-Powered Course Category Suggestions
+- **Autocomplete Input**: Course category field now uses searchable autocomplete instead of fixed dropdown
+- **AI Suggestions**: When no suitable default category matches, OpenAI generates relevant suggestions
+- **Google-style UX**: Type to search, arrow keys to navigate, Enter to select, click to choose
+- **Default Categories**: Web Development, Mobile Development, Data Science, Design, Business, Language, Marketing, Photography, Music, Health & Fitness
+- **Custom Categories**: Users can type and use any custom category name
+- **API Endpoint**: POST `/api/suggest-categories` with query and existingCategories parameters
+- **Debounced Search**: 300ms debounce prevents excessive API calls while typing
+
 ## External Dependencies
 
 ### UI Libraries

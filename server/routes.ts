@@ -2,6 +2,12 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertPostSchema, insertDiscussionSchema, insertCourseSchema, insertCommunitySchema } from "@shared/schema";
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
 
 // Helper to check community membership
 async function checkCommunityAccess(userId: string, communityId: string): Promise<boolean> {
@@ -742,6 +748,79 @@ export async function registerRoutes(
       res.status(201).json({ ...message, sender });
     } catch (error) {
       res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
+  // AI-powered category suggestions for courses
+  app.post("/api/suggest-categories", async (req, res) => {
+    try {
+      const { query, existingCategories } = req.body;
+      
+      if (!query || query.trim().length < 2) {
+        return res.json({ suggestions: [] });
+      }
+
+      const defaultCategories = [
+        "Web Development",
+        "Mobile Development", 
+        "Data Science",
+        "Design",
+        "Business",
+        "Language",
+        "Marketing",
+        "Photography",
+        "Music",
+        "Health & Fitness",
+      ];
+
+      const allCategories = existingCategories?.length > 0 ? existingCategories : defaultCategories;
+      
+      const matchingDefaults = allCategories.filter((cat: string) =>
+        cat.toLowerCase().includes(query.toLowerCase())
+      );
+
+      if (matchingDefaults.length >= 3) {
+        return res.json({ suggestions: matchingDefaults.slice(0, 5) });
+      }
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are a course category suggestion assistant. Given a partial search query, suggest relevant course categories. Return ONLY a JSON array of 3-5 category name strings. Categories should be concise (2-4 words max), professional, and suitable for an educational platform. Focus on practical skills and learning topics relevant to Sri Lanka and global markets.`
+          },
+          {
+            role: "user", 
+            content: `Suggest course categories matching: "${query}"\n\nExisting categories to avoid duplicating: ${allCategories.join(", ")}`
+          }
+        ],
+        max_tokens: 150,
+        temperature: 0.7,
+      });
+
+      const content = response.choices[0]?.message?.content || "[]";
+      let aiSuggestions: string[] = [];
+      
+      try {
+        const parsed = JSON.parse(content);
+        if (Array.isArray(parsed)) {
+          aiSuggestions = parsed.filter((s): s is string => typeof s === "string");
+        }
+      } catch {
+        const matches = content.match(/"([^"]+)"/g);
+        if (matches) {
+          aiSuggestions = matches.map(m => m.replace(/"/g, ""));
+        }
+      }
+
+      const combined = [...matchingDefaults, ...aiSuggestions];
+      const unique = [...new Set(combined)].slice(0, 5);
+      
+      res.json({ suggestions: unique });
+    } catch (error) {
+      console.error("Category suggestion error:", error);
+      res.json({ suggestions: [] });
     }
   });
 
