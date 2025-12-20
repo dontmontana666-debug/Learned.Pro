@@ -102,6 +102,12 @@ The platform follows documented design guidelines with:
 - **Direct Message Page**: /messages/:userId for specific user conversations
 - **Navigation Integration**: Sidebar "Messages" dropdown and member "Message" button link to messaging pages
 
+### December 20, 2024 - Messages Bar & Profile Navigation
+- **Floating Messages Bar**: Desktop-only chat button in bottom-right corner that expands to show recent conversations
+- **Quick Conversation Access**: Click any conversation to navigate directly to /messages/:userId
+- **Clickable Profile Pictures**: Author avatars and names throughout the platform (posts, courses, discussions, comments) now navigate to member profiles
+- **HTML Semantics Fix**: Used onClick with navigate() pattern instead of nested Links to avoid invalid nested anchor elements
+
 ### December 20, 2024 - Industry Groups Feature
 - **Full Groups System**: Schema with `industryGroups` and `groupMemberships` tables
 - **10 Industry Groups**: Tea Exporters, Gem Traders, Freelance Developers, Tourism, Digital Marketers, Academic Learners, Coconut & Spice, Textile & Apparel, Fisheries, Construction
