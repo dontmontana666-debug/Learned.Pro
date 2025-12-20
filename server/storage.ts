@@ -14,6 +14,9 @@ import {
   type Connection, type InsertConnection,
   type IndustryGroup, type InsertIndustryGroup,
   type GroupMembership, type InsertGroupMembership,
+  type Conversation, type InsertConversation,
+  type ConversationParticipant, type InsertConversationParticipant,
+  type Message, type InsertMessage,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -111,6 +114,14 @@ export interface IStorage {
   leaveGroup(userId: string, groupId: string): Promise<void>;
   isUserInGroup(userId: string, groupId: string): Promise<boolean>;
   getGroupPosts(groupId: string): Promise<(Post & { author: User })[]>;
+  
+  // Messaging
+  getConversationsByUser(userId: string): Promise<Conversation[]>;
+  getOrCreateConversation(userId1: string, userId2: string): Promise<Conversation>;
+  getMessages(conversationId: string): Promise<Message[]>;
+  sendMessage(conversationId: string, senderId: string, body: string): Promise<Message>;
+  getConversationParticipants(conversationId: string): Promise<ConversationParticipant[]>;
+  getConversation(id: string): Promise<Conversation | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -129,6 +140,9 @@ export class MemStorage implements IStorage {
   private connections: Map<string, Connection>;
   private industryGroups: Map<string, IndustryGroup>;
   private groupMemberships: Map<string, GroupMembership>;
+  private conversations: Map<string, Conversation>;
+  private conversationParticipants: Map<string, ConversationParticipant>;
+  private messages: Map<string, Message>;
 
   constructor() {
     this.users = new Map();
@@ -146,6 +160,9 @@ export class MemStorage implements IStorage {
     this.connections = new Map();
     this.industryGroups = new Map();
     this.groupMemberships = new Map();
+    this.conversations = new Map();
+    this.conversationParticipants = new Map();
+    this.messages = new Map();
     
     this.seedData();
   }
@@ -762,6 +779,25 @@ export class MemStorage implements IStorage {
       { id: "gm-2", userId: "user-1", groupId: "digital-marketers", joinedAt: now, status: "active" },
     ];
     groupMembershipsData.forEach(gm => this.groupMemberships.set(gm.id, gm));
+
+    // Seed conversations and messages
+    const conversationsData: Conversation[] = [
+      { id: "conv-1", createdAt: yesterday },
+    ];
+    conversationsData.forEach(c => this.conversations.set(c.id, c));
+
+    const participantsData: ConversationParticipant[] = [
+      { id: "cp-1", conversationId: "conv-1", userId: "user-1" },
+      { id: "cp-2", conversationId: "conv-1", userId: "user-2" },
+    ];
+    participantsData.forEach(p => this.conversationParticipants.set(p.id, p));
+
+    const messagesData: Message[] = [
+      { id: "msg-1", conversationId: "conv-1", senderId: "user-2", body: "Hi Kasun! I saw your post about React hooks. Great tips!", createdAt: yesterday },
+      { id: "msg-2", conversationId: "conv-1", senderId: "user-1", body: "Thanks Nimali! Glad you found it helpful. Let me know if you have any questions.", createdAt: yesterday },
+      { id: "msg-3", conversationId: "conv-1", senderId: "user-2", body: "Actually, I'm working on a data visualization project. Would love your input on the best charting libraries.", createdAt: now },
+    ];
+    messagesData.forEach(m => this.messages.set(m.id, m));
   }
 
   // Users
@@ -1172,6 +1208,94 @@ export class MemStorage implements IStorage {
         author: author!,
       };
     }).filter(p => p.author);
+  }
+
+  // Messaging
+  async getConversationsByUser(userId: string): Promise<Conversation[]> {
+    const userParticipations = Array.from(this.conversationParticipants.values())
+      .filter(cp => cp.userId === userId);
+    
+    const conversationIds = userParticipations.map(cp => cp.conversationId);
+    
+    return Array.from(this.conversations.values())
+      .filter(c => conversationIds.includes(c.id))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getOrCreateConversation(userId1: string, userId2: string): Promise<Conversation> {
+    // Find existing conversation between these two users
+    const user1Conversations = Array.from(this.conversationParticipants.values())
+      .filter(cp => cp.userId === userId1)
+      .map(cp => cp.conversationId);
+    
+    const user2Conversations = Array.from(this.conversationParticipants.values())
+      .filter(cp => cp.userId === userId2)
+      .map(cp => cp.conversationId);
+    
+    const sharedConversationId = user1Conversations.find(id => user2Conversations.includes(id));
+    
+    if (sharedConversationId) {
+      return this.conversations.get(sharedConversationId)!;
+    }
+    
+    // Create new conversation
+    const conversationId = randomUUID();
+    const conversation: Conversation = {
+      id: conversationId,
+      createdAt: new Date().toISOString(),
+    };
+    this.conversations.set(conversationId, conversation);
+    
+    // Add participants
+    const participant1: ConversationParticipant = {
+      id: randomUUID(),
+      conversationId,
+      userId: userId1,
+    };
+    const participant2: ConversationParticipant = {
+      id: randomUUID(),
+      conversationId,
+      userId: userId2,
+    };
+    this.conversationParticipants.set(participant1.id, participant1);
+    this.conversationParticipants.set(participant2.id, participant2);
+    
+    return conversation;
+  }
+
+  async getMessages(conversationId: string): Promise<Message[]> {
+    return Array.from(this.messages.values())
+      .filter(m => m.conversationId === conversationId)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
+
+  async sendMessage(conversationId: string, senderId: string, body: string): Promise<Message> {
+    const id = randomUUID();
+    const message: Message = {
+      id,
+      conversationId,
+      senderId,
+      body,
+      createdAt: new Date().toISOString(),
+    };
+    this.messages.set(id, message);
+    
+    // Update conversation's createdAt to help with sorting
+    const conversation = this.conversations.get(conversationId);
+    if (conversation) {
+      conversation.createdAt = message.createdAt;
+    }
+    
+    return message;
+  }
+
+  async getConversationParticipants(conversationId: string): Promise<ConversationParticipant[]> {
+    return Array.from(this.conversationParticipants.values())
+      .filter(cp => cp.conversationId === conversationId);
+  }
+
+  async getConversation(id: string): Promise<Conversation | undefined> {
+    return this.conversations.get(id);
   }
 }
 

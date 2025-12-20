@@ -85,9 +85,52 @@ export async function registerRoutes(
       }
       
       const author = await storage.getUser(post.authorId);
-      res.json({ ...post, author });
+      const comments = await storage.getCommentsByParent(post.id, "post");
+      
+      // Get authors for all comments
+      const users = await storage.getAllUsers();
+      const userMap = new Map(users.map(u => [u.id, u]));
+      const commentsWithAuthors = comments.map(comment => ({
+        ...comment,
+        author: userMap.get(comment.authorId) || null,
+      }));
+      
+      res.json({ ...post, author, comments: commentsWithAuthors });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch post" });
+    }
+  });
+
+  // Create a comment on a post
+  app.post("/api/posts/:id/comments", async (req, res) => {
+    try {
+      const postId = req.params.id;
+      const post = await storage.getPost(postId);
+      if (!post) {
+        return res.status(404).json({ error: "Post not found" });
+      }
+      
+      const { content, authorId } = req.body;
+      if (!content || !authorId) {
+        return res.status(400).json({ error: "Content and authorId are required" });
+      }
+      
+      const comment = await storage.createComment({
+        parentId: postId,
+        parentType: "post",
+        authorId,
+        content,
+        createdAt: new Date().toISOString(),
+      });
+      
+      // Update post comments count
+      await storage.updatePostComments(postId, 1);
+      
+      // Get author for the new comment
+      const author = await storage.getUser(authorId);
+      res.status(201).json({ ...comment, author });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create comment" });
     }
   });
 
@@ -580,6 +623,96 @@ export async function registerRoutes(
       res.json(memberships);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch group memberships" });
+    }
+  });
+
+  // Messaging endpoints
+  app.get("/api/messages", async (req, res) => {
+    try {
+      const currentUserId = "user-1";
+      const conversations = await storage.getConversationsByUser(currentUserId);
+      const users = await storage.getAllUsers();
+      const userMap = new Map(users.map(u => [u.id, u]));
+      
+      // Enrich conversations with participants and last message
+      const enrichedConversations = await Promise.all(conversations.map(async (conv) => {
+        const participants = await storage.getConversationParticipants(conv.id);
+        const messages = await storage.getMessages(conv.id);
+        const lastMessage = messages[messages.length - 1] || null;
+        
+        const participantUsers = participants
+          .map(p => userMap.get(p.userId))
+          .filter(Boolean);
+        
+        return {
+          ...conv,
+          participants: participantUsers,
+          lastMessage,
+        };
+      }));
+      
+      res.json(enrichedConversations);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch conversations" });
+    }
+  });
+
+  app.get("/api/messages/:userId", async (req, res) => {
+    try {
+      const currentUserId = "user-1";
+      const targetUserId = req.params.userId;
+      
+      const targetUser = await storage.getUser(targetUserId);
+      if (!targetUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      const conversation = await storage.getOrCreateConversation(currentUserId, targetUserId);
+      const messages = await storage.getMessages(conversation.id);
+      const participants = await storage.getConversationParticipants(conversation.id);
+      
+      const users = await storage.getAllUsers();
+      const userMap = new Map(users.map(u => [u.id, u]));
+      
+      const messagesWithSenders = messages.map(msg => ({
+        ...msg,
+        sender: userMap.get(msg.senderId) || null,
+      }));
+      
+      const participantUsers = participants
+        .map(p => userMap.get(p.userId))
+        .filter(Boolean);
+      
+      res.json({
+        ...conversation,
+        participants: participantUsers,
+        messages: messagesWithSenders,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch conversation" });
+    }
+  });
+
+  app.post("/api/messages/:conversationId", async (req, res) => {
+    try {
+      const { conversationId } = req.params;
+      const { body, senderId } = req.body;
+      
+      if (!body || !senderId) {
+        return res.status(400).json({ error: "Body and senderId are required" });
+      }
+      
+      const conversation = await storage.getConversation(conversationId);
+      if (!conversation) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
+      
+      const message = await storage.sendMessage(conversationId, senderId, body);
+      const sender = await storage.getUser(senderId);
+      
+      res.status(201).json({ ...message, sender });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send message" });
     }
   });
 

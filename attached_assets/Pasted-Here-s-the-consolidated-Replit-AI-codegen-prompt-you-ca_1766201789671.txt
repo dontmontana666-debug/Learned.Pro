@@ -1,0 +1,549 @@
+Here’s the consolidated **Replit / AI codegen prompt** you can paste directly into your project to implement all fixes and make every stat live and every visible feature fully functional.
+
+You can give it as:
+
+> “You are the code assistant for my Next.js/React (or whatever stack) app. Use this spec to implement and fix the entire LearnLK platform.”
+
+***
+
+## 🔧 MASTER IMPLEMENTATION SPEC FOR LEARNLK
+
+You are working on **LearnLK**, a Skool‑style community learning platform for Sri Lanka.  
+The UI is mostly built, but many features are not wired up. Your job is to:
+
+1. Fix all broken routes (404s).  
+2. Implement all visible actions end‑to‑end (frontend + backend).  
+3. Make every stat live (no hard‑coded numbers).  
+4. Clean up UX so users always know where they are and what’s happening.
+
+Below is the complete feature spec, structured by area.  
+Assume we have a standard stack: **React + React Router / Next.js**, API layer, and a relational DB.
+
+***
+
+### 1. GLOBAL NAVIGATION, SESSION & ORIENTATION
+
+**Current issues:**
+
+- Many detail routes return 404 (e.g., `/groups/:slug`, `/discussions/:id`, `/posts/:id`).  
+- Bottom profile bar (avatar + name) does nothing.  
+- Notifications bell has a “3” badge but no dropdown.  
+- There is a `/settings` page, but no visible entry point from the profile bar.  
+- No breadcrumbs / “You are here” indicator.
+
+#### Implement:
+
+1. **Routing**
+
+Add routes:
+
+- `/posts/:postId`
+- `/discussions/:discussionId`
+- `/discussions/new`
+- `/courses/:courseId`
+- `/courses/new` (admin/instructor only)
+- `/members/me`
+- `/members/:memberId`
+- `/groups/:groupSlug`
+- `/groups/explore`
+- `/messages` and `/messages/:userId`
+- `/notifications`
+- `/login`
+- `/logout`
+- `/settings`
+
+2. **Breadcrumbs**
+
+Create a `<Breadcrumb />` component and render it on all non‑home pages:
+
+Examples:
+
+- `/members/me` → `Home > Members > My Profile`
+- `/members/user-1` → `Home > Members > Kasun Perera`
+- `/courses` → `Home > Courses`
+- `/courses/course-1` → `Home > Courses > [Course Title]`
+- `/groups/tea-exporters` → `Home > Groups > Tea Exporters Network`
+
+Use `useLocation()` and route params to build this.
+
+3. **Sidebar highlighting**
+
+Use `useLocation()` to mark which nav item is active:
+
+- `/` → “Feed”
+- `/courses` or `/courses/*` → “Courses”
+- `/discussions` or `/discussions/*` → “Discussions”
+- `/members` or `/members/*` → “Members”
+- `/settings` → none in main nav, but highlight via breadcrumb/title.
+
+For communities and industry groups:
+
+- Track `activeCommunityId` and `activeGroupId` in context; highlight the corresponding button in “My Communities” / “My Industry Groups”.
+
+4. **Bottom user profile bar**
+
+Make the entire bottom profile row clickable, opening a small user menu:
+
+Menu items:
+
+- “My Profile” → `/members/me`
+- “Settings” → `/settings`
+- “Messages” → `/messages`
+- Separator
+- “Logout” → call logout API, clear token, redirect to `/login`.
+
+5. **Notifications**
+
+Data model:
+
+```sql
+notifications (
+  id              uuid pk,
+  user_id         uuid fk -> users,
+  type            text,           -- 'NEW_POST', 'REPLY', 'MENTION', 'DM', etc.
+  entity_type     text,           -- 'post', 'discussion', 'course', 'message'
+  entity_id       uuid,
+  message         text,
+  read_at         timestamptz null,
+  created_at      timestamptz default now()
+)
+```
+
+Behavior:
+
+- Clicking bell icon opens a dropdown:
+  - List recent notifications.
+  - Each item: icon, text, timestamp.
+  - Clicking a notification navigates to the target (post, discussion, etc.) and marks it read.
+- Badge number = `COUNT(*) WHERE user_id = currentUser AND read_at IS NULL`.
+
+Add `/notifications` page for history.
+
+***
+
+### 2. FEED & POSTS
+
+**Current UI:**  
+Feed shows posts with title, body excerpt, tags, counts, like/comment/share/bookmark icons.  
+Composer at top allows text entry and posting.
+
+**Current issues:**
+
+- Post interactions are visual only (no state changes).  
+- No post detail route; can’t see comments.  
+- Sidebar “Create Post” does not open/focus composer.  
+- Feed doesn’t filter when selecting a community or industry group.
+
+#### Implement:
+
+1. **Data model**
+
+```sql
+posts (
+  id            uuid pk,
+  author_id     uuid fk -> users,
+  community_id  uuid fk -> communities,
+  group_id      uuid fk -> groups null,  -- for industry group posts
+  title         text,
+  body          text,
+  tags          text[],                  -- ['web-development', 'react']
+  created_at    timestamptz default now(),
+  updated_at    timestamptz default now()
+);
+
+post_reactions (
+  id           uuid pk,
+  post_id      uuid fk -> posts,
+  user_id      uuid fk -> users,
+  type         text,                     -- 'like' | 'bookmark'
+  created_at   timestamptz default now(),
+  unique (post_id, user_id, type)
+);
+
+comments (
+  id           uuid pk,
+  post_id      uuid fk -> posts,
+  parent_id    uuid fk -> comments null, -- nested threads
+  user_id      uuid fk -> users,
+  body         text,
+  created_at   timestamptz default now()
+);
+```
+
+2. **Backend endpoints**
+
+- `GET /api/posts?communityId=&groupId=&cursor=&limit=`  
+- `POST /api/posts` (create new post).  
+- `POST /api/posts/:id/react` with `{ type: 'like'|'bookmark' }`.  
+- `DELETE /api/posts/:id/react?type=`.  
+- `GET /api/posts/:id` (post detail + aggregated counts).  
+- `GET /api/posts/:id/comments`.  
+- `POST /api/posts/:id/comments`.
+
+3. **Frontend behavior**
+
+- Feed:
+  - Query posts with `communityId = activeCommunityId` and, if on a group page, `groupId = activeGroupId`.
+- Like button:
+  - Toggle like, update count optimistically.
+- Bookmark:
+  - Toggle bookmark, update UI.
+- Comment button:
+  - Scroll to comment input on detail page or open a comment drawer.
+- Share:
+  - Open modal:
+    - Copy permalink `/posts/:id`.
+    - Option to share into another community/group (create a new post referencing it).
+
+4. **Post detail page**
+
+Route `/posts/:postId`:
+
+- Full title & body.
+- Reactions, share, bookmark.
+- Comments list.
+- Comment composer with @mentions.
+
+5. **Sidebar “Create Post”**
+
+- On click:
+  - If on feed: scroll to top composer and focus.
+  - If on other pages: open a `PostCreateModal` that posts to the active community/group, then either:
+    - Close modal and show success toast.
+    - Optionally redirect to feed.
+
+---
+
+### 3. COMMUNITIES & COMMUNITY STATS (LIVE)
+
+Community stats card shows Members, Courses, Posts, Active Today. Right now looks static.
+
+#### Implement:
+
+**Data model**
+
+```sql
+communities (
+  id          uuid pk,
+  name        text,
+  slug        text unique,
+  description text
+);
+
+community_memberships (
+  id          uuid pk,
+  community_id uuid fk -> communities,
+  user_id      uuid fk -> users,
+  role         text,  -- 'admin' | 'moderator' | 'member'
+  created_at   timestamptz
+);
+```
+
+**Stats queries**
+
+Given `activeCommunityId`:
+
+- Members:
+  - `SELECT COUNT(*) FROM community_memberships WHERE community_id = $1`
+- Courses:
+  - `SELECT COUNT(*) FROM courses WHERE community_id = $1`
+- Posts:
+  - `SELECT COUNT(*) FROM posts WHERE community_id = $1`
+- Active Today:
+  - Maintain `last_activity_at` on `users` (update on any action).
+  - `SELECT COUNT(DISTINCT user_id) FROM community_memberships cm JOIN users u ON u.id = cm.user_id WHERE cm.community_id = $1 AND u.last_activity_at >= today()`
+
+Call these via `GET /api/communities/:id/stats` and use SWR/React Query to keep them fresh.
+
+---
+
+### 4. COURSES
+
+**Current UI:**  
+`/courses` shows search, category filters, course cards with basic info. Buttons “Enroll”, “Filters”, “Create Course” exist.
+
+**Issues:**
+
+- No course detail route.  
+- Enroll does nothing.  
+- Filters button no‑ops.  
+- Create Course button no‑ops.  
+- Courses count stat appears static.
+
+#### Implement:
+
+**Data model**
+
+```sql
+courses (
+  id            uuid pk,
+  community_id  uuid fk -> communities,
+  title         text,
+  description   text,
+  level         text,   -- 'beginner' | 'intermediate' | 'advanced'
+  language      text,   -- 'en' | 'si' | 'ta'
+  price_cents   int,
+  created_by    uuid fk -> users,
+  created_at    timestamptz
+);
+
+lessons (
+  id            uuid pk,
+  course_id     uuid fk -> courses,
+  title         text,
+  content_type  text,  -- 'video' | 'text' | 'quiz'
+  content_url   text,
+  duration_min  int,
+  sort_order    int
+);
+
+course_enrollments (
+  id            uuid pk,
+  course_id     uuid fk -> courses,
+  user_id       uuid fk -> users,
+  enrolled_at   timestamptz,
+  progress      float default 0.0
+);
+```
+
+**Behavior**
+
+- `/courses/:courseId`:
+  - Show course overview, modules, progress, instructor, discussion link.
+- Enroll:
+  - `POST /api/courses/:id/enroll` → create enrollment.
+  - Button switches to “Enrolled” or “Continue”.
+- Filters:
+  - Open drawer/modal with level, duration, language, price ranges.
+  - Query backend with these filters.
+- Create Course:
+  - `/courses/new` route with a form:
+    - Title, description, community, language, level, price, initial modules.
+
+---
+
+### 5. DISCUSSIONS
+
+**Current UI:**  
+`/discussions` shows a list with filters. Clicking a discussion → 404.
+
+#### Implement:
+
+**Data model**
+
+```sql
+discussions (
+  id           uuid pk,
+  community_id uuid fk -> communities,
+  title        text,
+  body         text,
+  tags         text[],
+  author_id    uuid fk -> users,
+  created_at   timestamptz
+);
+
+discussion_replies (
+  id             uuid pk,
+  discussion_id  uuid fk -> discussions,
+  parent_id      uuid fk -> discussion_replies null,
+  user_id        uuid fk -> users,
+  body           text,
+  created_at     timestamptz
+);
+```
+
+**Behavior**
+
+- `/discussions/:id`:
+  - Render subject, body, tags, replies with reply composer.
+- “New Discussion”:
+  - `/discussions/new` form or a modal.
+- Stats:
+  - Reply count = `COUNT(discussion_replies WHERE discussion_id = :id)`.
+
+***
+
+### 6. MEMBERS, PROFILES & SETTINGS
+
+**Current UI:**  
+`/members` list; `/members/user-1` profile; `/settings` profile form.
+
+**Issues:**
+
+- `Message` button on profiles not wired.  
+- No follow/connect feature.  
+- No easy “My Profile” route from the UI.  
+- Settings “Save Changes” must be wired to backend.
+
+#### Implement:
+
+**Data model**
+
+```sql
+users (
+  id            uuid pk,
+  display_name  text,
+  username      text unique,
+  email         text unique,
+  bio           text,
+  avatar_url    text,
+  role          text,  -- 'admin' | 'instructor' | 'member'
+  last_activity_at timestamptz
+);
+
+follows (
+  follower_id   uuid fk -> users,
+  following_id  uuid fk -> users,
+  created_at    timestamptz,
+  primary key (follower_id, following_id)
+);
+```
+
+**Behavior**
+
+- `/members/me`:
+  - Show own profile with “Edit Profile”, “Settings” buttons (no “Message”).
+- `/members/:id`:
+  - If `id !== currentUser.id`, show:
+    - Message button → opens `/messages/:id` or DM modal.
+    - Follow/unfollow button (updates `follows` table).
+- Stats on profile:
+  - Followers = `COUNT(*) FROM follows WHERE following_id = :id`.
+  - Following = `COUNT(*) FROM follows WHERE follower_id = :id`.
+  - Courses = `COUNT(*) FROM courses WHERE created_by = :id`.
+  - Posts = `COUNT(*) FROM posts WHERE author_id = :id`.
+
+**Settings**
+
+- `/settings`:
+  - PATCH `/api/users/me` on Save.
+  - Reflect changes globally (update context/user store).
+
+***
+
+### 7. INDUSTRY GROUPS
+
+**Current UI:**  
+Sidebar lists industry groups with member counts; routes like `/groups/academic-learners` exist but show 404.
+
+#### Implement:
+
+**Data model**
+
+```sql
+groups (
+  id          uuid pk,
+  name        text,
+  slug        text unique,
+  description text,
+  is_verified boolean default false
+);
+
+group_memberships (
+  id          uuid pk,
+  group_id    uuid fk -> groups,
+  user_id     uuid fk -> users,
+  role        text,    -- 'admin' | 'member'
+  created_at  timestamptz
+);
+```
+
+**Behavior**
+
+- `/groups/:slug`:
+  - Header: name, description, member count, join/leave.
+  - Tabs:
+    - Feed (posts with `group_id`).
+    - Members.
+    - Resources (static links/files for now).
+    - Events (optional).
+- Join/Leave:
+  - POST/DELETE `/api/groups/:id/memberships`.
+  - Update sidebar “My Industry Groups”.
+- Stats:
+  - Members per group = `COUNT(group_memberships WHERE group_id = :id)`.
+- `/groups/explore`:
+  - Show all industry groups in grid with filters (industry, verified, size).
+
+---
+
+### 8. MESSAGING (DMs)
+
+**Minimal implementation**
+
+**Data model**
+
+```sql
+conversations (
+  id          uuid pk,
+  created_at  timestamptz
+);
+
+conversation_participants (
+  conversation_id uuid fk -> conversations,
+  user_id         uuid fk -> users,
+  primary key (conversation_id, user_id)
+);
+
+messages (
+  id              uuid pk,
+  conversation_id uuid fk -> conversations,
+  sender_id       uuid fk -> users,
+  body            text,
+  created_at      timestamptz
+);
+```
+
+**Behavior**
+
+- `/messages`:
+  - List of conversations.
+- `/messages/:userId`:
+  - Resolve existing or create new conversation between current user and `userId`.
+- `Message` button on profile:
+  - Navigate to `/messages/:userId`.
+
+***
+
+### 9. LIVE STATS & ANALYTICS
+
+For EVERY number in the UI:
+
+- Compute via real queries.
+- Use React Query / SWR to fetch.
+- Show loading skeletons where needed.
+- Do NOT hard‑code numbers like 6 members, 8 courses, 3 active.
+
+Optional: create a `/admin/analytics` to visualize:
+
+- Daily active users per community.
+- Posts per day.
+- Course enrollments per week.
+- Group join trends.
+
+***
+
+### 10. PRIORITY ORDER
+
+Implement in this order:
+
+1. Routing fixes (all 404s) + core models: posts, discussions, courses, groups, memberships, reactions, follows, notifications.  
+2. Wire Feed interactions (like, comment, bookmark, share) + Post detail page.  
+3. Wire Courses: detail, enroll, filters, create.  
+4. Wire Discussions: detail, create, reply.  
+5. Wire Groups: group pages, join/leave, group feed.  
+6. Wire Members: follow, message, profile stats, My Profile route.  
+7. Wire Settings: update user profile.  
+8. Implement Notifications system and Messages (DMs).  
+9. Replace all static stats with live queries.  
+10. Add breadcrumbs, nav highlighting, and the bottom user menu.
+
+Make sure all features have:
+
+- Proper error handling (toasts/snackbars).  
+- Loading states.  
+- Permission checks (only admins/instructors can create courses, manage groups, etc.).
+
+---
+
+Use this spec to refactor and complete the LearnLK app so that **every visible control actually does something meaningful, and every number shown is backed by real data**.

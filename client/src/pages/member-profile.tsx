@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +34,7 @@ interface ConnectionStatus {
 
 export default function MemberProfile() {
   const { id } = useParams<{ id: string }>();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const currentUserId = "user-1";
 
@@ -104,10 +105,9 @@ export default function MemberProfile() {
   const isConnectionLoading = followMutation.isPending || unfollowMutation.isPending;
 
   const handleMessageClick = () => {
-    toast({
-      title: "Message",
-      description: `Messaging ${member?.displayName} - feature coming soon!`,
-    });
+    if (id) {
+      setLocation(`/messages/${id}`);
+    }
   };
 
   const formatTimeAgo = (dateString: string) => {

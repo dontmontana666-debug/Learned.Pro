@@ -239,3 +239,37 @@ export const groupMemberships = pgTable("group_memberships", {
 export const insertGroupMembershipSchema = createInsertSchema(groupMemberships).omit({ id: true });
 export type InsertGroupMembership = z.infer<typeof insertGroupMembershipSchema>;
 export type GroupMembership = typeof groupMemberships.$inferSelect;
+
+// Conversations table (for DMs)
+export const conversations = pgTable("conversations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertConversationSchema = createInsertSchema(conversations).omit({ id: true });
+export type InsertConversation = z.infer<typeof insertConversationSchema>;
+export type Conversation = typeof conversations.$inferSelect;
+
+// Conversation participants table
+export const conversationParticipants = pgTable("conversation_participants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull(),
+  userId: varchar("user_id").notNull(),
+});
+
+export const insertConversationParticipantSchema = createInsertSchema(conversationParticipants).omit({ id: true });
+export type InsertConversationParticipant = z.infer<typeof insertConversationParticipantSchema>;
+export type ConversationParticipant = typeof conversationParticipants.$inferSelect;
+
+// Messages table
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull(),
+  senderId: varchar("sender_id").notNull(),
+  body: text("body").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({ id: true });
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type Message = typeof messages.$inferSelect;

@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
+import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,20 +15,89 @@ import {
   BreadcrumbSeparator, 
   BreadcrumbPage 
 } from "@/components/ui/breadcrumb";
-import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Send, Home } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Send, Home, Copy, Check } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Post, User, Comment } from "@shared/schema";
+
+interface CommentWithAuthor extends Comment {
+  author: User | null;
+}
 
 interface PostWithAuthor extends Post {
   author: User;
+  comments?: CommentWithAuthor[];
 }
 
 export default function PostDetail() {
   const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const [commentText, setCommentText] = useState("");
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const { data: post, isLoading, error } = useQuery<PostWithAuthor>({
     queryKey: ["/api/posts", id],
     enabled: !!id,
   });
+
+  const commentMutation = useMutation({
+    mutationFn: async (content: string) => {
+      const response = await apiRequest("POST", `/api/posts/${id}/comments`, {
+        content,
+        authorId: "user-1", // Current user
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      setCommentText("");
+      queryClient.invalidateQueries({ queryKey: ["/api/posts", id] });
+      toast({
+        title: "Comment added",
+        description: "Your comment has been posted.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to post comment. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmitComment = () => {
+    if (!commentText.trim()) {
+      toast({
+        title: "Empty comment",
+        description: "Please write something before posting.",
+        variant: "destructive",
+      });
+      return;
+    }
+    commentMutation.mutate(commentText);
+  };
+
+  const handleShare = () => {
+    setShareDialogOpen(true);
+  };
+
+  const copyPermalink = () => {
+    const url = `${window.location.origin}/posts/${id}`;
+    navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    toast({
+      title: "Link copied",
+      description: "Post link copied to clipboard.",
+    });
+  };
 
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
@@ -98,6 +168,7 @@ export default function PostDetail() {
   }
 
   const author = post.author;
+  const comments = post.comments || [];
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -195,9 +266,9 @@ export default function PostDetail() {
             </Button>
             <Button variant="ghost" size="sm" className="gap-2" data-testid="button-comments">
               <MessageCircle className="h-4 w-4" />
-              <span>{post.commentsCount || 0}</span>
+              <span>{comments.length}</span>
             </Button>
-            <Button variant="ghost" size="sm" className="gap-2" data-testid="button-share">
+            <Button variant="ghost" size="sm" className="gap-2" onClick={handleShare} data-testid="button-share">
               <Share2 className="h-4 w-4" />
               Share
             </Button>
@@ -207,7 +278,7 @@ export default function PostDetail() {
 
       <Card>
         <CardHeader>
-          <h3 className="font-semibold">Comments ({post.commentsCount || 0})</h3>
+          <h3 className="font-semibold">Comments ({comments.length})</h3>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-3">
@@ -220,22 +291,80 @@ export default function PostDetail() {
               <Textarea
                 placeholder="Write a comment..."
                 className="min-h-20 resize-none"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
                 data-testid="input-comment"
               />
-              <Button size="icon" data-testid="button-submit-comment">
+              <Button 
+                size="icon" 
+                onClick={handleSubmitComment}
+                disabled={commentMutation.isPending}
+                data-testid="button-submit-comment"
+              >
                 <Send className="h-4 w-4" />
               </Button>
             </div>
           </div>
 
-          {(!post.commentsCount || post.commentsCount === 0) && (
+          {comments.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
               <MessageCircle className="h-10 w-10 mx-auto mb-3 opacity-50" />
               <p>No comments yet. Be the first to share your thoughts!</p>
             </div>
           )}
+
+          {comments.length > 0 && (
+            <div className="space-y-4 pt-4 border-t">
+              {comments.map((comment) => (
+                <div key={comment.id} className="flex gap-3" data-testid={`comment-${comment.id}`}>
+                  <Link href={comment.author ? `/members/${comment.author.id}` : "#"}>
+                    <Avatar className="h-9 w-9 cursor-pointer">
+                      <AvatarImage src={comment.author?.avatar || undefined} />
+                      <AvatarFallback className="bg-secondary text-secondary-foreground text-sm">
+                        {comment.author?.displayName?.split(" ").map(n => n[0]).join("") || "?"}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Link>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <Link href={comment.author ? `/members/${comment.author.id}` : "#"}>
+                        <span className="font-semibold text-sm hover:underline cursor-pointer">
+                          {comment.author?.displayName || "Unknown User"}
+                        </span>
+                      </Link>
+                      <span className="text-muted-foreground text-xs">
+                        {formatTimeAgo(comment.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-sm mt-1">{comment.content}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Share Post</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Share this post with others by copying the link below.
+            </p>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 p-3 bg-muted rounded-md text-sm truncate">
+                {`${window.location.origin}/posts/${id}`}
+              </div>
+              <Button onClick={copyPermalink} size="icon" data-testid="button-copy-link">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

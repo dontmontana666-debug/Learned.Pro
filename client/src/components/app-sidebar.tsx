@@ -351,7 +351,7 @@ export function AppSidebar() {
               <User className="mr-2 h-4 w-4" />
               My Profile
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => toast({ title: "Messages", description: "Messaging feature coming soon!" })} data-testid="menu-messages">
+            <DropdownMenuItem onClick={() => setLocation("/messages")} data-testid="menu-messages">
               <Mail className="mr-2 h-4 w-4" />
               Messages
             </DropdownMenuItem>
