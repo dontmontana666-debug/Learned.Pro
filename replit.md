@@ -127,6 +127,13 @@ The platform follows documented design guidelines with:
 - **API Endpoint**: POST `/api/suggest-categories` with query and existingCategories parameters
 - **Debounced Search**: 300ms debounce prevents excessive API calls while typing
 
+### December 20, 2024 - Post Privacy Levels
+- **Privacy Selector**: CreatePostForm now includes a dropdown to select post visibility
+- **Privacy Options**: "Only me" (private), "Friends (Classmates)", "Public", "Friends except..." (manual exclusion)
+- **Friend Exclusion Modal**: For "Friends except..." option, displays connections list with checkboxes to exclude specific users
+- **Schema Fields**: Added `privacyLevel` and `excludedUserIds` to Post schema
+- **Visual Indicators**: Each privacy option has an icon (Lock, Users, Globe, UserMinus) and description
+
 ### December 20, 2024 - Platform-Wide AI Text Suggestions
 - **Reusable Components**: AISuggestInput (single-line) and AISuggestTextarea (multi-line) components
 - **AI-Powered Suggestions**: GPT-4o-mini generates 2-3 contextual suggestions based on user input

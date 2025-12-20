@@ -274,6 +274,8 @@ export class MemStorage implements IStorage {
         likesCount: 45,
         commentsCount: 23,
         createdAt: twoDaysAgo,
+        privacyLevel: "public",
+        excludedUserIds: [],
       },
       {
         id: "post-2",
@@ -286,6 +288,8 @@ export class MemStorage implements IStorage {
         likesCount: 32,
         commentsCount: 15,
         createdAt: yesterday,
+        privacyLevel: "public",
+        excludedUserIds: [],
       },
       {
         id: "post-3",
@@ -298,6 +302,8 @@ export class MemStorage implements IStorage {
         likesCount: 67,
         commentsCount: 28,
         createdAt: yesterday,
+        privacyLevel: "friends",
+        excludedUserIds: [],
       },
       {
         id: "post-4",
@@ -310,6 +316,8 @@ export class MemStorage implements IStorage {
         likesCount: 89,
         commentsCount: 56,
         createdAt: now,
+        privacyLevel: "public",
+        excludedUserIds: [],
       },
       {
         id: "post-5",
@@ -322,6 +330,8 @@ export class MemStorage implements IStorage {
         likesCount: 12,
         commentsCount: 8,
         createdAt: now,
+        privacyLevel: "friends_except",
+        excludedUserIds: ["user-2"],
       },
     ];
     posts.forEach(p => this.posts.set(p.id, p));

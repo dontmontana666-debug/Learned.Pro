@@ -78,7 +78,7 @@ export function CreatePostForm({ onSubmit, isLoading }: CreatePostFormProps) {
   });
 
   const friends = members?.filter(member => 
-    connections?.some(conn => conn.followingId === member.id)
+    Array.isArray(connections) && connections.some(conn => conn.followingId === member.id)
   ) || [];
 
   const form = useForm<PostFormValues>({
