@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { PostCard } from "@/components/post-card";
 import { CreatePostForm } from "@/components/create-post-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp, Users, BookOpen, Award } from "lucide-react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { Post, User } from "@shared/schema";
 
 interface PostWithAuthor extends Post {
@@ -12,6 +14,8 @@ interface PostWithAuthor extends Post {
 }
 
 export default function Home() {
+  const { toast } = useToast();
+  
   const { data: posts, isLoading } = useQuery<PostWithAuthor[]>({
     queryKey: ["/api/posts"],
   });
@@ -24,6 +28,39 @@ export default function Home() {
   }>({
     queryKey: ["/api/stats"],
   });
+
+  const createPostMutation = useMutation({
+    mutationFn: async (data: { title?: string; content: string; tags?: string[] }) => {
+      const postData = {
+        ...data,
+        communityId: "community-1",
+        authorId: "user-1",
+        type: "post",
+        createdAt: new Date().toISOString(),
+      };
+      const response = await apiRequest("POST", "/api/posts", postData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      toast({
+        title: "Post created",
+        description: "Your post has been shared with the community.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create post. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCreatePost = (data: { title?: string; content: string; tags?: string[] }) => {
+    createPostMutation.mutate(data);
+  };
 
   const trendingTopics = [
     { name: "Web Development", count: 124 },
@@ -43,7 +80,7 @@ export default function Home() {
           </p>
         </div>
 
-        <CreatePostForm />
+        <CreatePostForm onSubmit={handleCreatePost} isLoading={createPostMutation.isPending} />
 
         <div className="space-y-4">
           {isLoading ? (
