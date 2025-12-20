@@ -391,6 +391,36 @@ export async function registerRoutes(
     }
   });
 
+  // Leave a community (delete membership)
+  app.delete("/api/memberships/:communityId", async (req, res) => {
+    try {
+      const userId = (req.query.userId as string) || "user-1";
+      const { communityId } = req.params;
+      
+      const membership = await storage.getMembership(userId, communityId);
+      if (!membership) {
+        return res.status(404).json({ error: "Membership not found" });
+      }
+      
+      // Don't allow admins/creators to leave (they must transfer ownership first)
+      if (membership.role === "admin") {
+        const community = await storage.getCommunity(communityId);
+        if (community?.creatorId === userId) {
+          return res.status(400).json({ error: "Community creators cannot leave. Transfer ownership first." });
+        }
+      }
+      
+      const deleted = await storage.deleteMembership(userId, communityId);
+      if (deleted) {
+        res.json({ success: true });
+      } else {
+        res.status(500).json({ error: "Failed to leave community" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to leave community" });
+    }
+  });
+
   // Get connection statuses for current user
   app.get("/api/connections", async (req, res) => {
     try {

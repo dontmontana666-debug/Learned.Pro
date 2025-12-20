@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, User, Bell, Shield, Camera, AtSign, Users, Globe, ShieldCheck, Lock } from "lucide-react";
+import { ArrowLeft, User, Bell, Shield, Camera, AtSign, Users, Globe, ShieldCheck, Lock, LogOut, Loader2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -15,10 +16,63 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Membership, Community } from "@shared/schema";
 
 export default function Settings() {
   const [tagPreference, setTagPreference] = useState("friends");
   const [isPrivate, setIsPrivate] = useState(false);
+  const { toast } = useToast();
+  
+  const { data: memberships = [], isLoading: membershipsLoading } = useQuery<Membership[]>({
+    queryKey: ["/api/memberships"],
+  });
+
+  const { data: communities = [] } = useQuery<Community[]>({
+    queryKey: ["/api/communities"],
+  });
+
+  const leaveMutation = useMutation({
+    mutationFn: async (communityId: string) => {
+      await apiRequest("DELETE", `/api/memberships/${communityId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities"] });
+      toast({
+        title: "Left community",
+        description: "You have successfully left the community.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to leave community",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getCommunityName = (communityId: string) => {
+    const community = communities.find(c => c.id === communityId);
+    return community?.name || "Unknown Community";
+  };
+
+  const getCommunityDetails = (communityId: string) => {
+    return communities.find(c => c.id === communityId);
+  };
   
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -105,6 +159,93 @@ export default function Settings() {
           </div>
 
           <Button data-testid="button-save-profile">Save Changes</Button>
+        </CardContent>
+      </Card>
+
+      <Card data-testid="settings-communities-section">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-primary" />
+            <CardTitle className="text-lg">Communities</CardTitle>
+          </div>
+          <CardDescription>Manage your community memberships</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {membershipsLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : memberships.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              You are not a member of any communities yet.
+            </p>
+          ) : (
+            memberships.map((membership, index) => {
+              const community = getCommunityDetails(membership.communityId);
+              const isCreator = community?.creatorId === "user-1";
+              const isAdmin = membership.role === "admin";
+              
+              return (
+                <div key={membership.id}>
+                  {index > 0 && <Separator className="mb-4" />}
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium truncate">{getCommunityName(membership.communityId)}</p>
+                        {isAdmin && (
+                          <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                            {isCreator ? "Creator" : "Admin"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Joined {new Date(membership.joinedAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          className="text-destructive"
+                          disabled={isCreator || leaveMutation.isPending}
+                          data-testid={`button-leave-${membership.communityId}`}
+                        >
+                          {leaveMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <>
+                              <LogOut className="h-4 w-4 mr-1" />
+                              Leave
+                            </>
+                          )}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Leave Community</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to leave "{getCommunityName(membership.communityId)}"? 
+                            You will lose access to community content and will need to rejoin to access it again.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel data-testid="button-cancel-leave">Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => leaveMutation.mutate(membership.communityId)}
+                            className="bg-destructive text-destructive-foreground"
+                            data-testid="button-confirm-leave"
+                          >
+                            Leave Community
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </CardContent>
       </Card>
 

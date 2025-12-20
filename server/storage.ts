@@ -67,6 +67,7 @@ export interface IStorage {
   getCommunityMembers(communityId: string): Promise<Membership[]>;
   getAllMemberships(): Promise<Membership[]>;
   createMembership(membership: InsertMembership): Promise<Membership>;
+  deleteMembership(userId: string, communityId: string): Promise<boolean>;
   
   // Likes
   getLike(userId: string, targetId: string): Promise<Like | undefined>;
@@ -913,6 +914,13 @@ export class MemStorage implements IStorage {
     const membership: Membership = { ...insertMembership, id };
     this.memberships.set(id, membership);
     return membership;
+  }
+
+  async deleteMembership(userId: string, communityId: string): Promise<boolean> {
+    const membership = await this.getMembership(userId, communityId);
+    if (!membership) return false;
+    this.memberships.delete(membership.id);
+    return true;
   }
 
   // Likes
