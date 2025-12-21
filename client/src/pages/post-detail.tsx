@@ -276,127 +276,148 @@ export default function PostDetail() {
         </Link>
       </div>
 
-      <Card className="mb-6" data-testid={`post-detail-${post.id}`}>
-        <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-4">
-          <Link href={`/members/${author.id}`}>
-            <Avatar className="h-12 w-12 cursor-pointer">
-              <AvatarImage src={author.avatar || undefined} />
-              <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-                {author.displayName.split(" ").map(n => n[0]).join("")}
-              </AvatarFallback>
-            </Avatar>
-          </Link>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Link href={`/members/${author.id}`}>
-                <h4 className="font-semibold cursor-pointer hover:underline" data-testid="text-author-name">
-                  {author.displayName}
-                </h4>
-              </Link>
-              <span className="text-muted-foreground text-sm">@{author.username}</span>
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              {author.role && author.role !== "member" && (
-                <Badge variant="secondary" className="text-xs">
-                  {author.role}
-                </Badge>
-              )}
-              <span className="text-muted-foreground text-sm">{formatTimeAgo(post.createdAt)}</span>
-            </div>
-          </div>
-          <Button variant="ghost" size="icon" data-testid="button-bookmark">
-            <Bookmark className="h-5 w-5" />
-          </Button>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {post.title && (
-            <h1 className="text-xl font-heading font-bold" data-testid="text-post-title">
-              {post.title}
-            </h1>
-          )}
-
-          <div className="prose prose-sm max-w-none text-foreground" data-testid="text-post-content">
-            {post.content.split("\n").map((paragraph, idx) => (
-              <p key={idx} className="mb-3">{paragraph}</p>
-            ))}
-          </div>
-
-          {post.imageUrl && (
-            <div className="rounded-md overflow-hidden border border-border">
-              {isVideoFile(post.imageUrl) ? (
-                <VideoPlayer 
-                  src={post.imageUrl} 
-                  data-testid="video-post-attachment"
-                />
-              ) : (
-                <img 
-                  src={post.imageUrl} 
-                  alt="Post attachment" 
-                  className="w-full object-contain max-h-[500px]"
-                  data-testid="img-post-attachment"
-                />
-              )}
-            </div>
-          )}
-
-          {post.linkUrl && (
-            isEmbedVideo(post.linkUrl) ? (
-              <div className="rounded-md overflow-hidden border border-border">
-                <VideoPlayer 
-                  src={post.linkUrl} 
-                  data-testid="video-embed-attachment"
-                />
+      <article className="border-b border-border mb-6" data-testid={`post-detail-${post.id}`}>
+        <div className="px-4 py-3">
+          <div className="flex gap-3">
+            <Link href={`/members/${author.id}`}>
+              <Avatar className="h-12 w-12 cursor-pointer shrink-0">
+                <AvatarImage src={author.avatar || undefined} />
+                <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                  {author.displayName.split(" ").map(n => n[0]).join("")}
+                </AvatarFallback>
+              </Avatar>
+            </Link>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1 flex-wrap">
+                <Link href={`/members/${author.id}`}>
+                  <span className="font-bold hover:underline cursor-pointer" data-testid="text-author-name">
+                    {author.displayName}
+                  </span>
+                </Link>
+                {author.role && author.role !== "member" && (
+                  <Badge variant="secondary" className="text-xs px-1.5 py-0">
+                    {author.role}
+                  </Badge>
+                )}
+                <span className="text-muted-foreground text-sm">@{author.username}</span>
+                <span className="text-muted-foreground text-sm">·</span>
+                <span className="text-muted-foreground text-sm">{formatTimeAgo(post.createdAt)}</span>
               </div>
-            ) : (
-              <div className="flex items-center gap-2 p-3 rounded-md bg-muted/50 border border-border">
-                <ExternalLink className="h-4 w-4 text-primary shrink-0" />
-                <a 
-                  href={post.linkUrl} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="text-sm text-primary hover:underline truncate flex-1"
-                  data-testid="link-post-attachment"
+
+              <div className="mt-3 space-y-3">
+                {post.title && (
+                  <h1 className="text-xl font-bold" data-testid="text-post-title">
+                    {post.title}
+                  </h1>
+                )}
+
+                <div className="text-foreground text-[15px] leading-normal" data-testid="text-post-content">
+                  {post.content.split("\n").map((paragraph, idx) => (
+                    <p key={idx} className="mb-2">{paragraph}</p>
+                  ))}
+                </div>
+
+                {post.imageUrl && (
+                  <div className="rounded-xl overflow-hidden border border-border">
+                    {isVideoFile(post.imageUrl) ? (
+                      <VideoPlayer 
+                        src={post.imageUrl} 
+                        data-testid="video-post-attachment"
+                      />
+                    ) : (
+                      <img 
+                        src={post.imageUrl} 
+                        alt="Post attachment" 
+                        className="w-full object-contain max-h-[500px]"
+                        data-testid="img-post-attachment"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {post.linkUrl && (
+                  isEmbedVideo(post.linkUrl) ? (
+                    <div className="rounded-xl overflow-hidden border border-border">
+                      <VideoPlayer 
+                        src={post.linkUrl} 
+                        data-testid="video-embed-attachment"
+                      />
+                    </div>
+                  ) : (
+                    <a 
+                      href={post.linkUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-sm text-primary hover:underline block truncate"
+                      data-testid="link-post-attachment"
+                    >
+                      {post.linkUrl}
+                    </a>
+                  )
+                )}
+
+                {post.tags && post.tags.length > 0 && (
+                  <div className="flex gap-2 flex-wrap">
+                    {post.tags.map((tag) => (
+                      <span key={tag} className="text-sm text-primary hover:underline cursor-pointer">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className={`gap-2 ${isLiked ? 'text-red-500' : 'text-muted-foreground'}`}
+                  onClick={handleLike}
+                  disabled={likeMutation.isPending}
+                  aria-label={isLiked ? "Unlike post" : "Like post"}
+                  data-testid="button-like"
                 >
-                  {post.linkUrl}
-                </a>
+                  <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
+                  <span>{likesCount}</span>
+                </Button>
+
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="gap-2 text-muted-foreground"
+                  aria-label="View comments"
+                  data-testid="button-comments"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>{comments.length}</span>
+                </Button>
+
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="gap-2 text-muted-foreground ml-auto"
+                  onClick={handleShare}
+                  aria-label="Share post"
+                  data-testid="button-share"
+                >
+                  <Share2 className="h-4 w-4" />
+                  <span>Share</span>
+                </Button>
+
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="gap-2 text-muted-foreground"
+                  aria-label="Save post"
+                  data-testid="button-bookmark"
+                >
+                  <Bookmark className="h-4 w-4" />
+                </Button>
               </div>
-            )
-          )}
-
-          {post.tags && post.tags.length > 0 && (
-            <div className="flex gap-2 flex-wrap pt-2">
-              {post.tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="text-xs">
-                  {tag}
-                </Badge>
-              ))}
             </div>
-          )}
-
-          <div className="flex items-center gap-4 pt-4 border-t border-border">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className={`gap-2 ${isLiked ? 'text-primary' : ''}`}
-              onClick={handleLike}
-              disabled={likeMutation.isPending}
-              data-testid="button-like"
-            >
-              <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
-              <span>{likesCount}</span>
-            </Button>
-            <Button variant="ghost" size="sm" className="gap-2" data-testid="button-comments">
-              <MessageCircle className="h-4 w-4" />
-              <span>{comments.length}</span>
-            </Button>
-            <Button variant="ghost" size="sm" className="gap-2" onClick={handleShare} data-testid="button-share">
-              <Share2 className="h-4 w-4" />
-              Share
-            </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </article>
 
       <Card>
         <CardHeader>

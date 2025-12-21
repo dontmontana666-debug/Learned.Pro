@@ -3,9 +3,8 @@ import { Link, useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageCircle, Share2, Bookmark, ExternalLink } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { VideoPlayer, isEmbedVideo } from "@/components/VideoPlayer";
@@ -161,18 +160,31 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
     const diffDays = Math.floor(diffMs / 86400000);
 
     if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffMins < 60) return `${diffMins}m`;
+    if (diffHours < 24) return `${diffHours}h`;
+    if (diffDays < 7) return `${diffDays}d`;
     return date.toLocaleDateString();
   };
 
+  const formatCount = (count: number): string => {
+    if (count >= 1000000) {
+      return (count / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    }
+    if (count >= 1000) {
+      return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+    }
+    return count.toString();
+  };
+
   return (
-    <Card className="hover-elevate overflow-visible animate-fade-in" data-testid={`post-card-${post.id}`}>
-      <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-3">
+    <article 
+      className="border-b border-border px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer"
+      data-testid={`post-card-${post.id}`}
+    >
+      <div className="flex gap-3">
         {displayAuthor && (
           <Link href={`/members/${displayAuthor.id}`} onClick={(e) => e.stopPropagation()}>
-            <Avatar className="h-10 w-10 cursor-pointer hover-elevate">
+            <Avatar className="h-10 w-10 shrink-0 cursor-pointer">
               <AvatarImage src={displayAuthor.avatar || undefined} />
               <AvatarFallback className="bg-primary text-primary-foreground font-semibold text-sm">
                 {displayAuthor.displayName?.split(" ").map(n => n[0]).join("") || "?"}
@@ -180,139 +192,155 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
             </Avatar>
           </Link>
         )}
+        
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            {displayAuthor && (
-              <Link href={`/members/${displayAuthor.id}`} onClick={(e) => e.stopPropagation()}>
-                <h4 className="font-semibold text-sm cursor-pointer hover:underline" data-testid="text-author-name">{displayAuthor.displayName}</h4>
-              </Link>
-            )}
-            <span className="text-muted-foreground text-xs">@{displayAuthor?.username}</span>
-            <span className="text-muted-foreground text-xs">·</span>
-            <span className="text-muted-foreground text-xs">{formatTimeAgo(post.createdAt)}</span>
-          </div>
-          {displayAuthor?.role && displayAuthor.role !== "member" && (
-            <Badge variant="secondary" className="mt-1 text-xs">
-              {displayAuthor.role}
-            </Badge>
-          )}
-        </div>
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className={`shrink-0 ${optimisticBookmarked ? 'text-primary' : ''}`}
-          onClick={handleBookmark}
-          disabled={bookmarkMutation.isPending}
-          data-testid="button-bookmark"
-        >
-          <Bookmark className={`h-4 w-4 ${optimisticBookmarked ? 'fill-current' : ''}`} />
-        </Button>
-      </CardHeader>
-      
-      <Link href={`/posts/${post.id}`}>
-        <CardContent className="pb-3 cursor-pointer">
-          {post.title && (
-            <h3 className="font-heading font-semibold text-lg mb-2" data-testid="text-post-title">{post.title}</h3>
-          )}
-          <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap line-clamp-4">
-            {post.content}
-          </p>
-          
-          {post.imageUrl && (
-            <div className="mt-3 rounded-md overflow-hidden border border-border" onClick={(e) => e.stopPropagation()}>
-              {isVideoUrl(post.imageUrl) ? (
-                <VideoPlayer 
-                  src={post.imageUrl} 
-                  className="max-h-80"
-                  data-testid="video-post-attachment"
-                />
-              ) : (
-                <img 
-                  src={post.imageUrl} 
-                  alt="Post attachment" 
-                  className="max-h-80 w-full object-cover"
-                  data-testid="img-post-attachment"
-                />
+          <Link href={`/posts/${post.id}`} className="block">
+            <div className="flex items-center gap-1 flex-wrap">
+              {displayAuthor && (
+                <>
+                  <span 
+                    className="font-bold text-sm hover:underline" 
+                    data-testid="text-author-name"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setLocation(`/members/${displayAuthor.id}`);
+                    }}
+                  >
+                    {displayAuthor.displayName}
+                  </span>
+                  {displayAuthor.role && displayAuthor.role !== "member" && (
+                    <Badge variant="secondary" className="text-xs px-1.5 py-0">
+                      {displayAuthor.role}
+                    </Badge>
+                  )}
+                  <span className="text-muted-foreground text-sm">@{displayAuthor.username}</span>
+                  <span className="text-muted-foreground text-sm">·</span>
+                  <span className="text-muted-foreground text-sm">{formatTimeAgo(post.createdAt)}</span>
+                </>
               )}
             </div>
-          )}
-          
-          {post.tags && post.tags.length > 0 && (
-            <div className="flex gap-2 mt-3 flex-wrap">
-              {post.tags.map((tag, index) => (
-                <Badge 
-                  key={index} 
-                  variant="outline" 
-                  className="text-xs bg-accent/10 text-accent-foreground border-accent/20"
-                >
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Link>
-      
-      {post.linkUrl && (
-        <div className="px-6 pb-3" onClick={(e) => e.stopPropagation()}>
-          {isEmbedVideo(post.linkUrl) ? (
-            <div className="rounded-md overflow-hidden border border-border">
-              <VideoPlayer 
-                src={post.linkUrl} 
-                className="max-h-80"
-                data-testid="video-embed-attachment"
-              />
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
-              <ExternalLink className="h-4 w-4 text-primary shrink-0" />
-              <a 
-                href={post.linkUrl} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="text-sm text-primary hover:underline truncate flex-1"
-                data-testid="link-post-attachment"
-              >
-                {post.linkUrl}
-              </a>
-            </div>
-          )}
-        </div>
-      )}
 
-      <CardFooter className="flex items-center gap-1 pt-0 border-t border-card-border">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className={`gap-2 ${optimisticLiked ? 'text-primary' : 'text-muted-foreground'}`}
-          onClick={handleLike}
-          disabled={likeMutation.isPending}
-          data-testid="button-like"
-        >
-          <Heart className={`h-4 w-4 ${optimisticLiked ? 'fill-current' : ''}`} />
-          <span className="text-sm">{optimisticLikesCount}</span>
-        </Button>
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="gap-2 text-muted-foreground"
-          onClick={handleComment}
-          data-testid="button-comment"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span className="text-sm">{post.commentsCount || 0}</span>
-        </Button>
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="gap-2 text-muted-foreground ml-auto"
-          onClick={handleShare}
-          data-testid="button-share"
-        >
-          <Share2 className="h-4 w-4" />
-          <span className="text-sm">Share</span>
-        </Button>
-      </CardFooter>
-    </Card>
+            <div className="mt-1">
+              {post.title && (
+                <h3 className="font-semibold text-base mb-1" data-testid="text-post-title">{post.title}</h3>
+              )}
+              <p className="text-foreground leading-normal whitespace-pre-wrap text-[15px]">
+                {post.content}
+              </p>
+            </div>
+
+            {post.imageUrl && (
+              <div 
+                className="mt-3 rounded-xl overflow-hidden border border-border" 
+                onClick={(e) => e.stopPropagation()}
+              >
+                {isVideoUrl(post.imageUrl) ? (
+                  <VideoPlayer 
+                    src={post.imageUrl} 
+                    className="max-h-[350px] w-full"
+                    data-testid="video-post-attachment"
+                  />
+                ) : (
+                  <img 
+                    src={post.imageUrl} 
+                    alt="Post attachment" 
+                    className="max-h-[350px] w-full object-cover"
+                    data-testid="img-post-attachment"
+                  />
+                )}
+              </div>
+            )}
+
+            {post.linkUrl && (
+              <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                {isEmbedVideo(post.linkUrl) ? (
+                  <div className="rounded-xl overflow-hidden border border-border">
+                    <VideoPlayer 
+                      src={post.linkUrl} 
+                      className="max-h-[350px] w-full"
+                      data-testid="video-embed-attachment"
+                    />
+                  </div>
+                ) : (
+                  <a 
+                    href={post.linkUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="text-sm text-primary hover:underline block truncate"
+                    data-testid="link-post-attachment"
+                  >
+                    {post.linkUrl}
+                  </a>
+                )}
+              </div>
+            )}
+
+            {post.tags && post.tags.length > 0 && (
+              <div className="flex gap-2 mt-2 flex-wrap">
+                {post.tags.map((tag, index) => (
+                  <span 
+                    key={index} 
+                    className="text-sm text-primary hover:underline cursor-pointer"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </Link>
+
+          <div className="flex items-center gap-1 mt-3">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className={`gap-1.5 ${optimisticLiked ? 'text-red-500' : 'text-muted-foreground'}`}
+              onClick={handleLike}
+              disabled={likeMutation.isPending}
+              aria-label={optimisticLiked ? "Unlike post" : "Like post"}
+              data-testid="button-like"
+            >
+              <Heart className={`h-4 w-4 ${optimisticLiked ? 'fill-current' : ''}`} />
+              <span className="text-sm">{formatCount(optimisticLikesCount)}</span>
+            </Button>
+
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="gap-1.5 text-muted-foreground"
+              onClick={handleComment}
+              aria-label="Comment on post"
+              data-testid="button-comment"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span className="text-sm">{formatCount(post.commentsCount || 0)}</span>
+            </Button>
+
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="gap-1.5 text-muted-foreground ml-auto"
+              onClick={handleShare}
+              aria-label="Share post"
+              data-testid="button-share"
+            >
+              <Share2 className="h-4 w-4" />
+            </Button>
+
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className={`gap-1.5 ${optimisticBookmarked ? 'text-primary' : 'text-muted-foreground'}`}
+              onClick={handleBookmark}
+              disabled={bookmarkMutation.isPending}
+              aria-label={optimisticBookmarked ? "Remove bookmark" : "Save post"}
+              data-testid="button-bookmark"
+            >
+              <Bookmark className={`h-4 w-4 ${optimisticBookmarked ? 'fill-current' : ''}`} />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
