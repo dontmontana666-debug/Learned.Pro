@@ -29,6 +29,7 @@ import Messages from "@/pages/messages";
 import MessagesUser from "@/pages/messages-user";
 import CommunityPage from "@/pages/community";
 import Discover from "@/pages/discover";
+import Notifications from "@/pages/notifications";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -50,6 +51,7 @@ function Router() {
       <Route path="/settings" component={Settings} />
       <Route path="/messages" component={Messages} />
       <Route path="/messages/:userId" component={MessagesUser} />
+      <Route path="/notifications" component={Notifications} />
       <Route component={NotFound} />
     </Switch>
   );

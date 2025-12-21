@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useLocation } from "wouter";
 import type { Notification, User } from "@shared/schema";
 
 type NotificationWithUser = Notification & {
@@ -36,6 +37,7 @@ function getNotificationIcon(type: string) {
 }
 
 export function NotificationsDropdown() {
+  const [, setLocation] = useLocation();
   const { data: notifications = [], isLoading } = useQuery<NotificationWithUser[]>({
     queryKey: ["/api/notifications"],
   });
@@ -60,10 +62,34 @@ export function NotificationsDropdown() {
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
+  const getNotificationUrl = (notification: NotificationWithUser): string | null => {
+    switch (notification.type) {
+      case "like":
+      case "comment":
+      case "mention":
+        return notification.relatedPostId ? `/posts/${notification.relatedPostId}` : null;
+      case "follow":
+        return notification.relatedUserId ? `/members/${notification.relatedUserId}` : null;
+      case "enrollment":
+        return notification.relatedClassId ? `/classes/${notification.relatedClassId}` : null;
+      default:
+        return null;
+    }
+  };
+
   const handleNotificationClick = (notification: NotificationWithUser) => {
     if (!notification.isRead) {
       markAsReadMutation.mutate(notification.id);
     }
+    
+    const url = getNotificationUrl(notification);
+    if (url) {
+      setLocation(url);
+    }
+  };
+
+  const handleViewAllNotifications = () => {
+    setLocation("/notifications");
   };
 
   return (
@@ -155,7 +181,13 @@ export function NotificationsDropdown() {
           <>
             <DropdownMenuSeparator />
             <div className="p-2">
-              <Button variant="ghost" className="w-full text-sm" size="sm" data-testid="button-view-all-notifications">
+              <Button 
+                variant="ghost" 
+                className="w-full text-sm" 
+                size="sm" 
+                onClick={handleViewAllNotifications}
+                data-testid="button-view-all-notifications"
+              >
                 View all notifications
               </Button>
             </div>
