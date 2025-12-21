@@ -1,30 +1,12 @@
 import { Link, useLocation } from "wouter";
-import { Home, BookOpen, MessageSquare, Users, Plus, Mail, Calendar, Trophy, Info, MoreHorizontal } from "lucide-react";
+import { Home, BookOpen, Users, Plus, Mail } from "lucide-react";
 import { useCommunity, type CommunityTab } from "@/contexts/community-context";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 const globalNavItems = [
   { title: "Feed", href: "/", icon: Home },
   { title: "My Classes", href: "/my-classes", icon: BookOpen },
   { title: "Messages", href: "/messages", icon: Mail },
   { title: "Members", href: "/members", icon: Users },
-];
-
-const communityNavItemsMain: { title: string; tab: CommunityTab; icon: typeof Home }[] = [
-  { title: "Feed", tab: "feed", icon: Home },
-  { title: "Classroom", tab: "classroom", icon: BookOpen },
-];
-
-const communityNavItemsMore: { title: string; tab: CommunityTab; icon: typeof Home }[] = [
-  { title: "My Classes", tab: "my-classes", icon: BookOpen },
-  { title: "Calendar", tab: "calendar", icon: Calendar },
-  { title: "Ranks", tab: "ranks", icon: Trophy },
-  { title: "About", tab: "about", icon: Info },
 ];
 
 export function MobileNav() {
@@ -74,22 +56,26 @@ export function MobileNav() {
       <div className="flex items-center justify-around h-16 px-2">
         {selectedCommunity ? (
           <>
-            {communityNavItemsMain.map((item) => {
-              const isActive = activeTab === item.tab;
-              return (
-                <button
-                  key={item.tab}
-                  onClick={() => handleCommunityNavClick(item.tab)}
-                  className={`flex flex-col items-center justify-center gap-1 px-3 py-2 ${
-                    isActive ? "text-primary" : "text-muted-foreground"
-                  }`}
-                  data-testid={`mobile-nav-${item.tab}`}
-                >
-                  <item.icon className="h-5 w-5" />
-                  <span className="text-xs font-medium">{item.title}</span>
-                </button>
-              );
-            })}
+            <button
+              onClick={() => handleCommunityNavClick("feed")}
+              className={`flex flex-col items-center justify-center gap-1 px-3 py-2 ${
+                activeTab === "feed" ? "text-primary" : "text-muted-foreground"
+              }`}
+              data-testid="mobile-nav-feed"
+            >
+              <Home className="h-5 w-5" />
+              <span className="text-xs font-medium">Feed</span>
+            </button>
+            <Link
+              href="/my-classes"
+              className={`flex flex-col items-center justify-center gap-1 px-3 py-2 ${
+                location === "/my-classes" ? "text-primary" : "text-muted-foreground"
+              }`}
+              data-testid="mobile-nav-my-classes"
+            >
+              <BookOpen className="h-5 w-5" />
+              <span className="text-xs font-medium">My Classes</span>
+            </Link>
             <button
               className="flex flex-col items-center justify-center -mt-6"
               onClick={handleCreatePost}
@@ -99,42 +85,26 @@ export function MobileNav() {
                 <Plus className="h-6 w-6 text-primary-foreground" />
               </div>
             </button>
-            <button
-              onClick={() => handleCommunityNavClick("ranks")}
+            <Link
+              href="/messages"
               className={`flex flex-col items-center justify-center gap-1 px-3 py-2 ${
-                activeTab === "ranks" ? "text-primary" : "text-muted-foreground"
+                location === "/messages" ? "text-primary" : "text-muted-foreground"
               }`}
-              data-testid="mobile-nav-ranks"
+              data-testid="mobile-nav-messages"
             >
-              <Trophy className="h-5 w-5" />
-              <span className="text-xs font-medium">Ranks</span>
+              <Mail className="h-5 w-5" />
+              <span className="text-xs font-medium">Messages</span>
+            </Link>
+            <button
+              onClick={() => handleCommunityNavClick("members")}
+              className={`flex flex-col items-center justify-center gap-1 px-3 py-2 ${
+                activeTab === "members" ? "text-primary" : "text-muted-foreground"
+              }`}
+              data-testid="mobile-nav-members"
+            >
+              <Users className="h-5 w-5" />
+              <span className="text-xs font-medium">Members</span>
             </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className={`flex flex-col items-center justify-center gap-1 px-3 py-2 ${
-                    communityNavItemsMore.some(i => i.tab === activeTab && i.tab !== "ranks") ? "text-primary" : "text-muted-foreground"
-                  }`}
-                  data-testid="mobile-nav-more"
-                >
-                  <MoreHorizontal className="h-5 w-5" />
-                  <span className="text-xs font-medium">More</span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="mb-2">
-                {communityNavItemsMore.filter(i => i.tab !== "ranks").map((item) => (
-                  <DropdownMenuItem 
-                    key={item.tab} 
-                    onClick={() => handleCommunityNavClick(item.tab)}
-                    className={activeTab === item.tab ? "bg-muted" : ""}
-                    data-testid={`mobile-nav-more-${item.tab}`}
-                  >
-                    <item.icon className="h-4 w-4 mr-2" />
-                    {item.title}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
           </>
         ) : (
           <>
@@ -148,7 +118,7 @@ export function MobileNav() {
                   className={`flex flex-col items-center justify-center gap-1 px-3 py-2 ${
                     isActive ? "text-primary" : "text-muted-foreground"
                   }`}
-                  data-testid={`mobile-nav-${item.title.toLowerCase()}`}
+                  data-testid={`mobile-nav-${item.title.toLowerCase().replace(' ', '-')}`}
                 >
                   <item.icon className="h-5 w-5" />
                   <span className="text-xs font-medium">{item.title}</span>

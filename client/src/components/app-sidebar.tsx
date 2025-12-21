@@ -51,11 +51,8 @@ const globalNavItems = [
 
 const communityNavItems: { title: string; tab: CommunityTab; icon: typeof Home }[] = [
   { title: "Feed", tab: "feed", icon: Home },
-  { title: "Classroom", tab: "classroom", icon: BookOpen },
-  { title: "My Classes", tab: "my-classes", icon: BookOpen },
   { title: "Calendar", tab: "calendar", icon: Calendar },
-  { title: "Ranks", tab: "ranks", icon: Trophy },
-  { title: "About", tab: "about", icon: Info },
+  { title: "Members", tab: "members", icon: Users },
 ];
 
 const communityColors: Record<string, { color: string; textColor: string; shortName: string }> = {
@@ -152,30 +149,6 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="px-3 sidebar-scrollbar">
-        {/* Community Header (when community is selected) */}
-        {selectedCommunity && (
-          <SidebarGroup>
-            <div className="flex items-center gap-3 px-2 py-2 mb-2 bg-muted/50 rounded-lg">
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
-                  {selectedCommunity.name.charAt(0)}
-                </AvatarFallback>
-              </Avatar>
-              <span className="font-semibold text-sm flex-1 truncate">{selectedCommunity.name}</span>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-6 w-6"
-                onClick={clearCommunitySelection}
-                aria-label="Exit community"
-                data-testid="button-exit-community"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          </SidebarGroup>
-        )}
-
         {/* Navigation Section */}
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">

@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { queryClient } from "@/lib/queryClient";
 import type { Membership, Community } from "@shared/schema";
 
-export type CommunityTab = "feed" | "classroom" | "my-classes" | "calendar" | "ranks" | "about";
+export type CommunityTab = "feed" | "calendar" | "members";
 
 interface CommunityContextValue {
   selectedCommunityId: string | null;
