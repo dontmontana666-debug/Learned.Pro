@@ -338,13 +338,13 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
               </div>
             </CardHeader>
 
-            <CardFooter className="flex items-center justify-between gap-2 pt-0 border-t border-card-border">
-              <div className="flex items-center gap-1">
+            <CardFooter className="flex flex-wrap items-center justify-between gap-2 pt-0 border-t border-card-border">
+              <div className="flex items-center gap-1 flex-wrap min-w-0">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground"
+                  className="text-muted-foreground shrink-0"
                   onClick={() => setShowTitle(!showTitle)}
                   data-testid="button-toggle-title"
                 >
@@ -354,7 +354,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className={imageUrl || videoUrl || showMediaUpload ? "text-primary" : "text-muted-foreground"}
+                  className={`shrink-0 ${imageUrl || videoUrl || showMediaUpload ? "text-primary" : "text-muted-foreground"}`}
                   onClick={() => setShowMediaUpload(!showMediaUpload)}
                   data-testid="button-add-media"
                 >
@@ -364,7 +364,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className={linkUrl || showLinkInput ? "text-primary" : "text-muted-foreground"}
+                  className={`shrink-0 ${linkUrl || showLinkInput ? "text-primary" : "text-muted-foreground"}`}
                   onClick={() => setShowLinkInput(!showLinkInput)}
                   data-testid="button-add-link"
                 >
@@ -374,7 +374,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className={taggedUserIds.length > 0 ? "text-primary" : "text-muted-foreground"}
+                  className={`shrink-0 ${taggedUserIds.length > 0 ? "text-primary" : "text-muted-foreground"}`}
                   onClick={() => setShowTagModal(true)}
                   data-testid="button-tag-friends"
                 >
@@ -387,11 +387,11 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="gap-1.5 text-muted-foreground"
+                      className="gap-1 text-muted-foreground shrink-0"
                       data-testid="button-privacy-selector"
                     >
                       <PrivacyIcon className="h-4 w-4" />
-                      <span className="text-xs">{selectedPrivacy?.label}</span>
+                      <span className="text-xs hidden sm:inline">{selectedPrivacy?.label}</span>
                       <ChevronDown className="h-3 w-3" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -423,7 +423,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-xs text-muted-foreground"
+                    className="text-xs text-muted-foreground shrink-0"
                     onClick={() => setShowExcludeModal(true)}
                     data-testid="button-edit-excluded"
                   >
@@ -436,7 +436,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-xs text-primary"
+                    className="text-xs text-primary shrink-0"
                     onClick={() => setShowTagModal(true)}
                     data-testid="button-edit-tagged"
                   >
@@ -448,7 +448,7 @@ export function CreatePostForm({ onSubmit, isLoading, communityId }: CreatePostF
               <Button
                 type="submit"
                 disabled={!contentValue?.trim() || isLoading}
-                className="gap-2"
+                className="gap-2 shrink-0"
                 data-testid="button-submit-post"
               >
                 <Send className="h-4 w-4" />
