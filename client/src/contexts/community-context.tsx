@@ -1,7 +1,10 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { queryClient } from "@/lib/queryClient";
 import type { Membership, Community } from "@shared/schema";
+
+export type CommunityTab = "feed" | "classroom" | "my-classes" | "calendar" | "ranks" | "about";
 
 interface CommunityContextValue {
   selectedCommunityId: string | null;
@@ -10,6 +13,10 @@ interface CommunityContextValue {
   communities: Community[];
   selectedCommunity: Community | null;
   isLoading: boolean;
+  activeTab: CommunityTab;
+  setActiveTab: (tab: CommunityTab) => void;
+  navigateToCommunityTab: (communityId: string, tab: CommunityTab) => void;
+  clearCommunitySelection: () => void;
 }
 
 const CommunityContext = createContext<CommunityContextValue | undefined>(undefined);
@@ -18,6 +25,7 @@ const STORAGE_KEY = "learned_selected_community";
 const ALL_COMMUNITIES = "all";
 
 export function CommunityProvider({ children }: { children: React.ReactNode }) {
+  const [, setLocation] = useLocation();
   const [selectedCommunityId, setSelectedCommunityIdState] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -26,6 +34,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     }
     return null;
   });
+  const [activeTab, setActiveTab] = useState<CommunityTab>("feed");
   
   const hasInitialized = useRef(false);
 
@@ -57,11 +66,26 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     } else {
       localStorage.setItem(STORAGE_KEY, ALL_COMMUNITIES);
     }
+    setActiveTab("feed");
     queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
     queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
     queryClient.invalidateQueries({ queryKey: ["/api/discussions"] });
     queryClient.invalidateQueries({ queryKey: ["/api/members"] });
   }, []);
+
+  const navigateToCommunityTab = useCallback((communityId: string, tab: CommunityTab) => {
+    setSelectedCommunityIdState(communityId);
+    localStorage.setItem(STORAGE_KEY, communityId);
+    setActiveTab(tab);
+    setLocation(`/community/${communityId}?tab=${tab}`);
+  }, [setLocation]);
+
+  const clearCommunitySelection = useCallback(() => {
+    setSelectedCommunityIdState(null);
+    localStorage.setItem(STORAGE_KEY, ALL_COMMUNITIES);
+    setActiveTab("feed");
+    setLocation("/");
+  }, [setLocation]);
 
   const selectedCommunity = communities.find(c => c.id === selectedCommunityId) || null;
   const isLoading = membershipsLoading || communitiesLoading;
@@ -75,6 +99,10 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
         communities,
         selectedCommunity,
         isLoading,
+        activeTab,
+        setActiveTab,
+        navigateToCommunityTab,
+        clearCommunitySelection,
       }}
     >
       {children}

@@ -33,16 +33,29 @@ import {
   LogOut as LogOutIcon,
   Check,
   Compass,
+  Calendar,
+  Trophy,
+  Info,
+  X,
 } from "lucide-react";
 import learnedLogo from "@assets/IMG_4415_1766214261810.png";
 import { useToast } from "@/hooks/use-toast";
-import { useCommunity } from "@/contexts/community-context";
+import { useCommunity, type CommunityTab } from "@/contexts/community-context";
 
-const navItems = [
+const globalNavItems = [
   { title: "Feed", href: "/", icon: Home },
   { title: "My Classes", href: "/my-classes", icon: BookOpen },
   { title: "Discussions", href: "/discussions", icon: MessageSquare },
   { title: "Members", href: "/members", icon: Users },
+];
+
+const communityNavItems: { title: string; tab: CommunityTab; icon: typeof Home }[] = [
+  { title: "Feed", tab: "feed", icon: Home },
+  { title: "Classroom", tab: "classroom", icon: BookOpen },
+  { title: "My Classes", tab: "my-classes", icon: BookOpen },
+  { title: "Calendar", tab: "calendar", icon: Calendar },
+  { title: "Ranks", tab: "ranks", icon: Trophy },
+  { title: "About", tab: "about", icon: Info },
 ];
 
 const communityColors: Record<string, { color: string; textColor: string; shortName: string }> = {
@@ -67,11 +80,20 @@ export function AppSidebar() {
     setSelectedCommunityId, 
     memberships, 
     communities,
-    isLoading 
+    isLoading,
+    selectedCommunity,
+    activeTab,
+    navigateToCommunityTab,
+    clearCommunitySelection,
   } = useCommunity();
 
   const handleCreatePost = () => {
-    if (location !== "/") {
+    if (selectedCommunityId) {
+      navigateToCommunityTab(selectedCommunityId, "feed");
+      setTimeout(() => {
+        scrollToAndFocusCreatePost();
+      }, 100);
+    } else if (location !== "/") {
       setLocation("/");
       setTimeout(() => {
         scrollToAndFocusCreatePost();
@@ -95,6 +117,12 @@ export function AppSidebar() {
   const handleCommunityClick = (communityId: string) => {
     setSelectedCommunityId(communityId);
     setLocation(`/community/${communityId}`);
+  };
+
+  const handleCommunityNavClick = (tab: CommunityTab) => {
+    if (selectedCommunityId) {
+      navigateToCommunityTab(selectedCommunityId, tab);
+    }
   };
 
   const handleSettings = () => {
@@ -124,34 +152,80 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="px-3 sidebar-scrollbar">
+        {/* Community Header (when community is selected) */}
+        {selectedCommunity && (
+          <SidebarGroup>
+            <div className="flex items-center gap-3 px-2 py-2 mb-2 bg-muted/50 rounded-lg">
+              <Avatar className="h-8 w-8">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
+                  {selectedCommunity.name.charAt(0)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="font-semibold text-sm flex-1 truncate">{selectedCommunity.name}</span>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6"
+                onClick={clearCommunitySelection}
+                aria-label="Exit community"
+                data-testid="button-exit-community"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </SidebarGroup>
+        )}
+
         {/* Navigation Section */}
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
-            Navigation
+            {selectedCommunity ? "Community" : "Navigation"}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => {
-                const isActive = location === item.href || 
-                  (item.href !== "/" && location.startsWith(item.href + "/"));
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      className={`w-full justify-start gap-3 px-3 py-2 rounded-lg transition-colors ${
-                        isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "text-sidebar-foreground"
-                      }`}
-                    >
-                      <Link href={item.href} data-testid={`nav-${item.title.toLowerCase()}`}>
+              {selectedCommunity ? (
+                communityNavItems.map((item) => {
+                  const isActive = activeTab === item.tab;
+                  return (
+                    <SidebarMenuItem key={item.tab}>
+                      <SidebarMenuButton
+                        className={`w-full justify-start gap-3 px-3 py-2 rounded-lg transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-primary text-primary-foreground"
+                            : "text-sidebar-foreground"
+                        }`}
+                        onClick={() => handleCommunityNavClick(item.tab)}
+                        data-testid={`nav-${item.tab}`}
+                      >
                         <item.icon className="h-4 w-4" />
                         <span className="font-medium text-sm">{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })
+              ) : (
+                globalNavItems.map((item) => {
+                  const isActive = location === item.href || 
+                    (item.href !== "/" && location.startsWith(item.href + "/"));
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        className={`w-full justify-start gap-3 px-3 py-2 rounded-lg transition-colors ${
+                          isActive
+                            ? "bg-primary text-primary-foreground"
+                            : "text-sidebar-foreground"
+                        }`}
+                      >
+                        <Link href={item.href} data-testid={`nav-${item.title.toLowerCase()}`}>
+                          <item.icon className="h-4 w-4" />
+                          <span className="font-medium text-sm">{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
