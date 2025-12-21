@@ -4,7 +4,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+} from "@/components/ui/drawer";
+import { Heart, MessageCircle, Share2, Bookmark, Link as LinkIcon, Check, MessageSquare } from "lucide-react";
+import { SiWhatsapp, SiTelegram, SiViber } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { VideoPlayer, isEmbedVideo } from "@/components/VideoPlayer";
@@ -46,6 +54,8 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
   const [optimisticLiked, setOptimisticLiked] = useState(isLiked);
   const [optimisticLikesCount, setOptimisticLikesCount] = useState(post.likesCount || 0);
   const [optimisticBookmarked, setOptimisticBookmarked] = useState(isBookmarked);
+  const [shareDrawerOpen, setShareDrawerOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const likeMutation = useMutation({
     mutationFn: async () => {
@@ -132,16 +142,22 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
     }
   };
 
-  const handleShare = async (e: React.MouseEvent) => {
+  const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    setShareDrawerOpen(true);
+  };
+
+  const copyPermalink = async () => {
     const postUrl = `${window.location.origin}/posts/${post.id}`;
     try {
       await navigator.clipboard.writeText(postUrl);
+      setCopied(true);
       toast({
         title: "Link copied!",
         description: "Link copied to clipboard!",
       });
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       toast({
         title: "Error",
@@ -150,6 +166,9 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
       });
     }
   };
+
+  const getPostUrl = () => `${window.location.origin}/posts/${post.id}`;
+  const getShareText = () => post.title || post.content?.slice(0, 100) || "";
 
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
@@ -341,6 +360,87 @@ export function PostCard({ post, author, isLiked = false, isBookmarked = false, 
           </div>
         </div>
       </div>
+
+      <Drawer open={shareDrawerOpen} onOpenChange={setShareDrawerOpen}>
+        <DrawerContent className="max-h-[85vh]">
+          <div className="mx-auto w-full max-w-md">
+            <DrawerHeader className="text-left">
+              <DrawerTitle>Share to</DrawerTitle>
+              <DrawerDescription>Choose how you want to share this post</DrawerDescription>
+            </DrawerHeader>
+            <div className="px-4 pb-6">
+              <div className="flex gap-6 overflow-x-auto py-4 scrollbar-hide">
+                <button
+                  onClick={copyPermalink}
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-copy-link"
+                >
+                  <div className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors ${copied ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                    {copied ? <Check className="h-6 w-6" /> : <LinkIcon className="h-6 w-6" />}
+                  </div>
+                  <span className="text-xs text-center">{copied ? "Copied!" : "Copy link"}</span>
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(getShareText() + ' ' + getPostUrl())}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-whatsapp"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#25D366] flex items-center justify-center">
+                    <SiWhatsapp className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">WhatsApp</span>
+                </a>
+                <a
+                  href={`https://t.me/share/url?url=${encodeURIComponent(getPostUrl())}&text=${encodeURIComponent(getShareText())}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-telegram"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#0088cc] flex items-center justify-center">
+                    <SiTelegram className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">Telegram</span>
+                </a>
+                <button
+                  onClick={() => {
+                    const viberUrl = `viber://share?text=${encodeURIComponent(getShareText() + ' ' + getPostUrl())}`;
+                    window.location.href = viberUrl;
+                    setTimeout(() => {
+                      if (document.hidden === false) {
+                        toast({
+                          title: "Viber not found",
+                          description: "Viber app is not installed on this device",
+                          variant: "destructive",
+                        });
+                      }
+                    }, 500);
+                  }}
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-viber"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#7360F2] flex items-center justify-center">
+                    <SiViber className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">Viber</span>
+                </button>
+                <a
+                  href={`sms:?body=${encodeURIComponent(getShareText() + ' ' + getPostUrl())}`}
+                  className="flex flex-col items-center gap-2 min-w-[64px]"
+                  data-testid="button-share-sms"
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#FF6B35] flex items-center justify-center">
+                    <MessageSquare className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-xs text-center">Messages</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
     </article>
   );
 }
