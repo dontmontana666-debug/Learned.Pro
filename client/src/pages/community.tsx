@@ -45,8 +45,11 @@ export default function CommunityPage() {
   const getTabValue = (): string => {
     switch (activeTab) {
       case "feed": return "community";
+      case "classrooms": return "classrooms";
       case "calendar": return "calendar";
       case "members": return "members";
+      case "rank": return "rank";
+      case "about": return "about";
       default: return "community";
     }
   };
@@ -54,8 +57,11 @@ export default function CommunityPage() {
   const handleTabChange = (value: string) => {
     const tabMap: Record<string, CommunityTab> = {
       "community": "feed",
+      "classrooms": "classrooms",
       "calendar": "calendar",
       "members": "members",
+      "rank": "rank",
+      "about": "about",
     };
     setActiveTab(tabMap[value] || "feed");
   };

@@ -51,8 +51,11 @@ const globalNavItems = [
 
 const communityNavItems: { title: string; tab: CommunityTab; icon: typeof Home }[] = [
   { title: "Feed", tab: "feed", icon: Home },
+  { title: "Classrooms", tab: "classrooms", icon: BookOpen },
   { title: "Calendar", tab: "calendar", icon: Calendar },
   { title: "Members", tab: "members", icon: Users },
+  { title: "Rank", tab: "rank", icon: Trophy },
+  { title: "About", tab: "about", icon: Info },
 ];
 
 const communityColors: Record<string, { color: string; textColor: string; shortName: string }> = {
