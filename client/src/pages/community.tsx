@@ -15,7 +15,7 @@ import { JoinCommunityModal } from "@/components/join-community-modal";
 import { 
   Users, MessageCircle, Calendar, 
   Lock, Search, ChevronLeft, ChevronRight,
-  DollarSign, UserPlus, Mail
+  DollarSign, UserPlus, Mail, Globe, BookOpen
 } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from "date-fns";
 import type { 
@@ -248,17 +248,26 @@ export default function CommunityPage() {
 
       <Tabs value={getTabValue()} onValueChange={handleTabChange} className="w-full">
         <div className="overflow-x-auto -mx-4 px-4 sm:-mx-6 sm:px-6">
-          <TabsList className="w-max min-w-full justify-start gap-1 bg-transparent border-b rounded-none">
-            <TabsTrigger value="community" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-community">
+          <TabsList className="w-max min-w-full justify-start gap-0.5 bg-transparent border-b rounded-none">
+            <TabsTrigger value="community" className="text-xs sm:text-sm px-2 sm:px-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-community">
               Feed
             </TabsTrigger>
             {isMember && (
               <>
-                <TabsTrigger value="calendar" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-calendar">
+                <TabsTrigger value="classrooms" className="text-xs sm:text-sm px-2 sm:px-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-classrooms">
+                  Classrooms
+                </TabsTrigger>
+                <TabsTrigger value="calendar" className="text-xs sm:text-sm px-2 sm:px-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-calendar">
                   Calendar
                 </TabsTrigger>
-                <TabsTrigger value="members" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-members">
+                <TabsTrigger value="members" className="text-xs sm:text-sm px-2 sm:px-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-members">
                   Members
+                </TabsTrigger>
+                <TabsTrigger value="rank" className="text-xs sm:text-sm px-2 sm:px-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-rank">
+                  Rank
+                </TabsTrigger>
+                <TabsTrigger value="about" className="text-xs sm:text-sm px-2 sm:px-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-about">
+                  About
                 </TabsTrigger>
               </>
             )}
@@ -478,6 +487,205 @@ export default function CommunityPage() {
                 ))
               )}
             </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="classrooms" className="mt-4">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-lg font-semibold">Community Classrooms</h2>
+              <Button variant="outline" size="sm" data-testid="button-explore-courses">
+                <BookOpen className="h-4 w-4 mr-2" /> Explore Courses
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <Card className="overflow-hidden">
+                <div className="h-32 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                  <BookOpen className="h-12 w-12 text-primary/50" />
+                </div>
+                <CardContent className="p-4">
+                  <h3 className="font-semibold mb-1">Web Development Basics</h3>
+                  <p className="text-sm text-muted-foreground mb-2">Learn HTML, CSS, and JavaScript fundamentals</p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Badge variant="secondary">Beginner</Badge>
+                    <span>12 lessons</span>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="overflow-hidden">
+                <div className="h-32 bg-gradient-to-br from-blue-500/20 to-blue-500/5 flex items-center justify-center">
+                  <BookOpen className="h-12 w-12 text-blue-500/50" />
+                </div>
+                <CardContent className="p-4">
+                  <h3 className="font-semibold mb-1">React for Beginners</h3>
+                  <p className="text-sm text-muted-foreground mb-2">Build modern UIs with React</p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Badge variant="secondary">Intermediate</Badge>
+                    <span>18 lessons</span>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="overflow-hidden">
+                <div className="h-32 bg-gradient-to-br from-green-500/20 to-green-500/5 flex items-center justify-center">
+                  <BookOpen className="h-12 w-12 text-green-500/50" />
+                </div>
+                <CardContent className="p-4">
+                  <h3 className="font-semibold mb-1">Node.js Backend Development</h3>
+                  <p className="text-sm text-muted-foreground mb-2">Server-side JavaScript with Express</p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Badge variant="secondary">Intermediate</Badge>
+                    <span>15 lessons</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="rank" className="mt-4">
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Community Leaderboard</h2>
+            
+            <Card>
+              <CardContent className="p-0">
+                <div className="divide-y divide-border">
+                  {[
+                    { rank: 1, name: "Kasun Perera", points: 2850, level: 9 },
+                    { rank: 2, name: "Nimali Silva", points: 2340, level: 8 },
+                    { rank: 3, name: "Amal Fernando", points: 1890, level: 7 },
+                    { rank: 4, name: "Sanduni Jayawardena", points: 1560, level: 6 },
+                    { rank: 5, name: "Ruwan Kumara", points: 1230, level: 5 },
+                  ].map((member) => (
+                    <div key={member.rank} className="flex items-center gap-4 p-4">
+                      <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold text-sm ${
+                        member.rank === 1 ? "bg-yellow-500 text-white" :
+                        member.rank === 2 ? "bg-gray-400 text-white" :
+                        member.rank === 3 ? "bg-amber-600 text-white" :
+                        "bg-muted text-muted-foreground"
+                      }`}>
+                        {member.rank}
+                      </div>
+                      <Avatar className="h-10 w-10">
+                        <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{member.name}</p>
+                        <p className="text-xs text-muted-foreground">Level {member.level}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-primary">{member.points.toLocaleString()}</p>
+                        <p className="text-xs text-muted-foreground">points</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader className="pb-2">
+                <h3 className="font-semibold">How to Earn Points</h3>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span>Create a post</span>
+                  <Badge variant="secondary">+10 pts</Badge>
+                </div>
+                <div className="flex justify-between">
+                  <span>Comment on a post</span>
+                  <Badge variant="secondary">+5 pts</Badge>
+                </div>
+                <div className="flex justify-between">
+                  <span>Complete a course</span>
+                  <Badge variant="secondary">+50 pts</Badge>
+                </div>
+                <div className="flex justify-between">
+                  <span>Attend an event</span>
+                  <Badge variant="secondary">+20 pts</Badge>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="about" className="mt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <h3 className="font-semibold">About This Community</h3>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-muted-foreground">{displayCommunity.description}</p>
+                
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <Users className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <p className="font-medium">{displayCommunity.memberCount?.toLocaleString()} Members</p>
+                      <p className="text-xs text-muted-foreground">{displayCommunity.onlineCount || 0} online now</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <Calendar className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <p className="font-medium">Created</p>
+                      <p className="text-xs text-muted-foreground">2024</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <Globe className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <p className="font-medium">Access</p>
+                      <p className="text-xs text-muted-foreground capitalize">{displayCommunity.accessType || "Free"}</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <h3 className="font-semibold">Community Admins</h3>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {[
+                  { name: "Kasun Perera", role: "Founder", bio: "Full-stack developer & educator" },
+                ].map((admin, idx) => (
+                  <div key={idx} className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10">
+                      <AvatarFallback>{admin.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium">{admin.name}</p>
+                      <p className="text-xs text-muted-foreground">{admin.role}</p>
+                    </div>
+                    <Button variant="outline" size="sm">
+                      <Mail className="h-4 w-4 mr-1" /> Contact
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+            
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <h3 className="font-semibold">Community Rules</h3>
+              </CardHeader>
+              <CardContent>
+                <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
+                  <li>Be respectful and supportive of fellow learners</li>
+                  <li>No spam or self-promotion without permission</li>
+                  <li>Share knowledge and help others when you can</li>
+                  <li>Keep discussions on-topic and constructive</li>
+                  <li>Report any inappropriate content to admins</li>
+                </ol>
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
 
