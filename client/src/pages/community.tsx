@@ -189,7 +189,7 @@ export default function CommunityPage() {
     };
 
     return (
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="max-w-2xl mx-auto space-y-6 px-4">
         <div className="flex items-center gap-4">
           <Avatar className="h-16 w-16">
             <AvatarImage src={displayCommunity.icon || undefined} />
@@ -250,7 +250,7 @@ export default function CommunityPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
+    <div className="max-w-6xl mx-auto space-y-4 px-4">
       <div className="flex items-center gap-4 mb-4">
         <Avatar className="h-12 w-12">
           <AvatarImage src={displayCommunity.icon || undefined} />
@@ -264,7 +264,7 @@ export default function CommunityPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="w-full justify-start gap-1 bg-transparent border-b rounded-none px-0">
+        <TabsList className="w-full justify-start gap-1 bg-transparent border-b rounded-none overflow-x-auto">
           <TabsTrigger value="community" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-community">
             Community
           </TabsTrigger>
