@@ -264,23 +264,23 @@ export default function CommunityPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="w-full justify-start gap-1 bg-transparent border-b rounded-none overflow-x-auto">
-          <TabsTrigger value="community" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-community">
+        <TabsList className="w-full justify-between bg-transparent border-b rounded-none h-auto flex-wrap">
+          <TabsTrigger value="community" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-community">
             Community
           </TabsTrigger>
-          <TabsTrigger value="classroom" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-classroom">
+          <TabsTrigger value="classroom" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-classroom">
             Classroom
           </TabsTrigger>
-          <TabsTrigger value="calendar" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-calendar">
+          <TabsTrigger value="calendar" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-calendar">
             Calendar
           </TabsTrigger>
-          <TabsTrigger value="members" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-members">
+          <TabsTrigger value="members" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-members">
             Members
           </TabsTrigger>
-          <TabsTrigger value="leaderboards" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-leaderboards">
-            Leaderboards
+          <TabsTrigger value="leaderboards" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-leaderboards">
+            Ranks
           </TabsTrigger>
-          <TabsTrigger value="about" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-about">
+          <TabsTrigger value="about" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none" data-testid="tab-about">
             About
           </TabsTrigger>
         </TabsList>
