@@ -79,7 +79,11 @@ export default function MemberProfile() {
     queryKey: ["/api/communities", communityId, "levels"],
     queryFn: async () => {
       const res = await fetch(`/api/communities/${communityId}/levels`);
-      return res.json();
+      if (!res.ok) {
+        return [];
+      }
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
     },
     enabled: !!communityId,
   });
@@ -919,15 +923,19 @@ export default function MemberProfile() {
                           <BookOpen className="h-10 w-10 text-muted-foreground/50" />
                         </div>
                       )}
-                      {classItem.isFree ? (
+                      {classItem.accessType === "open" ? (
                         <Badge className="absolute top-2 right-2 bg-brand-teal text-white border-0">
-                          Free
+                          Open
                         </Badge>
-                      ) : (
-                        <Badge className="absolute top-2 right-2 bg-accent text-accent-foreground border-0">
-                          Rs. {classItem.price?.toLocaleString()}
+                      ) : classItem.accessType === "private" ? (
+                        <Badge className="absolute top-2 right-2 bg-amber-500 text-white border-0">
+                          Private
                         </Badge>
-                      )}
+                      ) : classItem.accessType === "level_locked" ? (
+                        <Badge className="absolute top-2 right-2 bg-purple-500 text-white border-0">
+                          Level {classItem.requiredLevel}+
+                        </Badge>
+                      ) : null}
                     </div>
                     <CardContent className="pt-4">
                       {classItem.category && (
