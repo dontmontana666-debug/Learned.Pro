@@ -2,8 +2,10 @@ import {
   type User, type InsertUser,
   type Community, type InsertCommunity,
   type Post, type InsertPost,
+  type Classroom, type InsertClassroom,
   type Class, type InsertClass,
   type ClassModule, type InsertClassModule,
+  type Lesson, type InsertLesson,
   type ClassAccessRequest, type InsertClassAccessRequest,
   type Discussion, type InsertDiscussion,
   type Comment, type InsertComment,
@@ -48,16 +50,37 @@ export interface IStorage {
   updatePostLikes(id: string, increment: number): Promise<Post | undefined>;
   updatePostComments(id: string, increment: number): Promise<Post | undefined>;
   
-  // Classes
+  // Classrooms
+  getClassroom(id: string): Promise<Classroom | undefined>;
+  getClassroomsByCommunity(communityId: string): Promise<Classroom[]>;
+  createClassroom(classroom: InsertClassroom): Promise<Classroom>;
+  updateClassroom(id: string, updates: Partial<InsertClassroom>): Promise<Classroom | undefined>;
+  deleteClassroom(id: string): Promise<boolean>;
+  
+  // Courses (Classes)
   getClass(id: string): Promise<Class | undefined>;
+  getClassesByClassroom(classroomId: string): Promise<Class[]>;
   getClassesByCommunity(communityId: string): Promise<Class[]>;
   getAllClasses(): Promise<Class[]>;
   createClass(classData: InsertClass): Promise<Class>;
+  updateClass(id: string, updates: Partial<InsertClass>): Promise<Class | undefined>;
+  deleteClass(id: string): Promise<boolean>;
   getClassCategoryStats(): Promise<{ category: string; count: number }[]>;
   
-  // Class Modules
+  // Course Modules
   getClassModules(classId: string): Promise<ClassModule[]>;
+  getClassModule(id: string): Promise<ClassModule | undefined>;
   createClassModule(module: InsertClassModule): Promise<ClassModule>;
+  updateClassModule(id: string, updates: Partial<InsertClassModule>): Promise<ClassModule | undefined>;
+  deleteClassModule(id: string): Promise<boolean>;
+  
+  // Lessons
+  getLessons(moduleId: string): Promise<Lesson[]>;
+  getLesson(id: string): Promise<Lesson | undefined>;
+  getLessonsByCourse(courseId: string): Promise<Lesson[]>;
+  createLesson(lesson: InsertLesson): Promise<Lesson>;
+  updateLesson(id: string, updates: Partial<InsertLesson>): Promise<Lesson | undefined>;
+  deleteLesson(id: string): Promise<boolean>;
   
   // Discussions
   getDiscussion(id: string): Promise<Discussion | undefined>;
@@ -176,8 +199,10 @@ export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private communities: Map<string, Community>;
   private posts: Map<string, Post>;
+  private classrooms: Map<string, Classroom>;
   private classes: Map<string, Class>;
   private classModules: Map<string, ClassModule>;
+  private lessonsMap: Map<string, Lesson>;
   private discussions: Map<string, Discussion>;
   private comments: Map<string, Comment>;
   private memberships: Map<string, Membership>;
@@ -203,8 +228,10 @@ export class MemStorage implements IStorage {
     this.users = new Map();
     this.communities = new Map();
     this.posts = new Map();
+    this.classrooms = new Map();
     this.classes = new Map();
     this.classModules = new Map();
+    this.lessonsMap = new Map();
     this.discussions = new Map();
     this.comments = new Map();
     this.memberships = new Map();
@@ -572,130 +599,325 @@ export class MemStorage implements IStorage {
     ];
     posts.forEach(p => this.posts.set(p.id, p));
 
+    // Seed classrooms
+    const classroomsData: Classroom[] = [
+      {
+        id: "classroom-1",
+        communityId: "community-1",
+        creatorId: "user-1",
+        title: "Web Development Bootcamp",
+        description: "Learn full-stack web development from scratch with industry-standard tools and practices.",
+        thumbnail: null,
+        coursesCount: 3,
+        order: 1,
+        createdAt: now,
+      },
+      {
+        id: "classroom-2",
+        communityId: "community-1",
+        creatorId: "user-1",
+        title: "Industry Certifications",
+        description: "Professional certification programs for Sri Lankan industries.",
+        thumbnail: null,
+        coursesCount: 2,
+        order: 2,
+        createdAt: now,
+      },
+      {
+        id: "classroom-3",
+        communityId: "community-2",
+        creatorId: "user-2",
+        title: "Programming Fundamentals",
+        description: "Master programming languages and build a freelance career.",
+        thumbnail: null,
+        coursesCount: 1,
+        order: 1,
+        createdAt: now,
+      },
+      {
+        id: "classroom-4",
+        communityId: "community-3",
+        creatorId: "user-5",
+        title: "Academic Preparation",
+        description: "Courses for O-Level and A-Level examination preparation.",
+        thumbnail: null,
+        coursesCount: 2,
+        order: 1,
+        createdAt: now,
+      },
+    ];
+    classroomsData.forEach(c => this.classrooms.set(c.id, c));
+
     // Seed classes - Open/Private/Level-locked access types
     const classes: Class[] = [
       {
         id: "course-1",
+        classroomId: "classroom-2",
         communityId: "community-1",
         creatorId: "user-1",
         title: "Ceylon Tea Certification & Quality Control",
         description: "Become a certified tea professional with comprehensive training in Ceylon tea grading, quality assessment, and export standards. Learn from industry experts and gain recognition from the Sri Lanka Tea Board.",
         thumbnail: null,
         category: "Agriculture & Export",
-        modulesCount: 28,
+        modulesCount: 2,
         enrolledCount: 342,
         skillLevel: "intermediate",
         language: "english",
         accessType: "level_locked",
         requiredLevel: 3,
+        createdAt: now,
       },
       {
         id: "course-2",
+        classroomId: "classroom-2",
         communityId: "community-1",
         creatorId: "user-2",
         title: "Gem Identification & Valuation Certification",
         description: "Master the art of gemstone identification, grading, and valuation. This comprehensive certification program covers sapphires, rubies, and other precious stones found in Sri Lanka's rich gem industry.",
         thumbnail: null,
         category: "Gems & Jewelry",
-        modulesCount: 36,
+        modulesCount: 2,
         enrolledCount: 187,
         skillLevel: "advanced",
         language: "english",
         accessType: "level_locked",
         requiredLevel: 7,
+        createdAt: now,
       },
       {
         id: "course-3",
+        classroomId: "classroom-1",
         communityId: "community-1",
         creatorId: "user-1",
         title: "Full-Stack Web Development Bootcamp",
         description: "Transform your career with comprehensive full-stack development training. Learn React, Node.js, PostgreSQL, and modern deployment practices to land high-paying remote jobs or freelance globally.",
         thumbnail: null,
         category: "IT & Software",
-        modulesCount: 48,
+        modulesCount: 3,
         enrolledCount: 1256,
         skillLevel: "beginner",
         language: "english",
         accessType: "open",
         requiredLevel: 0,
+        createdAt: now,
       },
       {
         id: "course-4",
+        classroomId: "classroom-3",
         communityId: "community-2",
         creatorId: "user-2",
         title: "Python Programming for Freelancers",
         description: "Build a successful freelance career with Python. Learn web scraping, automation, data analysis, and API development - skills in high demand on international freelance platforms.",
         thumbnail: null,
         category: "IT & Software",
-        modulesCount: 32,
+        modulesCount: 2,
         enrolledCount: 892,
         skillLevel: "beginner",
         language: "english",
         accessType: "open",
         requiredLevel: 0,
+        createdAt: now,
       },
       {
         id: "course-5",
+        classroomId: "classroom-1",
         communityId: "community-1",
         creatorId: "user-3",
         title: "Freelance Digital Marketing Mastery",
         description: "Master SEO, social media marketing, Google Ads, and content marketing. Build a portfolio and learn to acquire international clients from platforms like Upwork and Fiverr.",
         thumbnail: null,
         category: "Digital Marketing",
-        modulesCount: 24,
+        modulesCount: 2,
         enrolledCount: 678,
         skillLevel: "beginner",
         language: "english",
         accessType: "level_locked",
         requiredLevel: 5,
+        createdAt: now,
       },
       {
         id: "course-6",
+        classroomId: "classroom-1",
         communityId: "community-1",
         creatorId: "user-4",
         title: "Hotel Management Professional Diploma",
         description: "Prepare for a rewarding career in Sri Lanka's booming tourism industry. Learn hospitality management, guest relations, and operational excellence from industry veterans.",
         thumbnail: null,
         category: "Tourism & Hospitality",
-        modulesCount: 40,
+        modulesCount: 2,
         enrolledCount: 445,
         skillLevel: "intermediate",
         language: "english",
         accessType: "private",
         requiredLevel: 0,
+        createdAt: now,
       },
       {
         id: "course-7",
+        classroomId: "classroom-4",
         communityId: "community-3",
         creatorId: "user-5",
         title: "O-Level Mathematics Complete Course",
         description: "Comprehensive O-Level mathematics preparation covering algebra, geometry, statistics, and problem-solving. Perfect for students preparing for local and international examinations.",
         thumbnail: null,
         category: "Academic",
-        modulesCount: 56,
+        modulesCount: 2,
         enrolledCount: 4521,
         skillLevel: "beginner",
         language: "english",
         accessType: "open",
         requiredLevel: 0,
+        createdAt: now,
       },
       {
         id: "course-8",
+        classroomId: "classroom-4",
         communityId: "community-3",
         creatorId: "user-5",
         title: "Professional English for Global Work",
         description: "Course designed to enhance your business English skills for international remote work opportunities. Master professional communication, email writing, and presentation skills.",
         thumbnail: null,
         category: "Language",
-        modulesCount: 20,
+        modulesCount: 2,
         enrolledCount: 3892,
         skillLevel: "beginner",
         language: "english",
         accessType: "private",
         requiredLevel: 0,
+        createdAt: now,
       },
     ];
     classes.forEach(c => this.classes.set(c.id, c));
+
+    // Seed modules for course-3 (Full-Stack Web Development)
+    const modulesData: ClassModule[] = [
+      {
+        id: "module-1",
+        classId: "course-3",
+        title: "Introduction to Web Development",
+        description: "Learn the fundamentals of HTML, CSS, and how the web works.",
+        order: 1,
+        lessonsCount: 3,
+      },
+      {
+        id: "module-2",
+        classId: "course-3",
+        title: "JavaScript Fundamentals",
+        description: "Master JavaScript basics including variables, functions, and DOM manipulation.",
+        order: 2,
+        lessonsCount: 3,
+      },
+      {
+        id: "module-3",
+        classId: "course-3",
+        title: "React Development",
+        description: "Build modern UIs with React, components, and state management.",
+        order: 3,
+        lessonsCount: 2,
+      },
+    ];
+    modulesData.forEach(m => this.classModules.set(m.id, m));
+
+    // Seed lessons
+    const lessonsData: Lesson[] = [
+      {
+        id: "lesson-1",
+        moduleId: "module-1",
+        courseId: "course-3",
+        title: "What is Web Development?",
+        content: "Web development is the process of building and maintaining websites. In this lesson, we'll explore the different types of web development and what makes a great website.",
+        videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        videoType: "youtube",
+        duration: "12:30",
+        order: 1,
+        createdAt: now,
+      },
+      {
+        id: "lesson-2",
+        moduleId: "module-1",
+        courseId: "course-3",
+        title: "HTML Basics",
+        content: "HTML (HyperText Markup Language) is the foundation of every webpage. Learn about tags, elements, attributes, and document structure.",
+        videoUrl: "https://www.youtube.com/watch?v=UB1O30fR-EE",
+        videoType: "youtube",
+        duration: "18:45",
+        order: 2,
+        createdAt: now,
+      },
+      {
+        id: "lesson-3",
+        moduleId: "module-1",
+        courseId: "course-3",
+        title: "CSS Styling",
+        content: "CSS brings your HTML to life. Learn selectors, properties, the box model, and how to create beautiful layouts.",
+        videoUrl: "https://www.youtube.com/watch?v=1PnVor36_40",
+        videoType: "youtube",
+        duration: "22:15",
+        order: 3,
+        createdAt: now,
+      },
+      {
+        id: "lesson-4",
+        moduleId: "module-2",
+        courseId: "course-3",
+        title: "JavaScript Variables and Data Types",
+        content: "Learn about let, const, var, and the different data types in JavaScript including strings, numbers, booleans, arrays, and objects.",
+        videoUrl: "https://www.youtube.com/watch?v=W6NZfCO5SIk",
+        videoType: "youtube",
+        duration: "15:20",
+        order: 1,
+        createdAt: now,
+      },
+      {
+        id: "lesson-5",
+        moduleId: "module-2",
+        courseId: "course-3",
+        title: "Functions and Scope",
+        content: "Functions are reusable blocks of code. Learn about function declarations, expressions, arrow functions, and how scope works.",
+        videoUrl: null,
+        videoType: null,
+        duration: "20:00",
+        order: 2,
+        createdAt: now,
+      },
+      {
+        id: "lesson-6",
+        moduleId: "module-2",
+        courseId: "course-3",
+        title: "DOM Manipulation",
+        content: "The Document Object Model lets you interact with HTML elements using JavaScript. Learn to select, modify, and create elements dynamically.",
+        videoUrl: "https://vimeo.com/123456789",
+        videoType: "vimeo",
+        duration: "25:30",
+        order: 3,
+        createdAt: now,
+      },
+      {
+        id: "lesson-7",
+        moduleId: "module-3",
+        courseId: "course-3",
+        title: "Introduction to React",
+        content: "React is a JavaScript library for building user interfaces. Learn about components, JSX, and the React way of thinking.",
+        videoUrl: "https://www.youtube.com/watch?v=Ke90Tje7VS0",
+        videoType: "youtube",
+        duration: "30:00",
+        order: 1,
+        createdAt: now,
+      },
+      {
+        id: "lesson-8",
+        moduleId: "module-3",
+        courseId: "course-3",
+        title: "State and Props",
+        content: "State and props are the core concepts of React data flow. Learn how to pass data between components and manage application state.",
+        videoUrl: "https://www.youtube.com/watch?v=dpw9EHDh2bM",
+        videoType: "youtube",
+        duration: "28:15",
+        order: 2,
+        createdAt: now,
+      },
+    ];
+    lessonsData.forEach(l => this.lessonsMap.set(l.id, l));
 
     // Seed discussions
     const discussions: Discussion[] = [
@@ -1121,9 +1343,52 @@ export class MemStorage implements IStorage {
     return post;
   }
 
-  // Classes
+  // Classrooms
+  async getClassroom(id: string): Promise<Classroom | undefined> {
+    return this.classrooms.get(id);
+  }
+
+  async getClassroomsByCommunity(communityId: string): Promise<Classroom[]> {
+    return Array.from(this.classrooms.values())
+      .filter(c => c.communityId === communityId)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+  }
+
+  async createClassroom(insertClassroom: InsertClassroom): Promise<Classroom> {
+    const id = randomUUID();
+    const classroom: Classroom = {
+      id,
+      communityId: insertClassroom.communityId,
+      creatorId: insertClassroom.creatorId,
+      title: insertClassroom.title,
+      description: insertClassroom.description ?? null,
+      thumbnail: insertClassroom.thumbnail ?? null,
+      coursesCount: 0,
+      order: insertClassroom.order ?? 0,
+      createdAt: insertClassroom.createdAt,
+    };
+    this.classrooms.set(id, classroom);
+    return classroom;
+  }
+
+  async updateClassroom(id: string, updates: Partial<InsertClassroom>): Promise<Classroom | undefined> {
+    const classroom = this.classrooms.get(id);
+    if (!classroom) return undefined;
+    Object.assign(classroom, updates);
+    return classroom;
+  }
+
+  async deleteClassroom(id: string): Promise<boolean> {
+    return this.classrooms.delete(id);
+  }
+
+  // Courses (Classes)
   async getClass(id: string): Promise<Class | undefined> {
     return this.classes.get(id);
+  }
+
+  async getClassesByClassroom(classroomId: string): Promise<Class[]> {
+    return Array.from(this.classes.values()).filter(c => c.classroomId === classroomId);
   }
 
   async getClassesByCommunity(communityId: string): Promise<Class[]> {
@@ -1138,6 +1403,7 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const classData: Class = {
       id,
+      classroomId: insertClass.classroomId,
       communityId: insertClass.communityId,
       creatorId: insertClass.creatorId,
       title: insertClass.title,
@@ -1150,9 +1416,21 @@ export class MemStorage implements IStorage {
       language: insertClass.language ?? null,
       accessType: insertClass.accessType ?? "open",
       requiredLevel: insertClass.requiredLevel ?? 0,
+      createdAt: insertClass.createdAt ?? null,
     };
     this.classes.set(id, classData);
     return classData;
+  }
+
+  async updateClass(id: string, updates: Partial<InsertClass>): Promise<Class | undefined> {
+    const classData = this.classes.get(id);
+    if (!classData) return undefined;
+    Object.assign(classData, updates);
+    return classData;
+  }
+
+  async deleteClass(id: string): Promise<boolean> {
+    return this.classes.delete(id);
   }
 
   async getClassCategoryStats(): Promise<{ category: string; count: number }[]> {
@@ -1169,11 +1447,15 @@ export class MemStorage implements IStorage {
       .sort((a, b) => b.count - a.count);
   }
 
-  // Class Modules
+  // Course Modules
   async getClassModules(classId: string): Promise<ClassModule[]> {
     return Array.from(this.classModules.values())
       .filter(m => m.classId === classId)
       .sort((a, b) => a.order - b.order);
+  }
+
+  async getClassModule(id: string): Promise<ClassModule | undefined> {
+    return this.classModules.get(id);
   }
 
   async createClassModule(insertModule: InsertClassModule): Promise<ClassModule> {
@@ -1182,12 +1464,69 @@ export class MemStorage implements IStorage {
       id,
       classId: insertModule.classId,
       title: insertModule.title,
-      content: insertModule.content,
+      description: insertModule.description ?? null,
       order: insertModule.order,
-      duration: insertModule.duration ?? null,
+      lessonsCount: 0,
     };
     this.classModules.set(id, module);
     return module;
+  }
+
+  async updateClassModule(id: string, updates: Partial<InsertClassModule>): Promise<ClassModule | undefined> {
+    const module = this.classModules.get(id);
+    if (!module) return undefined;
+    Object.assign(module, updates);
+    return module;
+  }
+
+  async deleteClassModule(id: string): Promise<boolean> {
+    return this.classModules.delete(id);
+  }
+
+  // Lessons
+  async getLessons(moduleId: string): Promise<Lesson[]> {
+    return Array.from(this.lessonsMap.values())
+      .filter(l => l.moduleId === moduleId)
+      .sort((a, b) => a.order - b.order);
+  }
+
+  async getLesson(id: string): Promise<Lesson | undefined> {
+    return this.lessonsMap.get(id);
+  }
+
+  async getLessonsByCourse(courseId: string): Promise<Lesson[]> {
+    return Array.from(this.lessonsMap.values())
+      .filter(l => l.courseId === courseId)
+      .sort((a, b) => a.order - b.order);
+  }
+
+  async createLesson(insertLesson: InsertLesson): Promise<Lesson> {
+    const id = randomUUID();
+    const lesson: Lesson = {
+      id,
+      moduleId: insertLesson.moduleId,
+      courseId: insertLesson.courseId,
+      title: insertLesson.title,
+      content: insertLesson.content ?? null,
+      videoUrl: insertLesson.videoUrl ?? null,
+      videoType: insertLesson.videoType ?? null,
+      duration: insertLesson.duration ?? null,
+      order: insertLesson.order,
+      createdAt: insertLesson.createdAt ?? null,
+    };
+    this.lessonsMap.set(id, lesson);
+    return lesson;
+  }
+
+  async updateLesson(id: string, updates: Partial<InsertLesson>): Promise<Lesson | undefined> {
+    const lesson = this.lessonsMap.get(id);
+    if (!lesson) return undefined;
+    Object.assign(lesson, updates);
+    return lesson;
+  }
+
+  async deleteLesson(id: string): Promise<boolean> {
+    return this.lessonsMap.delete(id);
   }
 
   // Discussions

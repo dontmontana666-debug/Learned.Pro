@@ -254,9 +254,232 @@ export async function registerRoutes(
       // Enrollment will be gated by membership check on the enroll endpoint
       const creator = await storage.getUser(classData.creatorId);
       const modules = await storage.getClassModules(classData.id);
-      res.json({ ...classData, creator, modules });
+      
+      // Get lessons for each module
+      const modulesWithLessons = await Promise.all(
+        modules.map(async (module) => {
+          const lessons = await storage.getLessons(module.id);
+          return { ...module, lessons };
+        })
+      );
+      
+      res.json({ ...classData, creator, modules: modulesWithLessons });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch course" });
+    }
+  });
+
+  // Classrooms endpoints
+  app.get("/api/classrooms", async (req, res) => {
+    try {
+      const communityId = req.query.communityId as string;
+      if (!communityId) {
+        return res.status(400).json({ error: "communityId is required" });
+      }
+      
+      const classrooms = await storage.getClassroomsByCommunity(communityId);
+      
+      // Get courses for each classroom
+      const classroomsWithCourses = await Promise.all(
+        classrooms.map(async (classroom) => {
+          const courses = await storage.getClassesByClassroom(classroom.id);
+          return { ...classroom, courses };
+        })
+      );
+      
+      res.json(classroomsWithCourses);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch classrooms" });
+    }
+  });
+
+  app.get("/api/classrooms/:id", async (req, res) => {
+    try {
+      const classroom = await storage.getClassroom(req.params.id);
+      if (!classroom) {
+        return res.status(404).json({ error: "Classroom not found" });
+      }
+      
+      const courses = await storage.getClassesByClassroom(classroom.id);
+      const creator = await storage.getUser(classroom.creatorId);
+      
+      res.json({ ...classroom, courses, creator });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch classroom" });
+    }
+  });
+
+  app.post("/api/classrooms", async (req, res) => {
+    try {
+      const { communityId, creatorId, title, description } = req.body;
+      
+      // Check if user is admin of the community
+      const isAdmin = await isCommunityAdmin(creatorId, communityId);
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Only admins can create classrooms" });
+      }
+      
+      const classroom = await storage.createClassroom({
+        communityId,
+        creatorId,
+        title,
+        description,
+        createdAt: new Date().toISOString(),
+      });
+      
+      res.status(201).json(classroom);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid classroom data" });
+    }
+  });
+
+  app.patch("/api/classrooms/:id", async (req, res) => {
+    try {
+      const classroom = await storage.getClassroom(req.params.id);
+      if (!classroom) {
+        return res.status(404).json({ error: "Classroom not found" });
+      }
+      
+      const updatedClassroom = await storage.updateClassroom(req.params.id, req.body);
+      res.json(updatedClassroom);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update classroom" });
+    }
+  });
+
+  app.delete("/api/classrooms/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteClassroom(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Classroom not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete classroom" });
+    }
+  });
+
+  // Modules endpoints
+  app.get("/api/modules/:id", async (req, res) => {
+    try {
+      const module = await storage.getClassModule(req.params.id);
+      if (!module) {
+        return res.status(404).json({ error: "Module not found" });
+      }
+      
+      const lessons = await storage.getLessons(module.id);
+      res.json({ ...module, lessons });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch module" });
+    }
+  });
+
+  app.post("/api/modules", async (req, res) => {
+    try {
+      const { classId, title, description, order } = req.body;
+      
+      const module = await storage.createClassModule({
+        classId,
+        title,
+        description,
+        order: order || 1,
+      });
+      
+      res.status(201).json(module);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid module data" });
+    }
+  });
+
+  app.patch("/api/modules/:id", async (req, res) => {
+    try {
+      const updatedModule = await storage.updateClassModule(req.params.id, req.body);
+      if (!updatedModule) {
+        return res.status(404).json({ error: "Module not found" });
+      }
+      res.json(updatedModule);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update module" });
+    }
+  });
+
+  app.delete("/api/modules/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteClassModule(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Module not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete module" });
+    }
+  });
+
+  // Lessons endpoints
+  app.get("/api/lessons/:id", async (req, res) => {
+    try {
+      const lesson = await storage.getLesson(req.params.id);
+      if (!lesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+      res.json(lesson);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch lesson" });
+    }
+  });
+
+  app.get("/api/courses/:courseId/lessons", async (req, res) => {
+    try {
+      const lessons = await storage.getLessonsByCourse(req.params.courseId);
+      res.json(lessons);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch lessons" });
+    }
+  });
+
+  app.post("/api/lessons", async (req, res) => {
+    try {
+      const { moduleId, courseId, title, content, videoUrl, videoType, duration, order } = req.body;
+      
+      const lesson = await storage.createLesson({
+        moduleId,
+        courseId,
+        title,
+        content,
+        videoUrl,
+        videoType,
+        duration,
+        order: order || 1,
+        createdAt: new Date().toISOString(),
+      });
+      
+      res.status(201).json(lesson);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid lesson data" });
+    }
+  });
+
+  app.patch("/api/lessons/:id", async (req, res) => {
+    try {
+      const updatedLesson = await storage.updateLesson(req.params.id, req.body);
+      if (!updatedLesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+      res.json(updatedLesson);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update lesson" });
+    }
+  });
+
+  app.delete("/api/lessons/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteLesson(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete lesson" });
     }
   });
 

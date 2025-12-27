@@ -91,9 +91,27 @@ export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likes
 export type InsertPost = z.infer<typeof insertPostSchema>;
 export type Post = typeof posts.$inferSelect;
 
-// Classes table
+// Classrooms table (container for courses within a community)
+export const classrooms = pgTable("classrooms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull(),
+  creatorId: varchar("creator_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  thumbnail: text("thumbnail"),
+  coursesCount: integer("courses_count").default(0),
+  order: integer("order").default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertClassroomSchema = createInsertSchema(classrooms).omit({ id: true, coursesCount: true });
+export type InsertClassroom = z.infer<typeof insertClassroomSchema>;
+export type Classroom = typeof classrooms.$inferSelect;
+
+// Courses table (now belongs to a classroom)
 export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  classroomId: varchar("classroom_id").notNull(),
   communityId: varchar("community_id").notNull(),
   creatorId: varchar("creator_id").notNull(),
   title: text("title").notNull(),
@@ -105,7 +123,8 @@ export const courses = pgTable("courses", {
   skillLevel: text("skill_level").default("beginner"),
   language: text("language").default("english"),
   accessType: text("access_type").default("open"), // open, private, level_locked
-  requiredLevel: integer("required_level").default(0), // only used when accessType is level_locked
+  requiredLevel: integer("required_level").default(0),
+  createdAt: text("created_at"),
 });
 
 export const insertClassSchema = createInsertSchema(courses).omit({ id: true, modulesCount: true, enrolledCount: true });
@@ -127,19 +146,37 @@ export const insertClassAccessRequestSchema = createInsertSchema(classAccessRequ
 export type InsertClassAccessRequest = z.infer<typeof insertClassAccessRequestSchema>;
 export type ClassAccessRequest = typeof classAccessRequests.$inferSelect;
 
-// Class modules table
+// Course modules table
 export const classModules = pgTable("course_modules", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   classId: varchar("course_id").notNull(),
   title: text("title").notNull(),
-  content: text("content").notNull(),
+  description: text("description"),
   order: integer("order").notNull(),
-  duration: text("duration"),
+  lessonsCount: integer("lessons_count").default(0),
 });
 
-export const insertClassModuleSchema = createInsertSchema(classModules).omit({ id: true });
+export const insertClassModuleSchema = createInsertSchema(classModules).omit({ id: true, lessonsCount: true });
 export type InsertClassModule = z.infer<typeof insertClassModuleSchema>;
 export type ClassModule = typeof classModules.$inferSelect;
+
+// Lessons table (inside modules, with video support)
+export const lessons = pgTable("lessons", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  moduleId: varchar("module_id").notNull(),
+  courseId: varchar("course_id").notNull(),
+  title: text("title").notNull(),
+  content: text("content"),
+  videoUrl: text("video_url"),
+  videoType: text("video_type"), // youtube, vimeo, upload
+  duration: text("duration"),
+  order: integer("order").notNull(),
+  createdAt: text("created_at"),
+});
+
+export const insertLessonSchema = createInsertSchema(lessons).omit({ id: true });
+export type InsertLesson = z.infer<typeof insertLessonSchema>;
+export type Lesson = typeof lessons.$inferSelect;
 
 // Discussions table (forum threads)
 export const discussions = pgTable("discussions", {
