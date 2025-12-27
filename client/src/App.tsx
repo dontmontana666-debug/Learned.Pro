@@ -30,6 +30,7 @@ import MessagesUser from "@/pages/messages-user";
 import CommunityPage from "@/pages/community";
 import Discover from "@/pages/discover";
 import Notifications from "@/pages/notifications";
+import LessonPage from "@/pages/lesson";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -44,6 +45,8 @@ function Router() {
       <Route path="/classes/create" component={CreateClass} />
       <Route path="/explore-classes" component={ExploreClasses} />
       <Route path="/classes/:id" component={ClassDetail} />
+      <Route path="/course/:id" component={ClassDetail} />
+      <Route path="/lesson/:id" component={LessonPage} />
       <Route path="/discussions" component={Discussions} />
       <Route path="/discussions/:id" component={DiscussionDetail} />
       <Route path="/members" component={Members} />

@@ -19,8 +19,12 @@ import {
 } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from "date-fns";
 import type { 
-  Community, Post, User, CommunityEvent, PostCategory
+  Community, Post, User, CommunityEvent, PostCategory, Classroom, Class
 } from "@shared/schema";
+
+interface ClassroomWithCourses extends Classroom {
+  courses: Class[];
+}
 
 interface PostWithAuthor extends Post {
   author: User;
@@ -107,6 +111,16 @@ export default function CommunityPage() {
     queryKey: ["/api/members", communityId],
     queryFn: async () => {
       const res = await fetch(`/api/members?communityId=${communityId}`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!communityId && isMember,
+  });
+
+  const { data: classrooms = [], isLoading: classroomsLoading } = useQuery<ClassroomWithCourses[]>({
+    queryKey: ["/api/classrooms", communityId],
+    queryFn: async () => {
+      const res = await fetch(`/api/classrooms?communityId=${communityId}`);
       if (!res.ok) return [];
       return res.json();
     },
@@ -491,57 +505,95 @@ export default function CommunityPage() {
         </TabsContent>
 
         <TabsContent value="classrooms" className="mt-4">
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-lg font-semibold">Community Classrooms</h2>
-              <Button variant="outline" size="sm" data-testid="button-explore-courses">
-                <BookOpen className="h-4 w-4 mr-2" /> Explore Courses
-              </Button>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <Card className="overflow-hidden">
-                <div className="h-32 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-                  <BookOpen className="h-12 w-12 text-primary/50" />
-                </div>
-                <CardContent className="p-4">
-                  <h3 className="font-semibold mb-1">Web Development Basics</h3>
-                  <p className="text-sm text-muted-foreground mb-2">Learn HTML, CSS, and JavaScript fundamentals</p>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Badge variant="secondary">Beginner</Badge>
-                    <span>12 lessons</span>
-                  </div>
-                </CardContent>
+            {classroomsLoading ? (
+              <div className="space-y-4">
+                {[1, 2].map((i) => (
+                  <Card key={i} className="p-4">
+                    <Skeleton className="h-6 w-48 mb-4" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {[1, 2, 3].map((j) => (
+                        <Skeleton key={j} className="h-48 w-full" />
+                      ))}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : classrooms.length === 0 ? (
+              <Card className="p-8 text-center">
+                <BookOpen className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                <h3 className="font-semibold mb-2">No classrooms yet</h3>
+                <p className="text-sm text-muted-foreground">
+                  This community hasn't created any classrooms yet.
+                </p>
               </Card>
-              
-              <Card className="overflow-hidden">
-                <div className="h-32 bg-gradient-to-br from-blue-500/20 to-blue-500/5 flex items-center justify-center">
-                  <BookOpen className="h-12 w-12 text-blue-500/50" />
-                </div>
-                <CardContent className="p-4">
-                  <h3 className="font-semibold mb-1">React for Beginners</h3>
-                  <p className="text-sm text-muted-foreground mb-2">Build modern UIs with React</p>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Badge variant="secondary">Intermediate</Badge>
-                    <span>18 lessons</span>
+            ) : (
+              <div className="space-y-6">
+                {classrooms.map((classroom) => (
+                  <div key={classroom.id} className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-semibold" data-testid={`text-classroom-title-${classroom.id}`}>
+                        {classroom.title}
+                      </h3>
+                      <Badge variant="secondary" className="text-xs">
+                        {classroom.courses?.length || 0} courses
+                      </Badge>
+                    </div>
+                    {classroom.description && (
+                      <p className="text-sm text-muted-foreground">{classroom.description}</p>
+                    )}
+                    
+                    {classroom.courses?.length > 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {classroom.courses.map((course) => (
+                          <Link key={course.id} href={`/course/${course.id}`}>
+                            <Card 
+                              className="overflow-hidden hover-elevate cursor-pointer"
+                              data-testid={`card-course-${course.id}`}
+                            >
+                              <div className="h-32 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                                {course.thumbnail ? (
+                                  <img 
+                                    src={course.thumbnail} 
+                                    alt={course.title} 
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <BookOpen className="h-12 w-12 text-primary/50" />
+                                )}
+                              </div>
+                              <CardContent className="p-4">
+                                <h4 className="font-semibold mb-1 line-clamp-1" data-testid={`text-course-title-${course.id}`}>
+                                  {course.title}
+                                </h4>
+                                <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
+                                  {course.description}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                  {course.skillLevel && (
+                                    <Badge variant="secondary">{course.skillLevel}</Badge>
+                                  )}
+                                  <span>{course.modulesCount || 0} modules</span>
+                                  <span>{course.enrolledCount || 0} enrolled</span>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <Card className="p-4 text-center text-sm text-muted-foreground">
+                        No courses in this classroom yet.
+                      </Card>
+                    )}
                   </div>
-                </CardContent>
-              </Card>
-              
-              <Card className="overflow-hidden">
-                <div className="h-32 bg-gradient-to-br from-green-500/20 to-green-500/5 flex items-center justify-center">
-                  <BookOpen className="h-12 w-12 text-green-500/50" />
-                </div>
-                <CardContent className="p-4">
-                  <h3 className="font-semibold mb-1">Node.js Backend Development</h3>
-                  <p className="text-sm text-muted-foreground mb-2">Server-side JavaScript with Express</p>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Badge variant="secondary">Intermediate</Badge>
-                    <span>15 lessons</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </TabsContent>
 

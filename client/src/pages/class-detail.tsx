@@ -19,11 +19,15 @@ import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2, Tr
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { JoinCommunityModal } from "@/components/join-community-modal";
-import type { Class, User, ClassModule, Enrollment, Membership, Community } from "@shared/schema";
+import type { Class, User, ClassModule, Enrollment, Membership, Community, Lesson } from "@shared/schema";
+
+interface ModuleWithLessons extends ClassModule {
+  lessons: Lesson[];
+}
 
 interface ClassWithDetails extends Class {
   creator: User;
-  modules: ClassModule[];
+  modules: ModuleWithLessons[];
 }
 
 interface EnrollResponse {
@@ -272,30 +276,8 @@ export default function ClassDetail() {
             </div>
           </div>
 
-          {(classData.incomeMin || classData.incomeMax || classData.jobOpenings || classData.skillLevel || classData.language || classData.certificationBody) && (
+          {(classData.skillLevel || classData.language) && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-6" data-testid="success-metrics">
-              {(classData.incomeMin || classData.incomeMax) && (
-                <Card className="bg-muted/50">
-                  <CardContent className="pt-4 pb-4">
-                    <TrendingUp className="h-5 w-5 text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground mb-1">Earning Potential</p>
-                    <p className="font-semibold text-sm" data-testid="text-earning-potential">
-                      ${classData.incomeMin?.toLocaleString() || "0"} - ${classData.incomeMax?.toLocaleString() || "0"}/mo
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-              {classData.jobOpenings && (
-                <Card className="bg-muted/50">
-                  <CardContent className="pt-4 pb-4">
-                    <Briefcase className="h-5 w-5 text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground mb-1">Job Market</p>
-                    <p className="font-semibold text-sm" data-testid="text-job-openings">
-                      {classData.jobOpenings.toLocaleString()} openings in Sri Lanka
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
               {classData.skillLevel && (
                 <Card className="bg-muted/50">
                   <CardContent className="pt-4 pb-4">
@@ -318,17 +300,6 @@ export default function ClassDetail() {
                   </CardContent>
                 </Card>
               )}
-              {classData.certificationBody && (
-                <Card className="bg-muted/50">
-                  <CardContent className="pt-4 pb-4">
-                    <Award className="h-5 w-5 text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground mb-1">Certification</p>
-                    <p className="font-semibold text-sm" data-testid="text-certification">
-                      {classData.certificationBody}
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
             </div>
           )}
 
@@ -346,35 +317,63 @@ export default function ClassDetail() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Class Content</CardTitle>
+              <CardTitle className="text-lg">Course Content</CardTitle>
             </CardHeader>
             <CardContent>
               {classData.modules && classData.modules.length > 0 ? (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {classData.modules.map((module, index) => (
                     <div
                       key={module.id}
-                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/50"
+                      className="border rounded-lg overflow-hidden"
                       data-testid={`module-${module.id}`}
                     >
-                      <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                        {index + 1}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium truncate">{module.title}</h4>
-                        {module.duration && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {module.duration}
+                      <div className="flex items-center gap-3 p-3 bg-muted/50">
+                        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary/10 text-primary text-sm font-semibold">
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-medium">{module.title}</h4>
+                          <p className="text-xs text-muted-foreground">
+                            {module.lessons?.length || module.lessonsCount || 0} lessons
                           </p>
-                        )}
+                        </div>
                       </div>
-                      {isEnrolled && index === 0 ? (
-                        <Play className="h-4 w-4 text-primary" />
-                      ) : isEnrolled ? (
-                        <Lock className="h-4 w-4 text-muted-foreground" />
-                      ) : (
-                        <Lock className="h-4 w-4 text-muted-foreground" />
+                      {module.lessons && module.lessons.length > 0 && (
+                        <div className="divide-y">
+                          {module.lessons.map((lesson, lessonIndex) => (
+                            <Link 
+                              key={lesson.id} 
+                              href={isEnrolled ? `/lesson/${lesson.id}` : "#"}
+                              className={!isEnrolled ? "pointer-events-none" : ""}
+                            >
+                              <div 
+                                className="flex items-center gap-3 p-3 hover-elevate"
+                                data-testid={`lesson-${lesson.id}`}
+                              >
+                                <div className="flex items-center justify-center h-6 w-6 text-xs text-muted-foreground">
+                                  {isEnrolled ? (
+                                    <Play className="h-4 w-4 text-primary" />
+                                  ) : (
+                                    <Lock className="h-4 w-4" />
+                                  )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm truncate">{lesson.title}</p>
+                                  {lesson.duration && (
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                      <Clock className="h-3 w-3" />
+                                      {lesson.duration}
+                                    </p>
+                                  )}
+                                </div>
+                                {lesson.videoUrl && (
+                                  <Badge variant="secondary" className="text-xs">Video</Badge>
+                                )}
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
                       )}
                     </div>
                   ))}
@@ -382,7 +381,7 @@ export default function ClassDetail() {
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                  <p>Class modules will be available soon.</p>
+                  <p>Course content will be available soon.</p>
                 </div>
               )}
             </CardContent>
@@ -393,13 +392,9 @@ export default function ClassDetail() {
           <Card>
             <CardContent className="pt-6">
               <div className="text-center mb-4">
-                {classData.isFree ? (
-                  <div className="text-2xl font-bold text-brand-teal">Free</div>
-                ) : (
-                  <div className="text-2xl font-bold">
-                    Rs. {(classData.priceLKR || classData.price)?.toLocaleString()}
-                  </div>
-                )}
+                <div className="text-2xl font-bold text-primary">
+                  {classData.accessType === "open" ? "Free" : classData.accessType === "level_locked" ? "Level Required" : "Members Only"}
+                </div>
               </div>
 
               {needsCommunityJoin && classCommunity && (
@@ -409,7 +404,7 @@ export default function ClassDetail() {
                     <div className="text-sm">
                       <p className="font-medium mb-1">Join {classCommunity.name} first</p>
                       <p className="text-muted-foreground text-xs">
-                        You need to be a member of this community to enroll in the class.
+                        You need to be a member of this community to enroll in the course.
                       </p>
                     </div>
                   </div>
@@ -439,7 +434,7 @@ export default function ClassDetail() {
                 ) : (
                   <>
                     <Play className="h-4 w-4" />
-                    {classData.isFree ? "Start Learning" : "Enroll Now"}
+                    Start Learning
                   </>
                 )}
               </Button>
