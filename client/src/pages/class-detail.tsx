@@ -15,6 +15,12 @@ import {
   BreadcrumbSeparator, 
   BreadcrumbPage 
 } from "@/components/ui/breadcrumb";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { ArrowLeft, BookOpen, Users, Clock, Play, CheckCircle, Lock, Loader2, TrendingUp, Briefcase, GraduationCap, Globe, Award, Home, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -321,63 +327,70 @@ export default function ClassDetail() {
             </CardHeader>
             <CardContent>
               {classData.modules && classData.modules.length > 0 ? (
-                <div className="space-y-4">
+                <Accordion type="multiple" defaultValue={["module-0"]} className="space-y-2">
                   {classData.modules.map((module, index) => (
-                    <div
+                    <AccordionItem
                       key={module.id}
+                      value={`module-${index}`}
                       className="border rounded-lg overflow-hidden"
                       data-testid={`module-${module.id}`}
                     >
-                      <div className="flex items-center gap-3 p-3 bg-muted/50">
-                        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                          {index + 1}
+                      <AccordionTrigger className="px-3 py-3 bg-muted/50 hover:no-underline">
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary/10 text-primary text-sm font-semibold">
+                            {index + 1}
+                          </div>
+                          <div className="flex-1 min-w-0 text-left">
+                            <h4 className="font-medium">{module.title}</h4>
+                            <p className="text-xs text-muted-foreground">
+                              {module.lessons?.length || module.lessonsCount || 0} lessons
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-medium">{module.title}</h4>
-                          <p className="text-xs text-muted-foreground">
-                            {module.lessons?.length || module.lessonsCount || 0} lessons
-                          </p>
-                        </div>
-                      </div>
-                      {module.lessons && module.lessons.length > 0 && (
-                        <div className="divide-y">
-                          {module.lessons.map((lesson, lessonIndex) => (
-                            <Link 
-                              key={lesson.id} 
-                              href={isEnrolled ? `/lesson/${lesson.id}` : "#"}
-                              className={!isEnrolled ? "pointer-events-none" : ""}
-                            >
-                              <div 
-                                className="flex items-center gap-3 p-3 hover-elevate"
-                                data-testid={`lesson-${lesson.id}`}
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        {module.lessons && module.lessons.length > 0 ? (
+                          <div className="divide-y">
+                            {module.lessons.map((lesson) => (
+                              <Link 
+                                key={lesson.id} 
+                                href={isEnrolled ? `/lesson/${lesson.id}` : "#"}
+                                className={!isEnrolled ? "pointer-events-none" : ""}
                               >
-                                <div className="flex items-center justify-center h-6 w-6 text-xs text-muted-foreground">
-                                  {isEnrolled ? (
-                                    <Play className="h-4 w-4 text-primary" />
-                                  ) : (
-                                    <Lock className="h-4 w-4" />
+                                <div 
+                                  className="flex items-center gap-3 p-3 hover-elevate"
+                                  data-testid={`lesson-${lesson.id}`}
+                                >
+                                  <div className="flex items-center justify-center h-6 w-6 text-xs text-muted-foreground">
+                                    {isEnrolled ? (
+                                      <Play className="h-4 w-4 text-primary" />
+                                    ) : (
+                                      <Lock className="h-4 w-4" />
+                                    )}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm truncate">{lesson.title}</p>
+                                    {lesson.duration && (
+                                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                        <Clock className="h-3 w-3" />
+                                        {lesson.duration}
+                                      </p>
+                                    )}
+                                  </div>
+                                  {lesson.videoUrl && (
+                                    <Badge variant="secondary" className="text-xs">Video</Badge>
                                   )}
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm truncate">{lesson.title}</p>
-                                  {lesson.duration && (
-                                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                      <Clock className="h-3 w-3" />
-                                      {lesson.duration}
-                                    </p>
-                                  )}
-                                </div>
-                                {lesson.videoUrl && (
-                                  <Badge variant="secondary" className="text-xs">Video</Badge>
-                                )}
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                              </Link>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="p-3 text-sm text-muted-foreground">No lessons in this module yet.</p>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
                   ))}
-                </div>
+                </Accordion>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-50" />
