@@ -168,10 +168,13 @@ export const lessons = pgTable("lessons", {
   title: text("title").notNull(),
   content: text("content"),
   videoUrl: text("video_url"),
-  videoType: text("video_type"), // youtube, vimeo, upload
+  videoType: text("video_type"), // youtube, vimeo, upload, stream
   duration: text("duration"),
   order: integer("order").notNull(),
   createdAt: text("created_at"),
+  streamVideoId: text("stream_video_id"), // Cloudflare Stream video ID
+  streamVideoStatus: text("stream_video_status"), // pending, processing, ready, error
+  streamVideoThumb: text("stream_video_thumb"), // Cloudflare Stream thumbnail URL
 });
 
 export const insertLessonSchema = createInsertSchema(lessons).omit({ id: true });

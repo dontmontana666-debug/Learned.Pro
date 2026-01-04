@@ -12,8 +12,15 @@ import {
   BreadcrumbSeparator, 
   BreadcrumbPage 
 } from "@/components/ui/breadcrumb";
-import { ArrowLeft, Home, ChevronLeft, ChevronRight, BookOpen, Clock, Video } from "lucide-react";
+import { ArrowLeft, Home, ChevronLeft, ChevronRight, BookOpen, Clock, Video, Shield } from "lucide-react";
+import { ProtectedVideoPlayer } from "@/components/protected-video-player";
 import type { Lesson, Class, ClassModule } from "@shared/schema";
+
+interface PlaybackInfo {
+  type: "stream" | "youtube" | "vimeo" | "upload" | "direct" | "none";
+  playbackUrl?: string;
+  thumbnail?: string;
+}
 
 interface LessonWithContext extends Lesson {
   course?: Class;
@@ -107,6 +114,16 @@ export default function LessonPage() {
     enabled: !!lesson?.courseId,
   });
 
+  const { data: playbackInfo } = useQuery<PlaybackInfo>({
+    queryKey: ["/api/lessons", id, "playback"],
+    queryFn: async () => {
+      const res = await fetch(`/api/lessons/${id}/playback`);
+      if (!res.ok) return { type: "none" };
+      return res.json();
+    },
+    enabled: !!id,
+  });
+
   const currentIndex = courseLessons.findIndex(l => l.id === id);
   const prevLesson = currentIndex > 0 ? courseLessons[currentIndex - 1] : null;
   const nextLesson = currentIndex < courseLessons.length - 1 ? courseLessons[currentIndex + 1] : null;
@@ -188,7 +205,21 @@ export default function LessonPage() {
       </div>
 
       <div className="space-y-6" data-testid={`lesson-detail-${lesson.id}`}>
-        {lesson.videoUrl && lesson.videoType ? (
+        {playbackInfo?.type === "stream" && playbackInfo.playbackUrl ? (
+          <div className="relative">
+            <ProtectedVideoPlayer
+              src={playbackInfo.playbackUrl}
+              poster={playbackInfo.thumbnail}
+              watermarkText="Learned Platform"
+            />
+            <div className="absolute top-2 right-2">
+              <Badge variant="secondary" className="gap-1 bg-black/50 text-white">
+                <Shield className="h-3 w-3" />
+                Protected
+              </Badge>
+            </div>
+          </div>
+        ) : lesson.videoUrl && lesson.videoType ? (
           <div className="bg-black rounded-lg overflow-hidden">
             <VideoPlayer videoUrl={lesson.videoUrl} videoType={lesson.videoType} />
           </div>

@@ -4,6 +4,13 @@ import { storage } from "./storage";
 import { insertPostSchema, insertDiscussionSchema, insertClassSchema, insertCommunitySchema, insertCommunityEventSchema, insertMembershipSchema } from "@shared/schema";
 import OpenAI from "openai";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { 
+  isCloudflareConfigured, 
+  createDirectUploadUrl, 
+  getVideoStatus, 
+  generateSignedToken,
+  deleteVideo 
+} from "./cloudflare-stream";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -480,6 +487,124 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete lesson" });
+    }
+  });
+
+  // Cloudflare Stream video endpoints
+  app.get("/api/stream/status", async (req, res) => {
+    res.json({ configured: isCloudflareConfigured() });
+  });
+
+  app.post("/api/stream/upload", async (req, res) => {
+    try {
+      if (!isCloudflareConfigured()) {
+        return res.status(503).json({ 
+          error: "Video streaming not configured. Please add Cloudflare credentials." 
+        });
+      }
+
+      const { maxDurationSeconds } = req.body;
+      const result = await createDirectUploadUrl(maxDurationSeconds || 3600);
+
+      if (!result.success) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      res.json({
+        videoId: result.videoId,
+        uploadUrl: result.uploadUrl,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create upload URL" });
+    }
+  });
+
+  app.get("/api/stream/video/:videoId/status", async (req, res) => {
+    try {
+      if (!isCloudflareConfigured()) {
+        return res.status(503).json({ 
+          error: "Video streaming not configured" 
+        });
+      }
+
+      const result = await getVideoStatus(req.params.videoId);
+
+      if (!result.success) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      res.json({
+        status: result.status,
+        duration: result.duration,
+        thumbnail: result.thumbnail,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get video status" });
+    }
+  });
+
+  app.post("/api/stream/video/:videoId/token", async (req, res) => {
+    try {
+      if (!isCloudflareConfigured()) {
+        return res.status(503).json({ 
+          error: "Video streaming not configured" 
+        });
+      }
+
+      const { expiresInSeconds } = req.body;
+      const result = await generateSignedToken(
+        req.params.videoId,
+        expiresInSeconds || 3600
+      );
+
+      if (!result.success) {
+        return res.status(500).json({ error: result.error });
+      }
+
+      res.json({
+        token: result.token,
+        playbackUrl: result.playbackUrl,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate playback token" });
+    }
+  });
+
+  app.get("/api/lessons/:id/playback", async (req, res) => {
+    try {
+      const lesson = await storage.getLesson(req.params.id);
+      if (!lesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+
+      if (lesson.videoType === "stream" && lesson.streamVideoId) {
+        if (!isCloudflareConfigured()) {
+          return res.status(503).json({ 
+            error: "Video streaming not configured" 
+          });
+        }
+
+        const result = await generateSignedToken(lesson.streamVideoId, 3600);
+
+        if (!result.success) {
+          return res.status(500).json({ error: result.error });
+        }
+
+        res.json({
+          type: "stream",
+          playbackUrl: result.playbackUrl,
+          thumbnail: lesson.streamVideoThumb,
+        });
+      } else if (lesson.videoUrl) {
+        res.json({
+          type: lesson.videoType || "direct",
+          playbackUrl: lesson.videoUrl,
+        });
+      } else {
+        res.json({ type: "none" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get playback info" });
     }
   });
 
