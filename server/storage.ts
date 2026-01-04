@@ -1,5 +1,5 @@
 import { 
-  type User, type InsertUser,
+  type User, type UpsertUser,
   type Community, type InsertCommunity,
   type Post, type InsertPost,
   type Classroom, type InsertClassroom,
@@ -33,7 +33,7 @@ export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: UpsertUser): Promise<User>;
   getAllUsers(): Promise<User[]>;
   
   // Communities
@@ -261,103 +261,139 @@ export class MemStorage implements IStorage {
     const yesterday = new Date(Date.now() - 86400000).toISOString();
     const twoDaysAgo = new Date(Date.now() - 172800000).toISOString();
 
-    // Seed users
+    // Seed users (now using new User schema with auth support)
     const users: User[] = [
       {
         id: "user-1",
-        username: "kasunp",
         email: "kasun@example.com",
-        password: "hashed",
+        firstName: "Kasun",
+        lastName: "Perera",
+        profileImageUrl: null,
+        username: "kasunp",
         displayName: "Kasun Perera",
         bio: "Full-stack developer & educator. Passionate about teaching web development.",
-        avatar: null,
         role: "admin",
         tagPreference: "friends",
         isPrivate: false,
         location: "Colombo, Sri Lanka",
-        createdAt: "2024-08-15",
         websiteUrl: null,
         instagramUrl: null,
+        accountType: "individual",
+        organizationId: null,
+        organizationRole: null,
+        emailVerified: true,
+        createdAt: new Date("2024-08-15"),
+        updatedAt: new Date("2024-08-15"),
       },
       {
         id: "user-2",
-        username: "nimali",
         email: "nimali@example.com",
-        password: "hashed",
+        firstName: "Nimali",
+        lastName: "Silva",
+        profileImageUrl: null,
+        username: "nimali",
         displayName: "Nimali Silva",
         bio: "Data scientist and ML enthusiast. Love sharing knowledge!",
-        avatar: null,
         role: "admin",
         tagPreference: "anyone",
         isPrivate: true,
         location: "Kandy, Sri Lanka",
-        createdAt: "2024-09-03",
         websiteUrl: "https://nimali.dev",
         instagramUrl: null,
+        accountType: "individual",
+        organizationId: null,
+        organizationRole: null,
+        emailVerified: true,
+        createdAt: new Date("2024-09-03"),
+        updatedAt: new Date("2024-09-03"),
       },
       {
         id: "user-3",
-        username: "sameera",
         email: "sameera@example.com",
-        password: "hashed",
+        firstName: "Sameera",
+        lastName: "Fernando",
+        profileImageUrl: null,
+        username: "sameera",
         displayName: "Sameera Fernando",
         bio: "UI/UX designer turned developer. Creating beautiful interfaces.",
-        avatar: null,
         role: "member",
         tagPreference: "friends",
         isPrivate: false,
         location: "Galle, Sri Lanka",
-        createdAt: "2024-10-21",
         websiteUrl: null,
         instagramUrl: "@sameera_designs",
+        accountType: "individual",
+        organizationId: null,
+        organizationRole: null,
+        emailVerified: true,
+        createdAt: new Date("2024-10-21"),
+        updatedAt: new Date("2024-10-21"),
       },
       {
         id: "user-4",
-        username: "dilshan",
         email: "dilshan@example.com",
-        password: "hashed",
+        firstName: "Dilshan",
+        lastName: "Jayawardena",
+        profileImageUrl: null,
+        username: "dilshan",
         displayName: "Dilshan Jayawardena",
         bio: "Mobile app developer. Building apps for Sri Lankan businesses.",
-        avatar: null,
         role: "member",
         tagPreference: "admin_only",
         isPrivate: true,
         location: "Negombo, Sri Lanka",
-        createdAt: "2024-11-08",
         websiteUrl: null,
         instagramUrl: null,
+        accountType: "individual",
+        organizationId: null,
+        organizationRole: null,
+        emailVerified: true,
+        createdAt: new Date("2024-11-08"),
+        updatedAt: new Date("2024-11-08"),
       },
       {
         id: "user-5",
-        username: "ayesha",
         email: "ayesha@example.com",
-        password: "hashed",
+        firstName: "Ayesha",
+        lastName: "Rahman",
+        profileImageUrl: null,
+        username: "ayesha",
         displayName: "Ayesha Rahman",
         bio: "English language instructor with 10+ years experience.",
-        avatar: null,
         role: "member",
         tagPreference: "friends",
         isPrivate: false,
         location: "Jaffna, Sri Lanka",
-        createdAt: "2024-12-01",
         websiteUrl: null,
         instagramUrl: "@ayesha_teaches",
+        accountType: "individual",
+        organizationId: null,
+        organizationRole: null,
+        emailVerified: true,
+        createdAt: new Date("2024-12-01"),
+        updatedAt: new Date("2024-12-01"),
       },
       {
         id: "user-6",
-        username: "chaminda",
         email: "chaminda@example.com",
-        password: "hashed",
+        firstName: "Chaminda",
+        lastName: "Wijesinghe",
+        profileImageUrl: null,
+        username: "chaminda",
         displayName: "Chaminda Wijesinghe",
         bio: "Backend engineer specializing in Node.js and Python.",
-        avatar: null,
         role: "member",
         tagPreference: "anyone",
         isPrivate: false,
         location: "Colombo, Sri Lanka",
-        createdAt: "2024-12-10",
         websiteUrl: "https://chaminda.io",
         instagramUrl: null,
+        accountType: "individual",
+        organizationId: null,
+        organizationRole: null,
+        emailVerified: true,
+        createdAt: new Date("2024-12-10"),
+        updatedAt: new Date("2024-12-10"),
       },
     ];
     users.forEach(u => this.users.set(u.id, u));
@@ -818,7 +854,7 @@ export class MemStorage implements IStorage {
     ];
     modulesData.forEach(m => this.classModules.set(m.id, m));
 
-    // Seed lessons
+    // Seed lessons (with stream video fields)
     const lessonsData: Lesson[] = [
       {
         id: "lesson-1",
@@ -831,6 +867,9 @@ export class MemStorage implements IStorage {
         duration: "12:30",
         order: 1,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
       {
         id: "lesson-2",
@@ -843,6 +882,9 @@ export class MemStorage implements IStorage {
         duration: "18:45",
         order: 2,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
       {
         id: "lesson-3",
@@ -855,6 +897,9 @@ export class MemStorage implements IStorage {
         duration: "22:15",
         order: 3,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
       {
         id: "lesson-4",
@@ -867,6 +912,9 @@ export class MemStorage implements IStorage {
         duration: "15:20",
         order: 1,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
       {
         id: "lesson-5",
@@ -879,6 +927,9 @@ export class MemStorage implements IStorage {
         duration: "20:00",
         order: 2,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
       {
         id: "lesson-6",
@@ -891,6 +942,9 @@ export class MemStorage implements IStorage {
         duration: "25:30",
         order: 3,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
       {
         id: "lesson-7",
@@ -903,6 +957,9 @@ export class MemStorage implements IStorage {
         duration: "30:00",
         order: 1,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
       {
         id: "lesson-8",
@@ -915,6 +972,9 @@ export class MemStorage implements IStorage {
         duration: "28:15",
         order: 2,
         createdAt: now,
+        streamVideoId: null,
+        streamVideoStatus: null,
+        streamVideoThumb: null,
       },
     ];
     lessonsData.forEach(l => this.lessonsMap.set(l.id, l));
@@ -1211,23 +1271,29 @@ export class MemStorage implements IStorage {
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
+  async createUser(insertUser: UpsertUser): Promise<User> {
+    const id = insertUser.id ?? randomUUID();
     const user: User = {
       id,
-      username: insertUser.username,
-      email: insertUser.email,
-      password: insertUser.password,
-      displayName: insertUser.displayName,
+      email: insertUser.email ?? null,
+      firstName: insertUser.firstName ?? null,
+      lastName: insertUser.lastName ?? null,
+      profileImageUrl: insertUser.profileImageUrl ?? null,
+      username: insertUser.username ?? null,
+      displayName: insertUser.displayName ?? null,
       bio: insertUser.bio ?? null,
-      avatar: insertUser.avatar ?? null,
-      role: insertUser.role ?? null,
-      tagPreference: insertUser.tagPreference ?? null,
-      isPrivate: insertUser.isPrivate ?? null,
+      role: insertUser.role ?? "member",
+      tagPreference: insertUser.tagPreference ?? "friends",
+      isPrivate: insertUser.isPrivate ?? false,
       location: insertUser.location ?? null,
-      createdAt: insertUser.createdAt ?? new Date().toISOString(),
       websiteUrl: insertUser.websiteUrl ?? null,
       instagramUrl: insertUser.instagramUrl ?? null,
+      accountType: insertUser.accountType ?? "individual",
+      organizationId: insertUser.organizationId ?? null,
+      organizationRole: insertUser.organizationRole ?? null,
+      emailVerified: insertUser.emailVerified ?? false,
+      createdAt: insertUser.createdAt ?? new Date(),
+      updatedAt: insertUser.updatedAt ?? new Date(),
     };
     this.users.set(id, user);
     return user;
@@ -1513,6 +1579,9 @@ export class MemStorage implements IStorage {
       duration: insertLesson.duration ?? null,
       order: insertLesson.order,
       createdAt: insertLesson.createdAt ?? null,
+      streamVideoId: insertLesson.streamVideoId ?? null,
+      streamVideoStatus: insertLesson.streamVideoStatus ?? null,
+      streamVideoThumb: insertLesson.streamVideoThumb ?? null,
     };
     this.lessonsMap.set(id, lesson);
     return lesson;

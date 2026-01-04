@@ -67,3 +67,33 @@ Preferred communication style: Simple, everyday language.
 
 ### Third-Party Integrations
 - **OpenAI API**: Used for AI-powered course category and text suggestions.
+- **Cloudflare Stream**: HLS video hosting with encryption for anti-piracy protection.
+
+## Authentication System
+
+### Replit Auth Integration
+- OIDC-based authentication via Replit Auth
+- Supports Google, GitHub, Apple, and email/password login
+- Session-based with PostgreSQL session storage
+- Token refresh mechanism for long-lived sessions
+
+### Account Types
+- **Individual**: Personal accounts for learners and creators
+- **Organization**: School/company accounts with domain-based verification
+
+### Key Components
+- `server/replit_integrations/auth/`: Auth integration (setupAuth, isAuthenticated, routes)
+- `client/src/hooks/use-auth.ts`: React hook for auth state
+- `client/src/pages/login.tsx`: Multi-step login with account type selection
+- `shared/models/auth.ts`: User and organization types
+- `shared/schema.ts`: Database schema with users, sessions, organizations tables
+
+### Auth Routes
+- `GET /api/login`: Initiates OIDC login flow
+- `GET /api/callback`: OIDC callback handler  
+- `GET /api/logout`: Logs out user and ends session
+- `GET /api/auth/user`: Returns current authenticated user
+
+### Protected Routes
+- Use `isAuthenticated` middleware on server routes
+- Use `useAuth()` hook on client to check auth state

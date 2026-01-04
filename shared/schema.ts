@@ -3,27 +3,8 @@ import { pgTable, text, varchar, integer, boolean, timestamp } from "drizzle-orm
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Users table
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  email: text("email").notNull(),
-  password: text("password").notNull(),
-  displayName: text("display_name").notNull(),
-  bio: text("bio"),
-  avatar: text("avatar"),
-  role: text("role").default("member"),
-  tagPreference: text("tag_preference").default("friends"), // friends, anyone, admin_only
-  isPrivate: boolean("is_private").default(false), // if true, connections require approval
-  location: text("location"), // user's location (city, country)
-  createdAt: text("created_at"), // when user joined the platform
-  websiteUrl: text("website_url"), // personal website
-  instagramUrl: text("instagram_url"), // social media links
-});
-
-export const insertUserSchema = createInsertSchema(users).omit({ id: true });
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// Export auth models (users, sessions, organizations)
+export * from "./models/auth";
 
 // Communities table
 export const communities = pgTable("communities", {

@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertPostSchema, insertDiscussionSchema, insertClassSchema, insertCommunitySchema, insertCommunityEventSchema, insertMembershipSchema } from "@shared/schema";
 import OpenAI from "openai";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { 
   isCloudflareConfigured, 
   createDirectUploadUrl, 
@@ -39,6 +40,10 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  
+  // Setup authentication FIRST (before other routes)
+  await setupAuth(app);
+  registerAuthRoutes(app);
   
   // Register object storage routes for file uploads
   registerObjectStorageRoutes(app);
@@ -1128,8 +1133,8 @@ export async function registerRoutes(
           const toUser = await storage.getUser(r.toUserId);
           return {
             ...r,
-            fromUser: fromUser ? { id: fromUser.id, displayName: fromUser.displayName, username: fromUser.username, avatar: fromUser.avatar } : null,
-            toUser: toUser ? { id: toUser.id, displayName: toUser.displayName, username: toUser.username, avatar: toUser.avatar } : null,
+            fromUser: fromUser ? { id: fromUser.id, displayName: fromUser.displayName, username: fromUser.username, avatar: fromUser.profileImageUrl } : null,
+            toUser: toUser ? { id: toUser.id, displayName: toUser.displayName, username: toUser.username, avatar: toUser.profileImageUrl } : null,
           };
         })
       );

@@ -31,7 +31,9 @@ import CommunityPage from "@/pages/community";
 import Discover from "@/pages/discover";
 import Notifications from "@/pages/notifications";
 import LessonPage from "@/pages/lesson";
+import LoginPage from "@/pages/login";
 import NotFound from "@/pages/not-found";
+import { AuthGuard } from "@/components/auth-guard";
 
 function Router() {
   return (
@@ -56,6 +58,20 @@ function Router() {
       <Route path="/messages/:userId" component={MessagesUser} />
       <Route path="/notifications" component={Notifications} />
       <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function AuthRouter() {
+  return (
+    <Switch>
+      <Route path="/login" component={LoginPage} />
+      <Route path="/signup" component={LoginPage} />
+      <Route>
+        <AuthGuard>
+          <AppLayout />
+        </AuthGuard>
+      </Route>
     </Switch>
   );
 }
@@ -120,7 +136,7 @@ function App() {
       <ThemeProvider defaultTheme="light" storageKey="learnlk-theme">
         <TooltipProvider>
           <CommunityProvider>
-            <AppLayout />
+            <AuthRouter />
           </CommunityProvider>
           <Toaster />
         </TooltipProvider>
