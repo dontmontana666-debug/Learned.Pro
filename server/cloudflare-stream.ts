@@ -51,12 +51,9 @@ export async function createDirectUploadUrl(
   }
 
   try {
-    const url = `${CLOUDFLARE_API_BASE}/accounts/${config.accountId}/stream/direct_upload`;
-    console.log("[Cloudflare] Creating direct upload URL");
-    console.log("[Cloudflare] Account ID:", config.accountId);
-    console.log("[Cloudflare] Token (first 10 chars):", config.apiToken.substring(0, 10) + "...");
-    
-    const response = await fetch(url, {
+    const response = await fetch(
+      `${CLOUDFLARE_API_BASE}/accounts/${config.accountId}/stream/direct_upload`,
+      {
         method: "POST",
         headers: {
           Authorization: `Bearer ${config.apiToken}`,
@@ -70,8 +67,6 @@ export async function createDirectUploadUrl(
     );
 
     const data = await response.json();
-    console.log("[Cloudflare] Response status:", response.status);
-    console.log("[Cloudflare] Response data:", JSON.stringify(data));
 
     if (!data.success) {
       return {
