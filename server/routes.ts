@@ -446,7 +446,25 @@ export async function registerRoutes(
 
   app.post("/api/lessons", async (req, res) => {
     try {
-      const { moduleId, courseId, title, content, videoUrl, videoType, duration, order } = req.body;
+      // Get authenticated user (in production, from session/auth middleware)
+      const userId = (req.query.userId as string) || "user-1";
+      const { moduleId, courseId, title, content, videoUrl, videoType, duration, order, streamVideoId, streamVideoStatus, streamVideoThumb } = req.body;
+      
+      // Verify instructor access
+      const course = await storage.getClass(courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+
+      const membership = await storage.getMembership(userId, course.communityId);
+      if (!membership) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+
+      const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+      if (!isInstructor) {
+        return res.status(403).json({ error: "Access denied. Only instructors can create lessons." });
+      }
       
       const lesson = await storage.createLesson({
         moduleId,
@@ -457,6 +475,9 @@ export async function registerRoutes(
         videoType,
         duration,
         order: order || 1,
+        streamVideoId,
+        streamVideoStatus,
+        streamVideoThumb,
         createdAt: new Date().toISOString(),
       });
       
@@ -468,6 +489,31 @@ export async function registerRoutes(
 
   app.patch("/api/lessons/:id", async (req, res) => {
     try {
+      // Get authenticated user (in production, from session/auth middleware)
+      const userId = (req.query.userId as string) || "user-1";
+
+      // Get the lesson to find the course
+      const existingLesson = await storage.getLesson(req.params.id);
+      if (!existingLesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+
+      // Verify instructor access
+      const course = await storage.getClass(existingLesson.courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+
+      const membership = await storage.getMembership(userId, course.communityId);
+      if (!membership) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+
+      const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+      if (!isInstructor) {
+        return res.status(403).json({ error: "Access denied. Only instructors can update lessons." });
+      }
+
       const updatedLesson = await storage.updateLesson(req.params.id, req.body);
       if (!updatedLesson) {
         return res.status(404).json({ error: "Lesson not found" });
@@ -480,6 +526,31 @@ export async function registerRoutes(
 
   app.delete("/api/lessons/:id", async (req, res) => {
     try {
+      // Get authenticated user (in production, from session/auth middleware)
+      const userId = (req.query.userId as string) || "user-1";
+
+      // Get the lesson to find the course
+      const lesson = await storage.getLesson(req.params.id);
+      if (!lesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+
+      // Verify instructor access
+      const course = await storage.getClass(lesson.courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+
+      const membership = await storage.getMembership(userId, course.communityId);
+      if (!membership) {
+        return res.status(403).json({ error: "Access denied. You must be a community member." });
+      }
+
+      const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+      if (!isInstructor) {
+        return res.status(403).json({ error: "Access denied. Only instructors can delete lessons." });
+      }
+
       const deleted = await storage.deleteLesson(req.params.id);
       if (!deleted) {
         return res.status(404).json({ error: "Lesson not found" });
@@ -497,13 +568,38 @@ export async function registerRoutes(
 
   app.post("/api/stream/upload", async (req, res) => {
     try {
+      // Get authenticated user (in production, from session/auth middleware)
+      const userId = (req.query.userId as string) || "user-1";
+      const { maxDurationSeconds, courseId } = req.body;
+
+      // Verify instructor has access to upload to this course
+      if (courseId) {
+        const course = await storage.getClass(courseId);
+        if (!course) {
+          return res.status(404).json({ error: "Course not found" });
+        }
+
+        const membership = await storage.getMembership(userId, course.communityId);
+        if (!membership) {
+          return res.status(403).json({ 
+            error: "Access denied. You must be a community member." 
+          });
+        }
+
+        const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+        if (!isInstructor) {
+          return res.status(403).json({ 
+            error: "Access denied. Only instructors can upload videos." 
+          });
+        }
+      }
+
       if (!isCloudflareConfigured()) {
         return res.status(503).json({ 
           error: "Video streaming not configured. Please add Cloudflare credentials." 
         });
       }
 
-      const { maxDurationSeconds } = req.body;
       const result = await createDirectUploadUrl(maxDurationSeconds || 3600);
 
       if (!result.success) {
@@ -545,13 +641,47 @@ export async function registerRoutes(
 
   app.post("/api/stream/video/:videoId/token", async (req, res) => {
     try {
+      // Get authenticated user (in production, from session/auth middleware)
+      const userId = (req.query.userId as string) || "user-1";
+      const { expiresInSeconds, lessonId } = req.body;
+
+      // If lessonId provided, verify user has access to this lesson
+      if (lessonId) {
+        const lesson = await storage.getLesson(lessonId);
+        if (!lesson) {
+          return res.status(404).json({ error: "Lesson not found" });
+        }
+
+        const course = await storage.getClass(lesson.courseId);
+        if (!course) {
+          return res.status(404).json({ error: "Course not found" });
+        }
+
+        // Check community membership
+        const membership = await storage.getMembership(userId, course.communityId);
+        if (!membership) {
+          return res.status(403).json({ 
+            error: "Access denied. You must be a community member." 
+          });
+        }
+
+        // Check enrollment or instructor role
+        const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+        const enrollment = await storage.getEnrollment(userId, course.id);
+        
+        if (!isInstructor && !enrollment) {
+          return res.status(403).json({ 
+            error: "Access denied. You must be enrolled in this course." 
+          });
+        }
+      }
+
       if (!isCloudflareConfigured()) {
         return res.status(503).json({ 
           error: "Video streaming not configured" 
         });
       }
 
-      const { expiresInSeconds } = req.body;
       const result = await generateSignedToken(
         req.params.videoId,
         expiresInSeconds || 3600
@@ -564,6 +694,7 @@ export async function registerRoutes(
       res.json({
         token: result.token,
         playbackUrl: result.playbackUrl,
+        expiresIn: expiresInSeconds || 3600,
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to generate playback token" });
@@ -572,11 +703,40 @@ export async function registerRoutes(
 
   app.get("/api/lessons/:id/playback", async (req, res) => {
     try {
+      // Get authenticated user (in production, from session/auth middleware)
+      const userId = (req.query.userId as string) || "user-1";
+      
+      // 1. Get the lesson
       const lesson = await storage.getLesson(req.params.id);
       if (!lesson) {
         return res.status(404).json({ error: "Lesson not found" });
       }
 
+      // 2. Get the course to find community
+      const course = await storage.getClass(lesson.courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+
+      // 3. Check community membership
+      const membership = await storage.getMembership(userId, course.communityId);
+      if (!membership) {
+        return res.status(403).json({ 
+          error: "Access denied. You must be a community member to view this content." 
+        });
+      }
+
+      // 4. Check enrollment OR instructor/admin role
+      const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+      const enrollment = await storage.getEnrollment(userId, course.id);
+      
+      if (!isInstructor && !enrollment) {
+        return res.status(403).json({ 
+          error: "Access denied. You must be enrolled in this course to view videos." 
+        });
+      }
+
+      // 5. Generate playback URL based on video type
       if (lesson.videoType === "stream" && lesson.streamVideoId) {
         if (!isCloudflareConfigured()) {
           return res.status(503).json({ 
@@ -584,6 +744,7 @@ export async function registerRoutes(
           });
         }
 
+        // Generate signed token with 1-hour expiry
         const result = await generateSignedToken(lesson.streamVideoId, 3600);
 
         if (!result.success) {
@@ -594,6 +755,7 @@ export async function registerRoutes(
           type: "stream",
           playbackUrl: result.playbackUrl,
           thumbnail: lesson.streamVideoThumb,
+          expiresIn: 3600,
         });
       } else if (lesson.videoUrl) {
         res.json({
