@@ -10,6 +10,7 @@ interface VideoUploaderProps {
   onUploadComplete: (videoId: string, thumbnail?: string) => void;
   onCancel?: () => void;
   maxDurationSeconds?: number;
+  courseId?: string;
 }
 
 interface StreamStatus {
@@ -31,6 +32,7 @@ export function VideoUploader({
   onUploadComplete,
   onCancel,
   maxDurationSeconds = 3600,
+  courseId,
 }: VideoUploaderProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -53,7 +55,7 @@ export function VideoUploader({
       const res = await fetch("/api/stream/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ maxDurationSeconds }),
+        body: JSON.stringify({ maxDurationSeconds, courseId }),
       });
       
       if (!res.ok) {
