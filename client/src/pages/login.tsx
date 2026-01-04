@@ -5,8 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Building2, ArrowRight, Mail, GraduationCap } from "lucide-react";
+import { User, Building2, ArrowRight, Mail } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import learnedLogo from "@assets/IMG_4415_1767520369009.png";
 
 export default function LoginPage() {
   const [accountType, setAccountType] = useState<"individual" | "organization" | null>(null);
@@ -53,9 +54,8 @@ export default function LoginPage() {
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <div className="w-full max-w-lg">
           <div className="text-center mb-8">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <GraduationCap className="h-10 w-10 text-primary" />
-              <h1 className="text-3xl font-bold">Learned</h1>
+            <div className="flex items-center justify-center mb-4">
+              <img src={learnedLogo} alt="Learned" className="h-12" data-testid="img-logo" />
             </div>
             <p className="text-muted-foreground">
               Join Sri Lanka's community learning platform
@@ -124,9 +124,8 @@ export default function LoginPage() {
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <div className="w-full max-w-lg">
           <div className="text-center mb-8">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <GraduationCap className="h-10 w-10 text-primary" />
-              <h1 className="text-3xl font-bold">Learned</h1>
+            <div className="flex items-center justify-center mb-4">
+              <img src={learnedLogo} alt="Learned" className="h-12" data-testid="img-logo-org" />
             </div>
             <p className="text-muted-foreground">
               School & Organization Account
@@ -211,9 +210,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-lg">
         <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <GraduationCap className="h-10 w-10 text-primary" />
-            <h1 className="text-3xl font-bold">Learned</h1>
+          <div className="flex items-center justify-center mb-4">
+            <img src={learnedLogo} alt="Learned" className="h-12" data-testid="img-logo-individual" />
           </div>
           <p className="text-muted-foreground">
             Individual Account
