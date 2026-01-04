@@ -568,30 +568,36 @@ export async function registerRoutes(
 
   app.post("/api/stream/upload", async (req, res) => {
     try {
-      // Get authenticated user (in production, from session/auth middleware)
+      // Get authenticated user - in production this MUST come from session/auth middleware
+      // Using demo user-1 for development only - production must use req.session.userId
       const userId = (req.query.userId as string) || "user-1";
       const { maxDurationSeconds, courseId } = req.body;
 
+      // courseId is REQUIRED for authorization - reject requests without it
+      if (!courseId) {
+        return res.status(400).json({ 
+          error: "courseId is required for video upload authorization" 
+        });
+      }
+
       // Verify instructor has access to upload to this course
-      if (courseId) {
-        const course = await storage.getClass(courseId);
-        if (!course) {
-          return res.status(404).json({ error: "Course not found" });
-        }
+      const course = await storage.getClass(courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
 
-        const membership = await storage.getMembership(userId, course.communityId);
-        if (!membership) {
-          return res.status(403).json({ 
-            error: "Access denied. You must be a community member." 
-          });
-        }
+      const membership = await storage.getMembership(userId, course.communityId);
+      if (!membership) {
+        return res.status(403).json({ 
+          error: "Access denied. You must be a community member." 
+        });
+      }
 
-        const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
-        if (!isInstructor) {
-          return res.status(403).json({ 
-            error: "Access denied. Only instructors can upload videos." 
-          });
-        }
+      const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+      if (!isInstructor) {
+        return res.status(403).json({ 
+          error: "Access denied. Only instructors can upload videos." 
+        });
       }
 
       if (!isCloudflareConfigured()) {
@@ -641,39 +647,52 @@ export async function registerRoutes(
 
   app.post("/api/stream/video/:videoId/token", async (req, res) => {
     try {
-      // Get authenticated user (in production, from session/auth middleware)
+      // Get authenticated user - in production this MUST come from session/auth middleware
+      // Using demo user-1 for development only - production must use req.session.userId
       const userId = (req.query.userId as string) || "user-1";
       const { expiresInSeconds, lessonId } = req.body;
 
-      // If lessonId provided, verify user has access to this lesson
-      if (lessonId) {
-        const lesson = await storage.getLesson(lessonId);
-        if (!lesson) {
-          return res.status(404).json({ error: "Lesson not found" });
-        }
+      // lessonId is REQUIRED for authorization - reject requests without it
+      if (!lessonId) {
+        return res.status(400).json({ 
+          error: "lessonId is required for token authorization" 
+        });
+      }
 
-        const course = await storage.getClass(lesson.courseId);
-        if (!course) {
-          return res.status(404).json({ error: "Course not found" });
-        }
+      // Verify user has access to this lesson
+      const lesson = await storage.getLesson(lessonId);
+      if (!lesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
 
-        // Check community membership
-        const membership = await storage.getMembership(userId, course.communityId);
-        if (!membership) {
-          return res.status(403).json({ 
-            error: "Access denied. You must be a community member." 
-          });
-        }
+      // Verify the videoId matches the lesson's stream video
+      if (lesson.streamVideoId !== req.params.videoId) {
+        return res.status(403).json({ 
+          error: "Access denied. Video does not belong to this lesson." 
+        });
+      }
 
-        // Check enrollment or instructor role
-        const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
-        const enrollment = await storage.getEnrollment(userId, course.id);
-        
-        if (!isInstructor && !enrollment) {
-          return res.status(403).json({ 
-            error: "Access denied. You must be enrolled in this course." 
-          });
-        }
+      const course = await storage.getClass(lesson.courseId);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+
+      // Check community membership
+      const membership = await storage.getMembership(userId, course.communityId);
+      if (!membership) {
+        return res.status(403).json({ 
+          error: "Access denied. You must be a community member." 
+        });
+      }
+
+      // Check enrollment or instructor role
+      const isInstructor = membership.role === "instructor" || membership.role === "admin" || membership.role === "owner";
+      const enrollment = await storage.getEnrollment(userId, course.id);
+      
+      if (!isInstructor && !enrollment) {
+        return res.status(403).json({ 
+          error: "Access denied. You must be enrolled in this course." 
+        });
       }
 
       if (!isCloudflareConfigured()) {
@@ -703,7 +722,9 @@ export async function registerRoutes(
 
   app.get("/api/lessons/:id/playback", async (req, res) => {
     try {
-      // Get authenticated user (in production, from session/auth middleware)
+      // Get authenticated user - in production this MUST come from session/auth middleware
+      // Using demo user-1 for development only - production must use req.session.userId
+      // WARNING: In production, remove the query param fallback and require authenticated session
       const userId = (req.query.userId as string) || "user-1";
       
       // 1. Get the lesson
