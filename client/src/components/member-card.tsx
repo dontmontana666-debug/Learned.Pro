@@ -114,9 +114,9 @@ export function MemberCard({ member, classesCount = 0, postsCount = 0, isConnect
       >
         <div className="relative shrink-0">
           <Avatar className="h-12 w-12">
-            <AvatarImage src={member.avatar || undefined} />
+            <AvatarImage src={member.profileImageUrl || undefined} />
             <AvatarFallback className="bg-primary text-primary-foreground text-lg font-bold">
-              {member.displayName.split(" ").map(n => n[0]).join("")}
+              {(member.displayName || "U").split(" ").map(n => n[0]).join("")}
             </AvatarFallback>
           </Avatar>
           <div className={`absolute -bottom-1 -right-1 w-5 h-5 ${getLevelColor(level)} rounded-full flex items-center justify-center text-white text-xs font-bold`}>
@@ -150,7 +150,7 @@ export function MemberCard({ member, classesCount = 0, postsCount = 0, isConnect
             </div>
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3 w-3" />
-              <span>Joined {formatJoinDate(member.createdAt || new Date().toISOString())}</span>
+              <span>Joined {formatJoinDate(member.createdAt ? member.createdAt.toString() : new Date().toISOString())}</span>
             </div>
             {member.location && (
               <div className="flex items-center gap-1.5">
@@ -182,9 +182,9 @@ export function MemberCard({ member, classesCount = 0, postsCount = 0, isConnect
           <div className="cursor-pointer">
             <div className="relative inline-block mb-3">
               <Avatar className="h-20 w-20">
-                <AvatarImage src={member.avatar || undefined} />
+                <AvatarImage src={member.profileImageUrl || undefined} />
                 <AvatarFallback className="bg-primary text-primary-foreground text-2xl font-bold">
-                  {member.displayName.split(" ").map(n => n[0]).join("")}
+                  {(member.displayName || "U").split(" ").map(n => n[0]).join("")}
                 </AvatarFallback>
               </Avatar>
               <div className={`absolute -bottom-1 -right-1 w-6 h-6 ${getLevelColor(level)} rounded-full flex items-center justify-center text-white text-xs font-bold border-2 border-background`}>
@@ -224,25 +224,35 @@ export function MemberCard({ member, classesCount = 0, postsCount = 0, isConnect
         </Link>
 
         {!isCurrentUser && (
-          <Button 
-            variant={isConnected ? "secondary" : "default"} 
-            className="w-full gap-2"
-            onClick={handleConnectionToggle}
-            disabled={isLoading}
-            data-testid="button-connect"
-          >
-            {isConnected ? (
-              <>
-                <UserCheck className="h-4 w-4" />
-                Following
-              </>
-            ) : (
-              <>
-                <UserPlus className="h-4 w-4" />
-                Connect
-              </>
-            )}
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant={isConnected ? "secondary" : "default"} 
+              className="flex-1 gap-2"
+              onClick={handleConnectionToggle}
+              disabled={isLoading}
+              data-testid="button-connect"
+            >
+              {isConnected ? (
+                <>
+                  <UserCheck className="h-4 w-4" />
+                  Following
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-4 w-4" />
+                  Connect
+                </>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleMessageClick}
+              data-testid="button-message"
+            >
+              <MessageSquare className="h-4 w-4" />
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>
