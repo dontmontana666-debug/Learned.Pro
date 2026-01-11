@@ -4,11 +4,26 @@ import * as schema from "@shared/schema";
 
 const { Pool } = pg;
 
-if (!process.env.DATABASE_URL) {
+function getConnectionConfig() {
+  if (process.env.PGHOST && process.env.PGHOST !== 'localhost') {
+    return {
+      host: process.env.PGHOST,
+      port: parseInt(process.env.PGPORT || '5432'),
+      user: process.env.PGUSER,
+      password: process.env.PGPASSWORD,
+      database: process.env.PGDATABASE,
+      ssl: process.env.PGHOST.includes('neon') ? { rejectUnauthorized: false } : false,
+    };
+  }
+  
+  if (process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost')) {
+    return { connectionString: process.env.DATABASE_URL };
+  }
+  
   throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
+    "Database configuration must be set. Did you forget to provision a database?",
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new Pool(getConnectionConfig());
 export const db = drizzle(pool, { schema });
